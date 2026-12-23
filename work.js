@@ -1,11 +1,11 @@
 const demos=[
 ['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond'],
 ['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass'],
-['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project'],
+['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project','#060a10'],
 ['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl'],
-['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality'],
-['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof'],
-['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey']
+['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality','#f1f3e8'],
+['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof','#ecf2e6'],
+['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey','#0b1423']
 ];
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
 $('.brand svg').innerHTML=Array.from({length:8},(_,i)=>`<rect x="-2" y="-19" width="4" height="38" transform="rotate(${22.5*i})"/>`).join('');
@@ -53,11 +53,12 @@ for(const strip of all('.film,.strip,.satellites')){
 function play(){player.play().catch(()=>{})}
 function select(i){
  index=i;
- const [title,category,desc,file,repo]=demos[i];
+ const [title,category,desc,file,repo,tone]=demos[i]; // tone: edge colour of the recording, so the frame has no black bars
  $('#position').textContent=num(i)+' / 07';$('#category').textContent=category;
  $('.info h2').textContent=title;$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
+ $('.screen').style.setProperty('--tone',tone||'#050505');
  player.poster='media/'+file+'.jpg';player.src='media/'+file+'.mp4';
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();

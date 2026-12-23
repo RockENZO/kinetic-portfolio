@@ -24,11 +24,9 @@
 <section class="home">
 <div class="name"><small><i></i> Software developer</small><h1><span>ROCK</span><span>WANG</span></h1>
 <div class="role">Creative coding, web &amp; applied AI.</div></div>
-<div class="laboratory"><div class="ground"></div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div>
-<button id="grab" aria-label="Drag to spin the sculpture or click to change its shape"></button>
-<div class="dial"><button id="before" aria-label="Previous sculpture">←</button><span id="shape" aria-live="polite"></span><button id="after" aria-label="Next sculpture">→</button></div>
+<div class="laboratory"><div class="ground"></div><button id="grab" aria-label="Drag to spin the sculpture or click to change its shape"></button>
 </div>
-<div class="base"><a href="#work" class="scroll"><b>↓</b> Scroll to explore</a><div class="film"></div><span class="note">Drag to spin &nbsp; / &nbsp; Click to morph</span></div>
+<div class="base"><a href="#work" class="scroll" aria-label="Go to selected work"><b>↓</b></a><div class="film"></div><div class="dial"><button id="before" aria-label="Previous sculpture">←</button><span id="shape" aria-live="polite"></span><button id="after" aria-label="Next sculpture">→</button></div></div>
 </section>
 <div class="art"><canvas aria-hidden="true"></canvas></div>
 <section class="portal"><div class="satellites"></div><div class="invitation"><small>01 — 07</small><strong>SELECTED<br>WORK</strong><a href="#work">Enter ↓</a></div></section>
@@ -38,7 +36,7 @@
 <div class="viewer"><div class="screen"><video muted playsinline preload="none" aria-label="Project demo"></video></div>
 <div class="controls"><button id="play" aria-label="Play">▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Video progress"><output>00:00</output><button aria-label="Fullscreen" id="full">⛶</button></div></div>
 </div>
-<div class="selector"><div class="caption"><div><button id="prev" aria-label="Previous project">←</button><span id="position"></span><button id="next" aria-label="Next project">→</button></div><span>Scroll or use ← →</span></div><div class="strip"></div></div>
+<div class="selector"><div class="caption"><div><button id="prev" aria-label="Previous project">←</button><span id="position"></span><button id="next" aria-label="Next project">→</button></div></div><div class="strip"></div></div>
 </section>
 <section class="about"><small><i></i> About / Rock Wang</small><h2>HELLO<span>.</span></h2><p>I’m Rock, a software developer based in Adelaide. I build interactive web experiences, computer vision tools and AI agents.</p>
 <div class="links"><a href="https://github.com/RockENZO">GitHub ↗</a><button id="more">All repositories +</button></div>

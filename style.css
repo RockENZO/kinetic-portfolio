@@ -1,6 +1,6 @@
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
-:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw}
+:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--r:6px}
 body,h1,h2,p{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
 a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .2s}
@@ -26,15 +26,12 @@ h1{margin-block:3.4svh}
 h1 span{display:block;transform-origin:left;scale:1.12 1}
 .role{font-size:clamp(17px,1.7vw,42px);letter-spacing:-.045em}
 .laboratory{position:absolute;left:48%;right:var(--g);top:15%;bottom:16%}
-.cross{position:absolute;font:18px monospace}
-.cross:nth-child(3),.cross:nth-child(5){right:0}
-.cross:nth-child(n+4){bottom:0}
 .ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
-.dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
+.dial{white-space:nowrap;gap:.4vw;margin-right:-12px}
 .dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
-#shape{min-width:13ch;text-align:center}
+#shape{min-width:14ch;text-align:center}
 .art{position:absolute;pointer-events:none;aspect-ratio:1;translate:-50% -50%;will-change:transform;z-index:2}
 canvas{width:100%;height:100%;opacity:0}
 .art:has(canvas:not([style])){background:url(media/knot.webp) center/contain no-repeat}
@@ -45,7 +42,7 @@ canvas{width:100%;height:100%;opacity:0}
 .film{position:absolute;left:50%;translate:-50%;gap:.42vw}
 .film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .35s}
 .film button:hover{transform:translateY(-25%) scale(1.25);z-index:2}
-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
+img{width:100%;height:100%;object-fit:cover;display:block;border-radius:var(--r)}
 .portal,.work{color:var(--bg);visibility:hidden}
 .portal{z-index:3}
 .invitation,.satellites button{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center}
@@ -61,24 +58,25 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 .links{justify-content:flex-start;gap:1.4em;margin-top:3svh;font-weight:600;font-size:clamp(14px,1.1vw,24px)}
 .links a:first-child:not([hidden]),#live[hidden]+a{background:var(--hot);color:#111;padding:.86em 1.45em;border-radius:3em}
 .links a:hover{opacity:.82}
-.viewer{min-width:0;background:#050505;overflow:hidden;border-radius:9px;box-shadow:0 25px 55px #0004}
-.screen{height:min(53svh,33.5vw);cursor:pointer}
+.viewer{min-width:0;background:#050505;overflow:hidden;border-radius:calc(var(--r)*2);box-shadow:0 25px 55px #0004}
+.screen{height:min(53svh,33.5vw);cursor:pointer;background:var(--tone,#050505);transition:background .35s}
 video{width:100%;height:100%;display:block;object-fit:contain}
 .controls{gap:1em;padding:0 1em;height:44px}
 .controls button{font:21px Arial;width:30px;height:36px}
 input{flex:1;min-width:0;height:4px;accent-color:var(--hot);cursor:pointer}
 .caption>div{display:flex;align-items:center;gap:1em}
+.selector .caption>div{margin-left:-9px}
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
 .strip button{height:9svh;opacity:.48;transition:opacity .25s}
 .strip button[aria-current=true],.strip button:hover{opacity:1}
-.strip button[aria-current=true]{outline:2px solid var(--hot);outline-offset:3px}
+.strip button[aria-current=true]{outline:2px solid var(--hot);outline-offset:3px;border-radius:var(--r)}
 .about{right:auto;bottom:auto;width:47%;visibility:hidden}
 .about h2{font-size:15vw;margin:4svh 0}
 .about h2 span{color:var(--hot)}
 .about p{font-size:clamp(19px,2.2vw,54px);letter-spacing:-.04em;line-height:1.15}
 .return{display:inline-block;margin-top:8svh}
 .meter{position:absolute;bottom:0;width:100%;height:3px;background:var(--hot);transform-origin:left}
-dialog{background:var(--bg);width:min(640px,90vw);border:0;padding:3vw}
+dialog{background:var(--bg);width:min(640px,90vw);border:0;border-radius:calc(var(--r)*2);padding:3vw}
 dialog::backdrop{background:#000b}
 #close{font:32px Arial}
 html:has(dialog[open]){overflow:hidden}
@@ -91,7 +89,7 @@ html:has(dialog[open]){overflow:hidden}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}
-.clock,.note,nav sup{display:none}
+.clock,nav sup{display:none}
 nav{gap:3vw;font-size:13px}
 .github{padding:.55em .7em}
 .brand{font-size:19px}
@@ -99,9 +97,8 @@ nav{gap:3vw;font-size:13px}
 h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .role{font-size:16px}
 .laboratory{left:var(--g);right:var(--g);top:47%;bottom:12%}
-.dial{bottom:-4%}
+.dial{position:absolute;bottom:calc(100% + .4svh);left:50%;translate:-50%;margin:0}
 .base{height:9%}
-.scroll{gap:5px;font-size:9px}
 .scroll b{font-size:13px}
 .film{position:static;translate:none;gap:.7vw}
 .film button{width:6.7vw;height:7vw}
@@ -131,7 +128,6 @@ h1{font-size:24svh}
 .info{padding-top:5svh}
 .info h2{font-size:7.4svh;margin:1svh 0}
 .caption button,.scroll b{scale:.72}
-.note{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .invitation{top:53.5%}
@@ -141,6 +137,4 @@ h1{font-size:24svh}
 }
 @media(min-aspect-ratio:9/10) and (max-aspect-ratio:13/10){
  .info{padding-top:16svh}
- .film{left:48%}
- .note{font-size:9px}
 }
