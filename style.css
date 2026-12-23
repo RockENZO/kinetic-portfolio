@@ -81,6 +81,13 @@ input{flex:1;min-width:0;height:4px;accent-color:var(--hot);cursor:pointer}
 dialog{background:var(--bg);width:min(640px,90vw);border:0;padding:3vw}
 dialog::backdrop{background:#000b}
 #close{font:32px Arial}
+html:has(dialog[open]){overflow:hidden}
+#case{width:min(760px,92vw);max-height:88svh;overscroll-behavior:contain}
+#case h2{font-size:clamp(38px,5vw,84px);line-height:1;text-transform:uppercase;margin:.35em 0 .45em}
+#case dl{margin:0}
+#case dt{font:600 clamp(11px,.94vw,16px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em;color:#c23a00;border-top:1px solid #9995;padding-top:1.1em}
+#case dd{margin:.5em 0 1.3em;font-size:clamp(16px,1.25vw,21px);line-height:1.45}
+#case p{font-size:14px;line-height:1.45;color:#5f5e58;border-top:1px solid #9995;padding-top:1.1em}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}

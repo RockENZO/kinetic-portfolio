@@ -3,8 +3,16 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rock Wang • Creative Developer</title>
 <meta name="description" content="A kinetic portfolio by Rock Wang. Seven interactive projects in graphics, machine learning and software engineering.">
+<link rel="canonical" href="https://rockenzo.github.io/kinetic-portfolio/">
+<meta name="theme-color" content="#f4f3ed">
+<meta property="og:type" content="website"><meta property="og:url" content="https://rockenzo.github.io/kinetic-portfolio/">
+<meta property="og:title" content="Rock Wang • Creative Developer"><meta property="og:description" content="Interactive 3D, computer vision, data engineering and AI agents by Rock Wang, a software developer in Adelaide.">
+<meta property="og:image" content="https://rockenzo.github.io/kinetic-portfolio/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="ROCK WANG in large type beside an orange ribbed knot sculpture">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40' fill='%23fc500b'%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(0)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(22.5)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(45)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(67.5)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(90)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(112.5)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(135)'/%3E%3Crect x='-2' y='-19' width='4' height='38' transform='rotate(157.5)'/%3E%3C/svg%3E">
 <link rel="preload" href="Anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<noscript><style>main{height:auto}.stage{position:relative}#case{display:block;position:static;width:auto;max-height:none}#case article{display:block}#leave{display:none}</style></noscript>
 <script defer src="work.js"></script><script defer src="sculpture.js"></script>
 </head><body>
 <main>
@@ -26,7 +34,7 @@
 <section class="portal"><div class="satellites"></div><div class="invitation"><small>01 — 07</small><strong>SELECTED<br>WORK</strong><a href="#work">Enter ↓</a></div></section>
 <section class="work">
 <div class="show">
-<div class="info"><div id="category"></div><h2></h2><p id="detail"></p><div class="links"><a id="live" target="_blank" rel="noopener">Try live ↗</a><a id="source" target="_blank" rel="noopener">Source ↗</a></div></div>
+<div class="info"><div id="category"></div><h2></h2><p id="detail"></p><div class="links"><a id="live" target="_blank" rel="noopener">Try live ↗</a><a id="source" target="_blank" rel="noopener">Source ↗</a><button id="study">Case study +</button></div></div>
 <div class="viewer"><div class="screen"><video muted playsinline preload="none" aria-label="Project demo"></video></div>
 <div class="controls"><button id="play" aria-label="Play">▶</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Video progress"><output>00:00</output><button aria-label="Fullscreen" id="full">⛶</button></div></div>
 </div>
@@ -37,5 +45,14 @@
 <a href="#home" class="return">Back to top ↑</a></section>
 <div class="meter"></div>
 </div></main>
-<dialog><div class="caption">More projects <button id="close" aria-label="Close">×</button></div><div id="archive"></div></dialog>
+<dialog id="repos" aria-label="More projects"><div class="caption">More projects <button id="close" aria-label="Close">×</button></div><div id="archive"></div></dialog>
+<dialog id="case" aria-label="Case study"><div class="caption">Case study <button id="leave" aria-label="Close">×</button></div>
+<article><h2>Roadster &amp; Beyond</h2><dl><dt>Problem</dt><dd>Recreate a live launch event in the browser, with a car that has to drive, climb a wall and fly.</dd><dt>Approach</dt><dd>I wrote the vehicle physics from scratch, stepping 120 times a second: tyres, suction fans and cold-gas thrusters, plus a controller that shares thrust between the nozzles to flip and land the car. The car, tracks and scenery are all drawn in code with Three.js.</dd><dt>Result</dt><dd>Four stunts and a lap of Spa by day or night, on keyboard or gamepad. The replay autopilot uses the same physics as the player.</dd></dl><p>An unofficial tribute, not affiliated with Tesla or SpaceX.</p></article>
+<article><h2>Touch Grass</h2><dl><dt>Problem</dt><dd>Make a meadow that reacts to your hand while keeping 260,000 blades of grass on screen.</dd><dt>Approach</dt><dd>All the blades go out in one instanced draw call, and wind and bending happen in the vertex shader. The pointer is projected onto the hill and stamped into a small texture that fades over a few seconds, so the grass parts and then springs back.</dd><dt>Result</dt><dd>Morning, golden hour and night, with no image textures or 3D models.</dd></dl><p>Inspired by a short demo video. The implementation is original.</p></article>
+<article><h2>Football Analysis</h2><dl><dt>Problem</dt><dd>Turn ordinary broadcast footage into player positions and match insight, without tracking hardware.</dd><dt>Approach</dt><dd>I fine-tuned a YOLOv8 detector in three rounds, moving to larger images and then adding blur, noise and compression. Tracking and pitch calibration map each player onto a top-down view, and a static viewer replays the result beside the video.</dd><dt>Result</dt><dd>Ball recall on the validation set rose from 0.16 to 0.61, and overall mAP50 from 0.751 to 0.895.</dd></dl><p>The dataset is small and was also used to choose the model, so these scores are optimistic. Possession is an estimate.</p></article>
+<article><h2>Sydney Spatial ETL</h2><dl><dt>Problem</dt><dd>Let anyone try a pipeline that normally needs Docker, Elasticsearch, Redis and PostgreSQL.</dd><dt>Approach</dt><dd>I rebuilt the extract, transform, load and search steps to run in the browser, with an in-memory index in place of Elasticsearch and a slice of real inner-Sydney open data. The full Docker version stays in the repository.</dd><dt>Result</dt><dd>A static page that searches real addresses, shows which rows were rejected, and checks the NSW live bus feed every 30 seconds.</dd></dl><p>Live buses depend on the public feed being up to date.</p></article>
+<article><h2>README Reality</h2><dl><dt>Problem</dt><dd>Quickstarts break quietly when files, scripts and paths move.</dd><dt>Approach</dt><dd>I built a checker that compares README links, package scripts and Python paths with the files in the repository. It reports the line and the evidence, never runs the commands, and says what it could not check.</dd><dt>Result</dt><dd>One engine runs as a command-line tool, a GitHub Action and an in-browser example, with no model or API key.</dd></dl><p>It checks local references only. External links are not fetched.</p></article>
+<article><h2>DemoProof</h2><dl><dt>Problem</dt><dd>A demo recording rarely shows what data it used, or whether the file was changed later.</dd><dt>Approach</dt><dd>It captures an app’s declared files and approved example fields, then replays the journey in Chromium with the original server switched off. The export includes a manifest of checksums.</dd><dt>Result</dt><dd>One replay produces a video, an optional GIF, a screenshot and a report whose files can be verified later.</dd></dl><p>An experimental prototype. The weather data in the demo is fictional.</p></article>
+<article><h2>Odyssey</h2><dl><dt>Problem</dt><dd>A coding agent that is killed halfway through a task should not lose its place or repeat finished work.</dd><dt>Approach</dt><dd>I moved the agent onto a graph engine that saves every step to SQLite, and added a gate that accepts a fix only after the tests have run and passed.</dd><dt>Result</dt><dd>In the recording the process is force-killed mid-task. A new process resumes, skips the two finished tool calls and verifies the fix.</dd></dl><p>The model in this recording is a scripted stand-in, so it shows the engine rather than model ability.</p></article>
+</dialog>
 </body></html>
