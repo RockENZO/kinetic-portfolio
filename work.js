@@ -128,7 +128,8 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')go(index-1);
   if(e.code==='Space'&&!e.target.matches('a,button')){e.preventDefault();toggle()}
 });
-$('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${r.replace(/[-_]/g,' ')} ↗</a>`).join('');
+const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':'GSAP React crash course','rockenzo':'GitHub profile','apple-website-replica':'Apple website replica','Feed-the-world-web-app':'Feed the world web app'};
+$('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ↗</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
 $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
@@ -165,6 +166,7 @@ function layout(p,mobile){
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
  $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
+ $('meta[name=theme-color]')?.setAttribute('content',night>.65?'#10100f':'#f4f3ed');
  $('header').style.color=night>.65?'var(--bg)':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
  $('.meter').style.transform='scaleX('+p/9+')';
@@ -172,7 +174,8 @@ function layout(p,mobile){
  nodes.forEach((node,i)=>node.style.transform='translateX('+(-55*ease((p-.035*i)/.6))+'vw)');
  $('.base').style.transform='translateY('+open*125+'%)';
  show(portal,ease((p-.52)/.38)*(1-ease((p-1.13)/.36)));
- const zoom=1+Math.pow(enter,2)*4;
+ // The cards fly out as fast as the ring grows, so they never slide across it.
+ const zoom=1+ease((p-1.1)/.55)*3.5;
  $('.invitation').style.transform='scale('+(.68+.32*open+enter*1.8)+')';
  sat.forEach((b,i)=>{
    const angle=(i<4?i-1.5:i-5)*(mobile?.32:.43)+(p-1)*.68;
@@ -259,7 +262,7 @@ function tick(t){
   motion.turn=settled?aim.turn:motion.turn+turn*k;
   motion.shut=by(motion.shut,aim.shut);motion.box=motion.box.map((v,i)=>by(v,aim.box[i]));
   // The picture waits until the frame is back around it.
-  const picture=Math.max(aim.picture,ease(motion.shut/.09));
+  const picture=Math.max(aim.picture,ease(motion.shut/.17));
   screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
   if(motion.shut<.06||p<1.62)motion.next=aim.next;
   a=5;b=motion.next;mix=motion.shut;
@@ -274,7 +277,7 @@ function tick(t){
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{size,a,b,mix,pulse:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||Math.abs(target-progress)>.01});
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
