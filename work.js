@@ -182,6 +182,7 @@ function layout(p,mobile){
  const shut=ease((Math.abs(local)-.16)/.3),box=place;
  const w=lerp(box.w,box.ring*2,shut),h=lerp(box.h,box.ring*2,shut),round=lerp(box.round,box.ring,shut);
  const tube=lerp(box.tube,box.ring*.62,shut),unit=7.84/box.canvas;
+ screenBox.style.borderRadius=round+'px';
  screenBox.style.clipPath='inset('+(box.h-h)/2+'px '+(box.w-w)/2+'px round '+round+'px)';
  screenBox.style.opacity=1-ease((shut-.6)/.4);
  $('.glow').style.opacity=.26*(1-shut);
@@ -235,6 +236,7 @@ function tick(t){
   size=lerp(place.canvas,mobile?Math.min(.88*width,.43*height):Math.min(.5*width,.8*height),end);
  }else{size*=1+fly*3.5;motion.framed=0;motion.flow=0}
  if(end>0){motion.framed*=1-end;motion.flow*=1-end;screenBox.style.opacity=1-ease(end*6)}
+ art.classList.toggle('framing',p>1.55&&end<.5);
  art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';

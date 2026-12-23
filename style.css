@@ -67,6 +67,9 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 video{width:100%;height:100%;display:block;object-fit:cover}
 video:fullscreen{object-fit:contain}
 .glow{width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,var(--tone),transparent);pointer-events:none}
+/* Without WebGL2 the still knot must not cover the recording, so a plain border stands in for the ribbed frame. */
+.art.framing:has(canvas:not([style])){visibility:hidden}
+body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
 #seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
 .viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
 .controls{gap:.7em}
