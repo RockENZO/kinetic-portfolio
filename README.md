@@ -14,7 +14,7 @@ Open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the self-contained vers
 
 ## Editing
 
-Edit the project list in work.js and replace the matching MP4 and JPEG files in media. The last value of each project is its theme colour: light.js washes the page background with it, so keep new colours about as bright as the others. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
+Edit the project list in work.js and replace the matching MP4 and JPEG files in media. The last two values of each project are a pair: the light that light.js puts behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
 
 ## Credits
 
