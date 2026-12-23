@@ -14,7 +14,7 @@ clock();setInterval(clock,15000);
 const stage=$('.stage'),player=$('video'),num=i=>String(i+1).padStart(2,'0');
 const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0};
+const motion={size:Infinity,a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0};
 const forms=['Trefoil','Infinity','Bloom','Wave'];
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
@@ -47,7 +47,7 @@ for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListene
 for(const strip of all('.film,.strip,.satellites')){
  demos.forEach(([title,,,file],i)=>{
   const b=document.createElement('button');b.title=title;b.setAttribute('aria-label','Watch '+title);
-  b.innerHTML=`<img src="media/${file}.jpg" alt="">`;b.onclick=()=>go(i);strip.append(b);
+  b.innerHTML=`<img src="media/thumbs/${file}.webp" alt="">`;b.onclick=()=>go(i);strip.append(b);
  });
 }
 function play(){player.play().catch(()=>{})}
@@ -182,7 +182,7 @@ function tick(t){
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{a,b,mix,pulse:Math.sin(mix*Math.PI),rx:tilt*(.29+.33*Math.sin(s)+dy),ry:tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,busy:!!drag||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:Math.sin(mix*Math.PI),rx:tilt*(.29+.33*Math.sin(s)+dy),ry:tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,busy:!!drag||Math.abs(target-progress)>.01});
 }
 function resize(){width=innerWidth;height=stage.offsetHeight;dirty=true;movedOnce=false}
 addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
