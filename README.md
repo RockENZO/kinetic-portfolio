@@ -18,4 +18,4 @@ Edit the project list in work.js and replace the matching MP4 and JPEG files in 
 
 ## Credits
 
-The recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The local Three.js build is distributed with THREE-LICENSE.txt and Anton with OFL.txt.
+The recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. Anton (subset to basic Latin) is distributed with OFL.txt.

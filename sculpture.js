@@ -1,16 +1,13 @@
 (()=>{
-const canvas=$('canvas'), T=THREE;
-const gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
-if(!gl)return;
-const renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true});
-const scene=new T.Scene(),camera=new T.OrthographicCamera(-3.92,3.92,3.92,-3.92,.1,50);
-camera.position.z=12;
-const geometry=new T.PlaneGeometry(1,1,960,52);
-const uniforms={a:{value:0},b:{value:0},blend:{value:0},pulse:{value:0}};
-const shader=new T.ShaderMaterial({uniforms,side:T.DoubleSide,
-vertexShader:`
+// One mesh, one shader, plain WebGL2. Vertices are only a uv grid; the vertex shader bends it into the current form.
+const canvas=$('canvas');
+const vertex=`#version 300 es
+precision highp float;
+in vec2 uv;
+uniform mat4 modelViewMatrix,projectionMatrix;
+uniform mat3 normalMatrix;
 uniform float a,b,blend,pulse;
-varying vec3 n; varying vec3 pos; varying float rib;
+out vec3 n; out vec3 pos; out float rib;
 vec4 curve(float t,float k){
  float c=cos(t),s=sin(t);
  if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
@@ -32,9 +29,11 @@ void main(){
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
  gl_Position=projectionMatrix*vec4(pos,1.);
-}`,
-fragmentShader:`
-varying vec3 n; varying vec3 pos; varying float rib;
+}`;
+const fragment=`#version 300 es
+precision highp float;
+out vec4 fragColor;
+in vec3 n; in vec3 pos; in float rib;
 void main(){
  vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 N=normalize(n);
@@ -50,25 +49,72 @@ void main(){
  col+=vec3(1.,.78,.42)*(.68*pow(max(dot(face,normalize(vec3(-.35,.66,1.))),0.),14.)+.22*pow(1.-abs(N.z),3.));
  col*=.57+.5*glow;
  col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
- gl_FragColor=vec4(col,1.);
-}`});
-const knot=new T.Mesh(geometry,shader); scene.add(knot);
-knot.frustumCulled=false;
-let last=-100,lastSize=0;
+ fragColor=vec4(col,1.);
+}`;
+const COLS=960,ROWS=52;
+const names=['a','b','blend','pulse','modelViewMatrix','projectionMatrix','normalMatrix'];
+let gl,uniforms,count,ready=false,last=-100,drawn=-1,side=0;
+function build(){
+ const program=gl.createProgram();
+ for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(program,shader);
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+  if(!gl.isContextLost())console.error('Sculpture shader failed:',gl.getProgramInfoLog(program));
+  return false;
+ }
+ gl.useProgram(program);
+ const uv=new Float32Array((COLS+1)*(ROWS+1)*2),index=new Uint16Array(COLS*ROWS*6);
+ let k=0;
+ for(let y=0;y<=ROWS;y++)for(let x=0;x<=COLS;x++){uv[k++]=x/COLS;uv[k++]=1-y/ROWS}
+ k=0;
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  const p=x+(COLS+1)*y,q=p+COLS+1;
+  index.set([p,q,p+1,q,q+1,p+1],k);k+=6;
+ }
+ count=k;
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
+ const slot=gl.getAttribLocation(program,'uv');
+ gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+ uniforms=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(program,name)]));
+ // Orthographic camera: half extent 3.92, near .1, far 50, 12 units back.
+ const s=1/3.92;
+ gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
+ return true;
+}
+function resolution(){
+ const short=Math.min(innerHeight,innerWidth),full=Math.min(1500,Math.round(short*1.48));
+ // Beside the projects the sculpture is a small ornament, so twice its on-screen pixels is plenty.
+ return motion.size<short*.26?Math.min(full,Math.ceil(short*.52*Math.max(1,devicePixelRatio))):full;
+}
 function frame(t){
  requestAnimationFrame(frame);
- if(document.hidden||t-last<(motion.busy?15:32))return;
- if(reduced.matches&&lastSize===motion.rev)return;
- lastSize=motion.rev;last=t;
- const u=motion;
- uniforms.a.value=u.a;uniforms.b.value=u.b;uniforms.blend.value=u.mix;uniforms.pulse.value=u.pulse;
- knot.rotation.set(u.rx,u.ry,u.rz);
- renderer.render(scene,camera);
+ if(!ready||document.hidden||t-last<(motion.busy?15:32))return;
+ if(reduced.matches&&drawn===motion.rev)return;
+ drawn=motion.rev;last=t;
+ const size=resolution();
+ if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
+ const m=motion,a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(m.ry),d=Math.sin(m.ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
+ const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
+ gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
+ gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
+ gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,0);
  canvas.style.opacity=1;
 }
-function resize(){
- const size=Math.min(1500,Math.round(Math.min(innerHeight,innerWidth)*1.48));
- renderer.setSize(size,size,false);lastSize=-1;
+function start(){
+ gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
+ if(!gl||!(ready=build()))return;
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn=-1;ready=build()});
+ addEventListener('resize',()=>drawn=-1);
+ requestAnimationFrame(frame);
 }
-resize();window.addEventListener('resize',resize);requestAnimationFrame(frame);
+// Let the page paint its text and still image before compiling shaders.
+requestAnimationFrame(()=>setTimeout(start));
 })();
