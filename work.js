@@ -1,12 +1,13 @@
 const demos=[
 ['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond'],
 ['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass'],
-['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project'],
+['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project','#060a10'],
 ['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl'],
-['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality'],
-['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof'],
-['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey']
+['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality','#f1f3e8'],
+['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof','#ecf2e6'],
+['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey','#0b1423']
 ];
+const i720=new Set(['roadster-and-beyond','touch-grass']);
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
 $('.brand svg').innerHTML=Array.from({length:8},(_,i)=>`<rect x="-2" y="-19" width="4" height="38" transform="rotate(${22.5*i})"/>`).join('');
 function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
@@ -51,14 +52,17 @@ for(const strip of all('.film,.strip,.satellites')){
  });
 }
 function play(){player.play().catch(()=>{})}
+// The two 1080p recordings have a 720p copy for small screens.
+const clip=file=>i720.has(file)&&innerWidth<=820?file+'-720':file;
 function select(i){
  index=i;
- const [title,category,desc,file,repo]=demos[i];
+ const [title,category,desc,file,repo,tone]=demos[i]; // tone: edge colour of the recording, so the frame has no black bars
  $('#position').textContent=num(i)+' / 07';$('#category').textContent=category;
  $('.info h2').textContent=title;$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
- player.poster='media/'+file+'.jpg';player.src='media/'+file+'.mp4';
+ $('.screen').style.setProperty('--tone',tone||'#050505');
+ player.poster='media/'+file+'.jpg';player.src='media/'+clip(file)+'.mp4';
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
  all('.strip button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
@@ -73,14 +77,23 @@ $('#full').onclick=async()=>{player.controls=true;try{if(player.requestFullscree
 document.onfullscreenchange=()=>player.controls=!!document.fullscreenElement;
 player.onwebkitendfullscreen=()=>player.controls=false;
 addEventListener('keydown',e=>{
-  if(!visible||e.target.matches('input')||document.fullscreenElement)return;
+  if(!visible||e.target.matches('input')||document.fullscreenElement||$('dialog[open]'))return;
   if(e.key==='ArrowRight')go(index+1);
   if(e.key==='ArrowLeft')go(index-1);
   if(e.code==='Space'&&!e.target.matches('a,button')){e.preventDefault();toggle()}
 });
 $('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${r.replace(/[-_]/g,' ')} ↗</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
-$('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
+const repos=$('#repos'),study=$('#case');
+$('#more').onclick=()=>repos.showModal();$('#close').onclick=()=>repos.close();
+$('#study').onclick=()=>{
+ travel=null;
+ all('#case article').forEach((a,i)=>a.hidden=i!==index);
+ study.setAttribute('aria-label',demos[index][0]+' case study');
+ study.showModal();study.scrollTop=0;
+};
+$('#leave').onclick=()=>study.close();
+for(const box of [repos,study])box.onclick=e=>{if(e.target===box)box.close()};
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
