@@ -1,16 +1,16 @@
 const demos=[
-['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond',16/9,'#ff2d1c'],
-['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass',16/9,'#8fc531'],
-['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project',700/804,'#2f9d63'],
-['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl',16/9,'#b9a987'],
-['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality',4/3,'#c9d3ae'],
-['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#b5d27e'],
-['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#3f67c4']
+['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond',16/9,'#df2225'],
+['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass',16/9,'#6ca600'],
+['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project',700/804,'#019d7e'],
+['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl',16/9,'#1a83db'],
+['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality',4/3,'#ac9e74'],
+['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#d08000'],
+['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#6f54dd']
 ];
 // A cached page from the previous version can pick up this newer script. Fetch the matching page once.
-if(!document.querySelector('.glow')){
- document.querySelector('.viewer').insertAdjacentHTML('afterbegin','<div class="glow"></div>');
- try{if(!sessionStorage.reloaded){sessionStorage.reloaded=1;location.reload()}}catch{}
+if(!document.querySelector('.tint')){
+ document.querySelector('.eclipse').insertAdjacentHTML('afterend','<div class="tint"></div>');
+ try{if(sessionStorage.reloaded!=='tint'){sessionStorage.reloaded='tint';location.reload()}}catch{}
 }
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
 $('.brand svg').innerHTML=Array.from({length:8},(_,i)=>`<rect x="-2" y="-19" width="4" height="38" transform="rotate(${22.5*i})"/>`).join('');
@@ -78,7 +78,9 @@ function select(i){
  $('.info h2').textContent=title;$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
- $('.glow').style.setProperty('--tone',tone);
+ stage.style.setProperty('--tone',tone);
+ // The thumbnail is already here, so it holds the place until the full still arrives.
+ screenBox.style.background='#050505 url("'+media(`media/thumbs/${file}.webp`)+'") center/cover';
  player.poster=media('media/'+file+'.jpg');player.src=clip(file);
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
@@ -199,7 +201,7 @@ function layout(p,mobile){
  const shut=clamp((Math.abs(local)-.12)/.33),box=place,picture=ease((Math.abs(local)-.08)/.17),unit=7.84/box.canvas,gap=box.tube*.94;
  screenBox.style.borderRadius=box.round+'px';
  aim.picture=picture;
- $('.glow').style.opacity=.26-.12*shut;
+ $('.tint').style.opacity=showing;
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -220,6 +222,7 @@ function measure(){
  const W=viewer.offsetWidth-tube*4.2,H=Math.min(viewer.offsetHeight-tube*4,height*.575),w=Math.min(W,H*ratio),h=w/ratio;
  let x=0,y=0;for(let el=viewer;el&&el!==stage;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}
  const cx=viewer.offsetWidth/2,cy=viewer.offsetHeight/2;
+ stage.style.setProperty('--x',x+cx+'px');stage.style.setProperty('--y',y+cy+'px');
  place={w,h,tube,cx,cy,x:x+cx,y:y+cy,round:tube*1.25,canvas:Math.max(W,H)*1.06+tube*5,form:Math.min(W,(mobile?viewer.offsetHeight:height*.68))};
  Object.assign(screenBox.style,{width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
 }

@@ -1,6 +1,6 @@
 (()=>{
 // One mesh, one shader, plain WebGL2. Vertices are only a uv grid; the vertex shader bends it into the current form.
-const canvas=$('canvas');
+const canvas=$('.art canvas');
 const vertex=`#version 300 es
 precision highp float;
 in vec2 uv;
