@@ -6,9 +6,23 @@ precision highp float;
 in vec2 uv;
 uniform mat4 modelViewMatrix,projectionMatrix;
 uniform mat3 normalMatrix;
-uniform float a,b,blend,pulse;
-out vec3 n; out vec3 pos; out float rib;
+uniform float a,b,blend,pulse,flow,played,framed;
+uniform vec4 box; // demo frame: half width, half height, corner radius, tube radius
+out vec3 n; out vec3 pos; out float rib; out float lit;
+vec2 frame(float s){
+ // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
+ float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
+ if(d>=h){d-=h;side=-1.;}
+ vec2 p;
+ if(d<A)p=vec2(d,B+r);
+ else if(d<A+Q){float f=(d-A)/r;p=vec2(A+r*sin(f),B+r*cos(f));}
+ else if(d<A+Q+2.*B)p=vec2(A+r,B-(d-A-Q));
+ else if(d<A+2.*Q+2.*B){float f=(d-A-Q-2.*B)/r;p=vec2(A+r*cos(f),-B-r*sin(f));}
+ else p=vec2(2.*A+2.*Q+2.*B-d,-B-r);
+ return p*side;
+}
 vec4 curve(float t,float k){
+ if(k>4.5) return vec4(frame(t/6.2831853),0.,box.w);
  float c=cos(t),s=sin(t);
  if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
  if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
@@ -23,7 +37,8 @@ void main(){
  vec3 tangent=normalize(path(t+.002).xyz-path(t-.002).xyz);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
- rib=t*160.;
+ rib=t*160.+flow;
+ lit=mix(1.,1.-smoothstep(-.001,.003,uv.x-played),framed);
  float width=m.w*(1.+.095*cos(rib)+pulse*.15*sin(9.*t));
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
@@ -33,7 +48,8 @@ void main(){
 const fragment=`#version 300 es
 precision highp float;
 out vec4 fragColor;
-in vec3 n; in vec3 pos; in float rib;
+uniform float framed;
+in vec3 n; in vec3 pos; in float rib; in float lit;
 void main(){
  vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 N=normalize(n);
@@ -48,12 +64,13 @@ void main(){
  col*=.52+.48*smoothstep(.0,.53,groove);
  col+=vec3(1.,.78,.42)*(.68*pow(max(dot(face,normalize(vec3(-.35,.66,1.))),0.),14.)+.22*pow(1.-abs(N.z),3.));
  col*=.57+.5*glow;
+ col=mix(vec3(dot(col,vec3(.3,.5,.2)))*vec3(.5,.45,.42)+.012,col*(1.+.3*framed),lit);
  col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
  fragColor=vec4(col,1.);
 }`;
 const COLS=960,ROWS=52;
-const names=['a','b','blend','pulse','modelViewMatrix','projectionMatrix','normalMatrix'];
-let gl,uniforms,count,ready=false,last=-100,drawn=-1,side=0;
+const names=['a','b','blend','pulse','flow','played','framed','box','modelViewMatrix','projectionMatrix','normalMatrix'];
+let gl,uniforms,count,ready=false,last=-100,drawn='',side=0;
 function build(){
  const program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -87,20 +104,22 @@ function build(){
  return true;
 }
 function resolution(){
- const short=Math.min(innerHeight,innerWidth),full=Math.min(1500,Math.round(short*1.48));
- // Beside the projects the sculpture is a small ornament, so twice its on-screen pixels is plenty.
- return motion.size<short*.26?Math.min(full,Math.ceil(short*.52*Math.max(1,devicePixelRatio))):full;
+ // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
+ return Math.min(1500,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
 }
 function frame(t){
  requestAnimationFrame(frame);
- if(!ready||document.hidden||t-last<(motion.busy?15:32))return;
- if(reduced.matches&&drawn===motion.rev)return;
- drawn=motion.rev;last=t;
- const size=resolution();
+ if(!ready||document.hidden||!motion.show||t-last<(motion.busy?15:32))return;
+ const m=motion,size=resolution();
+ // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.flow,m.played,m.framed,...m.box,m.rx,m.ry,m.rz].join();
+ if(state===drawn)return;
+ drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
- const m=motion,a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(m.ry),d=Math.sin(m.ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
+ const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(m.ry),d=Math.sin(m.ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
+ gl.uniform1f(uniforms.flow,m.flow);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -111,8 +130,7 @@ function start(){
  gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
  if(!gl||!(ready=build()))return;
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn=-1;ready=build()});
- addEventListener('resize',()=>drawn=-1);
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';ready=build()});
  requestAnimationFrame(frame);
 }
 // Let the page paint its text and still image before compiling shaders.
