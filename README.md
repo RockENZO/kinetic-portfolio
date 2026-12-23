@@ -18,6 +18,6 @@ Edit the project list in work.js and replace the matching MP4 and JPEG files in 
 
 ## Credits
 
-The frame around each demo is the same sculpture mesh; its ribs show playback progress and can be dragged to seek. Files named `.av1.mp4` are smaller copies for browsers that can play AV1 (`ffmpeg -i in.mp4 -c:v libsvtav1 -preset 6 -crf 40 -pix_fmt yuv420p -movflags +faststart -an out.av1.mp4`), and the plain MP4 is the fallback. The list of recordings with an AV1 copy is `slim` in work.js.
+The frame around each demo is the same sculpture mesh. Between projects it winds up into one of the four forms (`sequence` in work.js) and opens around the next recording. Light moving round the frame shows playback progress, and dragging along it seeks. Files named `.av1.mp4` are smaller copies for browsers that can play AV1 (`ffmpeg -i in.mp4 -c:v libsvtav1 -preset 6 -crf 40 -pix_fmt yuv420p -movflags +faststart -an out.av1.mp4`), and the plain MP4 is the fallback. The list of recordings with an AV1 copy is `slim` in work.js.
 
 Roadster & Beyond and Touch Grass were rendered frame by frame at 1080p from the projects. The other recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. Anton (subset to basic Latin) is distributed with OFL.txt.

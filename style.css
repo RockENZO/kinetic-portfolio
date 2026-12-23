@@ -1,9 +1,11 @@
+@property --tone{syntax:'<color>';inherits:false;initial-value:#0000}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
-:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw}
+:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1)}
 body,h1,h2,p{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
-a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .2s}
+a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide)}
+button:active,.links a:active{scale:.94}
 button{font:inherit;background:none;border:none;padding:0}
 a:hover,button:hover{color:var(--hot)}
 main{height:1000svh}
@@ -43,7 +45,7 @@ canvas{width:100%;height:100%;opacity:0}
 .scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}
 .scroll:hover b{background:var(--hot)}
 .film{position:absolute;left:50%;translate:-50%;gap:.42vw}
-.film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .35s}
+.film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .55s var(--glide),color .35s}
 .film button:hover{transform:translateY(-25%) scale(1.25);z-index:2}
 img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 .portal,.work{color:var(--bg);visibility:hidden}
@@ -65,19 +67,26 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 .screen,.glow{position:absolute;left:50%;top:50%}
 .screen{background:#050505;overflow:hidden}
 video{width:100%;height:100%;display:block;object-fit:cover}
+/* The tube casts a soft shadow onto the picture it holds. */
+.screen::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 26px #000b,inset 5px 9px 18px #0008;pointer-events:none}
 video:fullscreen{object-fit:contain}
-.glow{width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,var(--tone),transparent);pointer-events:none}
+.glow{width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,var(--tone),transparent);pointer-events:none;transition:--tone .9s var(--glide)}
 /* Without WebGL2 the still knot must not cover the recording, so a plain border stands in for the ribbed frame. */
 .art.framing:has(canvas:not([style])){visibility:hidden}
 body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
 #seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
 .viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
 .controls{gap:.7em}
+.controls svg{width:20px;height:20px;display:block;margin:auto;fill:currentColor}
+.controls .line{fill:none;stroke:currentColor;stroke-width:2}
+.controls path{transform-origin:center;transition:opacity .35s var(--glide),transform .45s var(--glide)}
+#play:not(.on) .stop,#play.on .go{opacity:0;transform:scale(.5)}
 .caption>div{display:flex;align-items:center;gap:1em}
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
-.strip button{height:9svh;opacity:.42;filter:grayscale(1);transition:opacity .25s,filter .25s}
+.strip button{height:9svh;opacity:.42;filter:grayscale(1);border-radius:8px;outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline .6s var(--glide),scale .45s var(--glide)}
+.strip img{border-radius:inherit}
 .strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
-.strip button[aria-current=true]{outline:2px solid var(--hot);outline-offset:3px}
+.strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
 .about{right:auto;bottom:auto;width:47%;visibility:hidden}
 .about h2{font-size:15vw;margin:4svh 0}
 .about h2 span{color:var(--hot)}
