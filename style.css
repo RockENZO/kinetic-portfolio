@@ -53,24 +53,30 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 .satellites button{width:17vw;aspect-ratio:1.62;box-shadow:0 8px 40px #0007}
 .satellites button:hover img{outline:2px solid var(--hot)}
 .work{inset:10svh var(--g) 3svh;display:flex;flex-direction:column}
-.show{flex:1;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;min-height:0;perspective:1400px}
-.info{min-width:0;padding-top:12svh}
+.show{flex:1;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;min-height:0}
+.info{min-width:0}
 #category{color:#ff7035}
 .info h2{font-size:min(6.15vw,9.5svh);margin:2.2svh 0;text-transform:uppercase;line-height:1.02}
 #detail{color:#c8c7c1;line-height:1.4;font-size:clamp(15px,1.18vw,26px);max-width:32em}
 .links{justify-content:flex-start;gap:1.4em;margin-top:3svh;font-weight:600;font-size:clamp(14px,1.1vw,24px)}
 .links a:first-child:not([hidden]),#live[hidden]+a{background:var(--hot);color:#111;padding:.86em 1.45em;border-radius:3em}
 .links a:hover{opacity:.82}
-.viewer{min-width:0;background:#050505;overflow:hidden;border-radius:9px;box-shadow:0 25px 55px #0004}
-.screen{height:min(54svh,33.5vw);cursor:pointer}
-video{width:100%;height:100%;display:block;object-fit:contain}
-.controls{gap:1em;padding:0 1em;height:44px}
-.controls button{font:21px Arial;width:30px;height:36px}
-input{flex:1;min-width:0;height:4px;accent-color:var(--hot);cursor:pointer}
+.viewer{position:relative;align-self:stretch;min-width:0;touch-action:pan-y}
+.screen,.glow{position:absolute;left:50%;top:50%}
+.screen{background:#050505;overflow:hidden}
+video{width:100%;height:100%;display:block;object-fit:cover}
+video:fullscreen{object-fit:contain}
+.glow{width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,var(--tone),transparent);pointer-events:none}
+/* Without WebGL2 the still knot must not cover the recording, so a plain border stands in for the ribbed frame. */
+.art.framing:has(canvas:not([style])){visibility:hidden}
+body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
+#seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
+.viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
+.controls{gap:.7em}
 .caption>div{display:flex;align-items:center;gap:1em}
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
-.strip button{height:9svh;opacity:.48;transition:opacity .25s}
-.strip button[aria-current=true],.strip button:hover{opacity:1}
+.strip button{height:9svh;opacity:.42;filter:grayscale(1);transition:opacity .25s,filter .25s}
+.strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
 .strip button[aria-current=true]{outline:2px solid var(--hot);outline-offset:3px}
 .about{right:auto;bottom:auto;width:47%;visibility:hidden}
 .about h2{font-size:15vw;margin:4svh 0}
@@ -102,14 +108,12 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .invitation strong{font-size:10vw;margin:1svh 0}
 .work{inset:9svh var(--g) 2.5svh}
 .show{display:flex;flex-direction:column-reverse;justify-content:center;gap:2.8svh;align-items:stretch}
-.screen{height:min(31svh,64vw)}
-.info{padding-top:0}
+.viewer{flex:0 0 min(37svh,74vw)}
 .info h2{font-size:min(9vw,6svh);margin:1.4svh 0}
 #detail{font-size:clamp(13px,1.85svh,21px);line-height:1.3}
 .links{margin-top:2svh;font-size:13px}
 .strip{gap:1.5vw}
 .strip button{height:6svh}
-.controls{height:36px}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:3svh}
@@ -119,9 +123,6 @@ header{height:12svh}
 .brand{font-size:18px}
 .role,.links,nav,#detail{font-size:12px}
 h1{font-size:24svh}
-.screen{height:41svh}
-.controls{height:30px}
-.info{padding-top:5svh}
 .info h2{font-size:7.4svh;margin:1svh 0}
 .caption button,.scroll b{scale:.72}
 .note{font-size:9px}
@@ -133,7 +134,6 @@ h1{font-size:24svh}
  .info h2{max-width:85%}
 }
 @media(min-aspect-ratio:9/10) and (max-aspect-ratio:13/10){
- .info{padding-top:16svh}
  .film{left:48%}
  .note{font-size:9px}
 }
