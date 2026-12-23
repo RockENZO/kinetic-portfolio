@@ -14,8 +14,8 @@ Open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the self-contained vers
 
 ## Editing
 
-Edit the project list in work.js and replace the matching MP4 and JPEG files in media. Change the curve and shader in sculpture.js. Run `python3 pack.py` to rebuild the single file.
+Edit the project list in work.js and replace the matching MP4 and JPEG files in media. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
 
 ## Credits
 
-The recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. Anton (subset to basic Latin) is distributed with OFL.txt.
+Roadster & Beyond and Touch Grass were rendered frame by frame at 1080p from the projects. The other recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. Anton (subset to basic Latin) is distributed with OFL.txt.

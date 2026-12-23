@@ -51,6 +51,9 @@ for(const strip of all('.film,.strip,.satellites')){
  });
 }
 function play(){player.play().catch(()=>{})}
+// These recordings are 1080p, with a 720p copy for small screens.
+const large=new Set(['roadster-and-beyond','touch-grass']);
+const clip=file=>large.has(file)&&innerWidth<=820?file+'-720':file;
 function select(i){
  index=i;
  const [title,category,desc,file,repo]=demos[i];
@@ -58,7 +61,7 @@ function select(i){
  $('.info h2').textContent=title;$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
- player.poster='media/'+file+'.jpg';player.src='media/'+file+'.mp4';
+ player.poster='media/'+file+'.jpg';player.src='media/'+clip(file)+'.mp4';
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
  all('.strip button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));

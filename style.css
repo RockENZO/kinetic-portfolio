@@ -62,7 +62,7 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
 .links a:first-child:not([hidden]),#live[hidden]+a{background:var(--hot);color:#111;padding:.86em 1.45em;border-radius:3em}
 .links a:hover{opacity:.82}
 .viewer{min-width:0;background:#050505;overflow:hidden;border-radius:9px;box-shadow:0 25px 55px #0004}
-.screen{height:min(53svh,33.5vw);cursor:pointer}
+.screen{height:min(54svh,33.5vw);cursor:pointer}
 video{width:100%;height:100%;display:block;object-fit:contain}
 .controls{gap:1em;padding:0 1em;height:44px}
 .controls button{font:21px Arial;width:30px;height:36px}
