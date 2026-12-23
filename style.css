@@ -1,4 +1,4 @@
-@property --tone{syntax:'<color>';inherits:false;initial-value:#0000}
+@property --tone{syntax:'<color>';inherits:true;initial-value:#0000}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 :root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1)}
@@ -12,6 +12,13 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset
 main{height:1000svh}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate}
 .eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+/* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
+   light.js draws it; this still gradient shows without WebGL2. */
+.tint{position:absolute;inset:0;opacity:0;pointer-events:none;background:
+ radial-gradient(62vw 88vh at var(--x) var(--y),color-mix(in oklab,var(--tone) 58%,transparent),color-mix(in oklab,var(--tone) 34%,transparent) 38%,color-mix(in oklab,var(--tone) 12%,transparent) 72%,transparent),
+ color-mix(in oklab,var(--tone) 13%,#10100f)}
+/* Fine grain keeps the dark gradient from showing bands. */
+.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 .eclipse{background:#10100f;clip-path:circle(0 at 70% 48%)}
 header,nav,.brand,.base,.scroll,.dial,.caption,.controls,.links,.film{display:flex;align-items:center;justify-content:space-between}
 header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid #8886;z-index:6}
@@ -40,6 +47,7 @@ h1 span{display:block;transform-origin:left;scale:1.12 1}
 #shape{min-width:13ch;text-align:center}
 .art{position:absolute;pointer-events:none;aspect-ratio:1;translate:-50% -50%;will-change:transform;z-index:2}
 canvas{width:100%;height:100%;opacity:0}
+.tint canvas{display:block}
 .art:has(canvas:not([style])){background:url(media/knot.webp) center/contain no-repeat}
 .base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
 .scroll{gap:1em}
@@ -65,23 +73,22 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .work{inset:10svh var(--g) 3svh;display:flex;flex-direction:column}
 .show{flex:1;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;min-height:0}
 .info{min-width:0}
-#category{color:#ff7035}
+#category{color:color-mix(in oklab,var(--tone) 55%,#fff);transition:color 1s var(--glide)}
 .info h2{font-size:min(6.15vw,9.5svh);margin:2.2svh 0;text-transform:uppercase;line-height:1.02}
-#detail{color:#c8c7c1;line-height:1.4;font-size:clamp(15px,1.18vw,26px);max-width:32em}
+#detail{color:#dfded8;line-height:1.4;font-size:clamp(15px,1.18vw,26px);max-width:32em}
 .links{justify-content:flex-start;gap:1.4em;margin-top:3svh;font-weight:600;font-size:clamp(14px,1.1vw,24px)}
 .links a:first-child:not([hidden]),#live[hidden]+a{background:var(--hot);color:#111;padding:.86em 1.45em;border-radius:3em}
 .links a:hover{opacity:.82}
 .viewer{position:relative;align-self:stretch;min-width:0;touch-action:pan-y}
-.screen,.glow{position:absolute;left:50%;top:50%}
+.screen{position:absolute;left:50%;top:50%}
 .screen{background:#050505;overflow:hidden}
 video{width:100%;height:100%;display:block;object-fit:cover}
 /* The tube casts a soft shadow onto the picture it holds. */
 .screen::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 26px #000b,inset 5px 9px 18px #0008;pointer-events:none}
 video:fullscreen{object-fit:contain}
-.glow{width:150%;height:150%;translate:-50% -50%;background:radial-gradient(closest-side,var(--tone),transparent);pointer-events:none;transition:--tone .9s var(--glide)}
 /* Without WebGL2 the still knot must not cover the recording, so a plain border stands in for the ribbed frame. */
 .art.framing:has(canvas:not([style])){visibility:hidden}
-body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
+body:has(.art canvas:not([style])) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
 #seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
 .viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
 .controls{gap:.7em}
@@ -129,7 +136,7 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .show{display:flex;flex-direction:column-reverse;justify-content:center;gap:2.8svh;align-items:stretch}
 .viewer{flex:0 0 min(37svh,74vw)}
 .info h2{font-size:min(9vw,6svh);margin:1.4svh 0}
-#detail{font-size:clamp(13px,1.85svh,21px);line-height:1.3}
+#detail{color:#eceae4;font-size:clamp(13px,1.85svh,21px);line-height:1.3}
 .links{margin-top:2svh;font-size:13px}
 .strip{gap:1.5vw}
 .strip button{height:6svh}

@@ -14,7 +14,7 @@ Open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the self-contained vers
 
 ## Editing
 
-Edit the project list in work.js and replace the matching MP4 and JPEG files in media. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
+Edit the project list in work.js and replace the matching MP4 and JPEG files in media. The last value of each project is its theme colour: light.js washes the page background with it, so keep new colours about as bright as the others. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
 
 ## Credits
 

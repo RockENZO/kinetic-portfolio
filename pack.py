@@ -4,7 +4,7 @@ def data(p,t):
  return 'data:'+t+';base64,'+base64.b64encode(P(p).read_bytes()).decode()
 # Stamp each file's content hash into index.html, so a browser never pairs a new page with an old cached file.
 s=P('index.html').read_text()
-for f in ['style.css','work.js','sculpture.js']:
+for f in ['style.css','work.js','sculpture.js','light.js']:
  s=re.sub(r'"'+re.escape(f)+r'(\?v=\w+)?"','"'+f+'?v='+hashlib.sha256(P(f).read_bytes()).hexdigest()[:8]+'"',s)
 P('index.html').write_text(s)
 s=re.sub(r'\?v=\w+"','"',s)
@@ -15,7 +15,7 @@ s=s.replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>
 types={'.jpg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4'}
 assets={p.as_posix():data(p,types[p.suffix]) for p in [*P('media').iterdir(),*P('media/thumbs').iterdir()] if p.suffix in types and p.stem!='knot' and '.av1' not in p.name and not (p.suffix=='.mp4' and p.with_name(p.stem+'-720.mp4').exists())}
 out='<script>const assets='+json.dumps(assets)+'</script>'
-for f in ['work.js','sculpture.js']:
+for f in ['work.js','sculpture.js','light.js']:
  script=P(f).read_text().replace('</script','<\\/script')
  out+='<script>'+script+'</script>'
  s=s.replace('<script defer src="'+f+'"></script>','')
