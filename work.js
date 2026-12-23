@@ -7,6 +7,7 @@ const demos=[
 ['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof','#ecf2e6'],
 ['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey','#0b1423']
 ];
+const i720=new Set(['roadster-and-beyond','touch-grass']);
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
 $('.brand svg').innerHTML=Array.from({length:8},(_,i)=>`<rect x="-2" y="-19" width="4" height="38" transform="rotate(${22.5*i})"/>`).join('');
 function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
@@ -51,6 +52,8 @@ for(const strip of all('.film,.strip,.satellites')){
  });
 }
 function play(){player.play().catch(()=>{})}
+// The two 1080p recordings have a 720p copy for small screens.
+const clip=file=>i720.has(file)&&innerWidth<=820?file+'-720':file;
 function select(i){
  index=i;
  const [title,category,desc,file,repo,tone]=demos[i]; // tone: edge colour of the recording, so the frame has no black bars
@@ -59,7 +62,7 @@ function select(i){
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
  $('.screen').style.setProperty('--tone',tone||'#050505');
- player.poster='media/'+file+'.jpg';player.src='media/'+file+'.mp4';
+ player.poster='media/'+file+'.jpg';player.src='media/'+clip(file)+'.mp4';
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
  all('.strip button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
