@@ -20,8 +20,10 @@ clock();setInterval(clock,15000);
 const packed=typeof assets!=='undefined',media=path=>packed?assets[path]:path;
 const stage=$('.stage'),player=$('video'),num=i=>String(i+1).padStart(2,'0');
 const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
+// Leaves quickly and settles slowly, for anything that runs on a clock.
+const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,flow:0,played:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0};
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0};
 const forms=['Trefoil','Infinity','Bloom','Wave'];
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
@@ -41,13 +43,18 @@ grab.onpointermove=e=>{
 grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);drag=null};
 grab.onpointercancel=()=>drag=null;
 grab.onclick=e=>{if(!e.detail)morph(1)};
-let index=-1,visible=false,paused=reduced.matches,travel=null;
+let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
+// Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
+function spring(from,to,w){
+ const d=from-to,limit=w*Math.abs(d)*.9;
+ travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
+}
 function goTo(p){
  origin=null;
  p=Math.max(0,Math.min(9,p));
  if(reduced.matches){scrollTo(0,p*height);return}
- travel={start:performance.now(),from:progress,to:p,duration:Math.min(1450,560+Math.abs(progress-p)*160)};
+ spring(progress,p,4.4);
 }
 function go(i){goTo(2+(i+7)%7)}
 for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListener(type,()=>travel=null,{passive:true});
@@ -71,7 +78,7 @@ function select(i){
  $('.info h2').textContent=title;$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
- $('.glow').style.setProperty('--tone',tone);motion.played=0;
+ $('.glow').style.setProperty('--tone',tone);
  player.poster=media('media/'+file+'.jpg');player.src=clip(file);
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
@@ -79,16 +86,16 @@ function select(i){
 }
 function toggle(){paused=!player.paused;if(paused)player.pause();else play()}
 $('#play').onclick=toggle;
-function status(){$('#play').textContent=player.paused?'▶':'Ⅱ';$('#play').ariaLabel=player.paused?'Play':'Pause'}
+function status(){$('#play').classList.toggle('on',!player.paused);$('#play').ariaLabel=player.paused?'Play':'Pause'}
 player.onplay=player.onpause=status;
 player.onerror=()=>{if(av1&&index>=0){av1=false;player.src=clip(demos[index][3]);if(visible&&!paused)play()}};
-player.ontimeupdate=()=>{const done=player.duration?player.currentTime/player.duration:0;$('#seek').value=1000*done;motion.played=Math.round(done*160)/160;$('output').textContent='00:'+String(Math.floor(player.currentTime)).padStart(2,'0')};
+player.ontimeupdate=()=>{const done=player.duration?player.currentTime/player.duration:0;$('#seek').value=1000*done;$('output').textContent='00:'+String(Math.floor(player.currentTime)).padStart(2,'0')};
 $('#seek').oninput=e=>{if(player.duration)player.currentTime=player.duration*e.target.value/1000};
 // The frame is the progress bar: press or drag along it to seek, press the picture to pause.
 const viewer=$('.viewer'),screenBox=$('.screen');
-let place={cx:0,cy:0,w:1,h:1,tube:10,canvas:1},seeking=false;
+let place={cx:0,cy:0,w:1,h:1,tube:10,canvas:1},seeking=false,sought=false;
 function along(x,y){
- const W=place.w/2+place.tube,H=place.h/2+place.tube,full=4*(W+H);
+ const W=place.w/2+place.tube*.94,H=place.h/2+place.tube*.94,full=4*(W+H);
  x-=place.cx;y-=place.cy;
  const u=Math.max(-W,Math.min(W,x)),v=Math.max(-H,Math.min(H,y));
  let d;
@@ -99,19 +106,19 @@ function along(x,y){
 function onTube(e){
  const r=viewer.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  const dx=Math.abs(x-place.cx)-place.w/2,dy=Math.abs(y-place.cy)-place.h/2,edge=Math.max(dx,dy);
- return{x,y,inside:edge<-6,on:edge>=-6&&edge<place.tube*2+12};
+ return{x,y,inside:edge<-6,on:edge>=-6&&edge<place.tube*2+10};
 }
-function seekTo(at){if(player.duration){player.currentTime=player.duration*Math.min(.999,along(at.x,at.y));motion.played=Math.round(along(at.x,at.y)*160)/160}}
+function seekTo(at){if(player.duration){player.currentTime=player.duration*Math.min(.999,along(at.x,at.y))}}
 viewer.onpointerdown=e=>{
- const at=onTube(e);if(!at.on||e.button)return;
- seeking=true;
+ const at=onTube(e);sought=false;if(!at.on||e.button)return;
+ seeking=sought=true;
  // A finger may be starting to scroll the page, so touch seeks on the first sideways move or on release.
  if(e.pointerType==='mouse'){viewer.setPointerCapture(e.pointerId);seekTo(at)}
 };
 viewer.onpointermove=e=>{const at=onTube(e);if(seeking)seekTo(at);else viewer.style.cursor=at.on||at.inside?'pointer':'auto'};
-viewer.onpointerup=e=>{if(seeking)seekTo(onTube(e));setTimeout(()=>seeking=false)};
+viewer.onpointerup=e=>{if(seeking)seekTo(onTube(e));seeking=false};
 viewer.onpointercancel=()=>seeking=false;
-viewer.onclick=e=>{if(!seeking&&onTube(e).inside)toggle()};
+viewer.onclick=e=>{if(!sought&&onTube(e).inside)toggle()};
 $('#full').onclick=async()=>{player.controls=true;try{if(player.requestFullscreen)await player.requestFullscreen();else player.webkitEnterFullscreen()}catch{player.controls=false}};
 document.onfullscreenchange=()=>player.controls=!!document.fullscreenElement;
 player.onwebkitendfullscreen=()=>player.controls=false;
@@ -127,6 +134,10 @@ $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
+const sequence=[3,2,1,0,3,1,2];
+// Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
+const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
+let settled=true,lit=0;
 let movedOnce=false,lastForm=-1,lastProgress=-1;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
@@ -140,7 +151,7 @@ function settleLater(){
    to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
   }
   origin=null;
-  if(Math.abs(to-v)>.012)travel={start:performance.now(),from:v,to,duration:400};
+  if(Math.abs(to-v)>.012)spring(v,to,Math.abs(to-v)>.3?5.5:8);
  },200);
 }
 addEventListener('scroll',settleLater,{passive:true});
@@ -172,24 +183,27 @@ function layout(p,mobile){
  });
  const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
  show(work,showing);
- const i=Math.max(0,Math.min(6,Math.round(p-2)));
+ // A jump across several projects stays in one form on the way and loads only the project it lands on.
+ const hop=travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from>1.5&&travel.to<8.5;
+ const near=hop?(Math.abs(p-travel.from)<Math.abs(p-travel.to)?travel.from:travel.to):p;
+ const i=Math.max(0,Math.min(6,Math.round(near-2)));
  const local=p-i-2,side=Math.sign(local);
  const was=visible;visible=showing>.3;
  if(index!==i&&showing>0){select(i);measure()}
  else if(visible&&!was&&!paused)play();
  if(!visible&&was)player.pause();
- // Between projects the frame closes to a small ring, then opens to the next recording's shape.
- const shut=ease((Math.abs(local)-.16)/.3),box=place;
- const w=lerp(box.w,box.ring*2,shut),h=lerp(box.h,box.ring*2,shut),round=lerp(box.round,box.ring,shut);
- const tube=lerp(box.tube,box.ring*.62,shut),unit=7.84/box.canvas;
- screenBox.style.borderRadius=round+'px';
- screenBox.style.clipPath='inset('+(box.h-h)/2+'px '+(box.w-w)/2+'px round '+round+'px)';
- screenBox.style.opacity=1-ease((shut-.6)/.4);
- $('.glow').style.opacity=.26*(1-shut);
- motion.box=[(w/2+tube)*unit,(h/2+tube)*unit,(round+tube)*unit,tube*unit];
- // Half a rib of offset puts the start of the progress bar in a groove instead of across a rib.
- motion.flow=Math.PI*(1+side*shut*14);
- motion.framed=1-shut;
+ // Between projects the frame lets go of the picture, winds up into one of the sculpture's forms, then opens around the next.
+ const shut=clamp((Math.abs(local)-.12)/.33),box=place,picture=ease((Math.abs(local)-.08)/.17),unit=7.84/box.canvas,gap=box.tube*.94;
+ screenBox.style.borderRadius=box.round+'px';
+ aim.picture=picture;
+ $('.glow').style.opacity=.26-.12*shut;
+ aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
+ aim.shut=shut;
+ // Each gap between projects has its own form; the turn runs on through the swap without a jump.
+ const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
+ aim.next=p<2||p>8?form:sequence[Math.max(0,Math.min(6,from))];
+ const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
+ aim.turn=ease((part-.12)/.76)*Math.PI*2;
  labels.forEach((el,j)=>{
  const k=ease((Math.abs(local)-.18-j*.027)/(.31-j*.027));
  el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
@@ -199,29 +213,37 @@ function layout(p,mobile){
 }
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.
- const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?8:Math.max(9,Math.min(17,width*.0085));
- const W=viewer.offsetWidth-tube*4,H=Math.min(viewer.offsetHeight-tube*4,height*.6),w=Math.min(W,H*ratio),h=w/ratio;
+ const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?Math.max(11,width*.031):Math.max(13,Math.min(30,width*.0145));
+ const W=viewer.offsetWidth-tube*4.2,H=Math.min(viewer.offsetHeight-tube*4,height*.575),w=Math.min(W,H*ratio),h=w/ratio;
  let x=0,y=0;for(let el=viewer;el&&el!==stage;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}
  const cx=viewer.offsetWidth/2,cy=viewer.offsetHeight/2;
- place={w,h,tube,cx,cy,x:x+cx,y:y+cy,round:tube*1.5,ring:Math.min(W,H)*.09,canvas:Math.max(W,H)+tube*8};
+ place={w,h,tube,cx,cy,x:x+cx,y:y+cy,round:tube*1.25,canvas:Math.max(W,H)*1.06+tube*5,form:Math.min(W,(mobile?viewer.offsetHeight:height*.68))};
  Object.assign(screenBox.style,{width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
 }
 function tick(t){
  requestAnimationFrame(tick);
+ const dt=Math.min(.05,(t-before)/1000||.016),was=progress;before=t;
+ let at=null;
  if(travel){
-  const u=clamp((t-travel.start)/travel.duration);
-  scrollTo(0,lerp(travel.from,travel.to,ease(u))*height);
-  if(u===1)travel=null;
+  const u=Math.max(0,t-travel.start)/1000,{to,w,d,v}=travel;
+  at=to+(d+(v+w*d)*u)*Math.exp(-w*u);
+  if(u>.25&&Math.abs(at-to)*height<.4){at=to;travel=null}
+  scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
  const target=scrollY/height;
- progress=still||travel||Math.abs(target-progress)<.001?target:lerp(progress,target,.24);
+ progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
+ speed=lerp(speed,(progress-was)/dt,.5);
  const p=still?Math.round(progress):progress;
  if(previous!==p||dirty){layout(p,mobile);motion.rev++;previous=p;dirty=false}
+ // The light moves on one rib at a time and dims softly when the recording starts again.
+ const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
+ if(now<motion.played)lit=t;
+ motion.played=now;
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
  movedOnce=true;lastForm=form;lastProgress=p;
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
- const m=still?1:ease((t-changed)/980),s=still?0:t*.00014;
+ const m=still?1:swift((t-changed)/1300),s=still?0:t*.00014;
  if(!drag){dx+=vx;vx*=.937;if(p>.12){dx*=.88;dy*=.88}}
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(mobile?.65:.465,.535,o);
  let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
@@ -231,18 +253,32 @@ function tick(t){
  let tilt=1-o;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
-  a=5;b=form;mix=end;tilt=end;rot=end*(.4+p*1.45+s*.75);
+  const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
+  let turn=(aim.turn-motion.turn)%6.28319;if(Math.abs(turn)>Math.PI)turn-=6.28319*Math.sign(turn);
+  settled=motion.shut===aim.shut&&Math.abs(turn)<.001;
+  motion.turn=settled?aim.turn:motion.turn+turn*k;
+  motion.shut=by(motion.shut,aim.shut);motion.box=motion.box.map((v,i)=>by(v,aim.box[i]));
+  // The picture waits until the frame is back around it.
+  const picture=Math.max(aim.picture,ease(motion.shut/.09));
+  screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
+  if(motion.shut<.06||p<1.62)motion.next=aim.next;
+  a=5;b=motion.next;mix=motion.shut;
+  tilt=end;rot=end*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);
   x=lerp(place.x/width,mobile?.55:.735,end);y=lerp(place.y/height,mobile?.747:.505,end);
   size=lerp(place.canvas,mobile?Math.min(.88*width,.43*height):Math.min(.5*width,.8*height),end);
- }else{size*=1+fly*3.5;motion.framed=0;motion.flow=0}
- if(end>0){motion.framed*=1-end;motion.flow*=1-end;screenBox.style.opacity=1-ease(end*6)}
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(mix*1.6);motion.framed=(1-ease(mix*2.5))*(still?1:swift((t-lit)/900));
+ }else{size*=1+fly*3.5;Object.assign(motion,{framed:0,fine:0,fit:1})}
+ const loose=p>1.55?ease(mix):0,spin=p>1.55?motion.turn:0;
  art.classList.toggle('framing',p>1.55&&end<.5);
  art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{size,a,b,mix,pulse:Math.sin(mix*Math.PI),rx:tilt*(.29+.33*Math.sin(s)+dy),ry:tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||Math.abs(target-progress)>.01});
 }
-function resize(){width=innerWidth;height=stage.offsetHeight;measure();dirty=true;movedOnce=false}
+function resize(){
+ const at=Math.round(progress*1000)/1000,tall=height;
+ width=innerWidth;height=stage.offsetHeight;if(tall!==height)scrollTo(0,at*height);
+ measure();dirty=true;movedOnce=false}
 addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
 select(0);measure();tick(performance.now());
