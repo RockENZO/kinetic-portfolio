@@ -1,11 +1,12 @@
+// Name, field, text, media file, repository, picture proportions, colour of the light behind the frame, colour of the frame.
 const demos=[
-['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond',16/9,'#df2225'],
-['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass',16/9,'#6ca600'],
-['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project',700/804,'#019d7e'],
-['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl',16/9,'#1a83db'],
-['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality',4/3,'#ac9e74'],
-['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#d08000'],
-['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#6f54dd']
+['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond',16/9,'#df2225','#bfc6d1'],
+['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass',16/9,'#6ca600','#ffca1c'],
+['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project',700/804,'#019d7e','#b4f03c'],
+['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl',16/9,'#1a83db','#5fdcff'],
+['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality',4/3,'#ac9e74','#1fc48a'],
+['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#d08000','#ff6b6b'],
+['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#6f54dd','#ff92d2']
 ];
 // A cached page from the previous version can pick up this newer script. Fetch the matching page once.
 if(!document.querySelector('.tint')){
@@ -23,7 +24,7 @@ const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 // Leaves quickly and settles slowly, for anything that runs on a clock.
 const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0};
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1};
 const forms=['Trefoil','Infinity','Bloom','Wave'];
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
@@ -168,7 +169,6 @@ function layout(p,mobile){
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
  $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
- $('meta[name=theme-color]')?.setAttribute('content',night>.65?'#10100f':'#f4f3ed');
  $('header').style.color=night>.65?'var(--bg)':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
  $('.meter').style.transform='scaleX('+p/9+')';
@@ -189,12 +189,14 @@ function layout(p,mobile){
  const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
  show(work,showing);
  // A jump across several projects stays in one form on the way and loads only the project it lands on.
- const hop=travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from>1.5&&travel.to<8.5;
- const near=hop?(Math.abs(p-travel.from)<Math.abs(p-travel.to)?travel.from:travel.to):p;
+ // Coming from or going to the other pages, it never flashes the projects in between.
+ const shows=v=>v>1.5&&v<8.5,hop=travel&&Math.abs(travel.to-travel.from)>1.2,inner=hop&&shows(travel.from)&&shows(travel.to);
+ const near=!hop?p:inner?(Math.abs(p-travel.from)<Math.abs(p-travel.to)?travel.from:travel.to):shows(travel.to)?travel.to:shows(travel.from)?travel.from:2+Math.max(0,index);
  const i=Math.max(0,Math.min(6,Math.round(near-2)));
  const local=p-i-2,side=Math.sign(local);
  const was=visible;visible=showing>.3;
- if(index!==i&&showing>0){select(i);measure()}
+ // While the sculpture is still orange the next project is made ready, so the ring already turns the right colour.
+ if(index!==i&&(showing>0||p<1.02||p>8.72)){select(i);measure()}
  else if(visible&&!was&&!paused)play();
  if(!visible&&was)player.pause();
  // Between projects the frame lets go of the picture, winds up into one of the sculpture's forms, then opens around the next.
@@ -202,11 +204,14 @@ function layout(p,mobile){
  screenBox.style.borderRadius=box.round+'px';
  aim.picture=picture;
  $('.tint').style.opacity=showing;
+ // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
+ motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
+ paintPage(motion.brand<.5?demos[index]:null,night>.65?showing>.5?dusk(demos[index][6]):'#10100f':'#f4f3ed');
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
- aim.next=p<2||p>8?form:sequence[Math.max(0,Math.min(6,from))];
+ aim.next=p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
  const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
  aim.turn=ease((part-.12)/.76)*Math.PI*2;
  labels.forEach((el,j)=>{
@@ -215,6 +220,16 @@ function layout(p,mobile){
  });
  show(about,ease((p-8.48)/.45));
  about.style.transform='translateX('+((1-out)*-32)+'vw)';
+}
+// Buttons, outlines and the progress line share the colour of the tube, and the browser's own bar joins in.
+let painted='';
+const dusk=hex=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*.16+13).toString(16).padStart(2,'0')).join('');
+function paintPage(demo,bar){
+ const hot=demo?demo[7]:'';
+ if(painted===hot+bar)return;
+ painted=hot+bar;
+ if(hot)stage.style.setProperty('--hot',hot);else stage.style.removeProperty('--hot');
+ $('meta[name=theme-color]')?.setAttribute('content',bar);
 }
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.

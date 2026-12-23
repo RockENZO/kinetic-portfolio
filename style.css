@@ -1,4 +1,5 @@
 @property --tone{syntax:'<color>';inherits:true;initial-value:#0000}
+@property --hot{syntax:'<color>';inherits:true;initial-value:#fc500b}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
 :root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1)}
@@ -10,7 +11,7 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 main{height:1000svh}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;transition:--hot .7s var(--glide)}
 .eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
 /* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
    light.js draws it; this still gradient shows without WebGL2. */
@@ -98,7 +99,7 @@ body:has(.art canvas:not([style])) .screen::after{content:"";position:absolute;i
 #play:not(.on) .stop,#play.on .go{opacity:0;transform:scale(.5)}
 .caption>div{display:flex;align-items:center;gap:1em}
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
-.strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline .6s var(--glide),scale .45s var(--glide)}
+.strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline-offset .6s var(--glide),scale .45s var(--glide)}
 .strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
 .strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
 .about{right:auto;bottom:auto;width:47%;visibility:hidden}
