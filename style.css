@@ -7,7 +7,8 @@ body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
 a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide)}
 button:active,.links a:active{scale:.94}
 button{font:inherit;background:none;border:none;padding:0}
-a:hover,button:hover{color:var(--hot)}
+@media(hover:hover){a:hover,button:hover{color:var(--hot)}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 main{height:1000svh}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate}
 .eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
@@ -46,14 +47,21 @@ canvas{width:100%;height:100%;opacity:0}
 .scroll:hover b{background:var(--hot)}
 .film{position:absolute;left:50%;translate:-50%;gap:.42vw}
 .film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .55s var(--glide),color .35s}
-.film button:hover{transform:translateY(-25%) scale(1.25);z-index:2}
-img{width:100%;height:100%;object-fit:cover;display:block;border-radius:3px}
+@media(hover:hover){.film button:hover{transform:translateY(-25%) scale(1.25);z-index:2}}
+img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+/* Every preview has the frame's rounded corner at its own size, and a hairline so dark recordings keep an edge. */
+.film button{border-radius:clamp(5px,.5vw,9px)}
+.satellites button{border-radius:clamp(9px,1.15vw,24px)}
+.strip button{border-radius:clamp(8px,.75vw,15px)}
+.film button::after,.satellites button::after,.strip button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #8884;pointer-events:none}
+.film button,.strip button{position:relative}
 .portal,.work{color:var(--bg);visibility:hidden}
 .portal{z-index:3}
 .invitation,.satellites button{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center}
 .invitation strong{font-size:min(7.8svh,8vw);display:block;margin:2svh 0}
 .satellites button{width:17vw;aspect-ratio:1.62;box-shadow:0 8px 40px #0007}
-.satellites button:hover img{outline:2px solid var(--hot)}
+.satellites button::after{transition:box-shadow .45s var(--glide)}
+@media(hover:hover){.satellites button:hover{scale:1.05;z-index:1}.satellites button:hover::after{box-shadow:inset 0 0 0 2px var(--hot)}}
 .work{inset:10svh var(--g) 3svh;display:flex;flex-direction:column}
 .show{flex:1;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;min-height:0}
 .info{min-width:0}
@@ -83,8 +91,7 @@ body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:
 #play:not(.on) .stop,#play.on .go{opacity:0;transform:scale(.5)}
 .caption>div{display:flex;align-items:center;gap:1em}
 .strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
-.strip button{height:9svh;opacity:.42;filter:grayscale(1);border-radius:8px;outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline .6s var(--glide),scale .45s var(--glide)}
-.strip img{border-radius:inherit}
+.strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline .6s var(--glide),scale .45s var(--glide)}
 .strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
 .strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
 .about{right:auto;bottom:auto;width:47%;visibility:hidden}
@@ -93,9 +100,12 @@ body:has(canvas:not([style])) .screen::after{content:"";position:absolute;inset:
 .about p{font-size:clamp(19px,2.2vw,54px);letter-spacing:-.04em;line-height:1.15}
 .return{display:inline-block;margin-top:8svh}
 .meter{position:absolute;bottom:0;width:100%;height:3px;background:var(--hot);transform-origin:left}
-dialog{background:var(--bg);width:min(640px,90vw);border:0;padding:3vw}
-dialog::backdrop{background:#000b}
-#close{font:32px Arial}
+dialog{background:var(--bg);color:var(--ink);width:min(640px,90vw);border:0;border-radius:28px;padding:clamp(20px,2.4vw,40px);opacity:0;transform:translateY(24px) scale(.96);transition:opacity .4s var(--glide),transform .55s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
+dialog::backdrop{background:#000a;opacity:0;transition:opacity .45s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
+dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(24px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+#close{width:40px;height:40px;margin:-8px -10px 0 0}
+#close svg{width:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}
@@ -136,7 +146,7 @@ h1{font-size:24svh}
 .caption button,.scroll b{scale:.72}
 .note{font-size:9px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important}}
 .invitation{top:53.5%}
 @media(max-aspect-ratio:9/10){
  .satellites button{width:21vw}

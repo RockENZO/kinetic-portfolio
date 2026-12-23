@@ -23,8 +23,8 @@ vec2 frame(float s){
 }
 vec4 curve(float t,float k){
  // The frame runs the same way round as the forms, so they unwind into each other instead of turning inside out.
- // It also rises and dips in depth and swells a little, which gives it the sculpture's light and shade.
- if(k>4.5) return vec4(frame(.25-t/6.2831853),.55+1.*sin(t+.25),box.w*(1.+.1*sin(2.*t-.6)));
+ // It also rises and dips in depth, which gives it the sculpture's light and shade.
+ if(k>4.5) return vec4(frame(.25-t/6.2831853),.55+1.*sin(t+.25),box.w);
  float c=cos(t),s=sin(t);
  if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
  if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
@@ -35,8 +35,10 @@ vec4 curve(float t,float k){
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
 vec4 path(float t){
  // A change of form travels round the tube instead of happening everywhere at once.
- float late=.45*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.45-late);
- return mix(form(t,a),form(t,b),m);
+ // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
+ float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
+ vec4 u=form(t,a),v=form(t,b);
+ return vec4(mix(u.xyz,v.xyz,m),u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
