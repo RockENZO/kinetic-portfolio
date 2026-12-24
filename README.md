@@ -17,6 +17,7 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 - Scroll through the ring, pick a thumbnail or use Work to enter the projects.
 - The lit part of a frame shows how far the recording has played. Drag along the frame to seek.
 - Switch projects with the arrow keys. Space toggles playback when the page has focus.
+- Back to top, and the logo from any project, turn the sculpture into a wormhole. The page is pulled through it and the first page assembles itself on the other side. Scrolling or pressing a key speeds it up.
 - The browser’s reduced motion setting disables autoplay, smooth scrolling, the moving light and continuous rotation.
 
 ## Editing
@@ -26,6 +27,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
 - `sculpture.js`: the tube, its forms, the opening, the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).
 - `light.js`: the light behind each demo.
+- `warp.js`: the wormhole, and the streaks of light on the way into the first project. It is fetched after the first screen, lowers its resolution where frames take too long, and gives way to plain scrolling if that is not enough. If you change what `work.js` and `warp.js` expect from each other, raise `LINK` in both.
 
 Every recording in `media` needs an MP4, a WebP still with the same name, a 512 px copy in `media/thumbs` and a 176 px copy in `media/thumbs/mini`. The first screen loads only the 176 px copies. The rest follows when the visitor starts to move or the page has settled.
 

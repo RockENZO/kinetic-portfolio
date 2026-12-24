@@ -46,6 +46,8 @@ grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)plu
 grab.onpointercancel=()=>drag=null;
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
+let dive=null; // the way back to the top, see warp.js
+const LINK=1; // raise this here and in warp.js when the two change together, so a cached older half is ignored
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -55,6 +57,7 @@ function spring(from,to,w){
 function goTo(p){
  origin=null;
  p=Math.max(0,Math.min(9,p));
+ if(dive||p===0&&progress>1.5&&window.leap?.())return;
  if(reduced.matches){scrollTo(0,p*height);return}
  spring(progress,p,4.4);
 }
@@ -77,6 +80,8 @@ function wake(){
  awake=true;
  for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
  if(index>=0)dress();
+ // The two flights through light come last. Until they are here, or if they never arrive, the page simply scrolls.
+ if(!window.warp&&!reduced.matches){const s=document.createElement('script');s.src='warp.js';document.body.append(s)}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -191,7 +196,7 @@ addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:t
 function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
-  if(touching||travel||reduced.matches||document.fullscreenElement){origin=null;return}
+  if(touching||travel||dive||reduced.matches||document.fullscreenElement){origin=null;return}
   const v=scrollY/height;
   let to=Math.round(v);
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
@@ -360,6 +365,7 @@ function tick(t){
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
  Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;

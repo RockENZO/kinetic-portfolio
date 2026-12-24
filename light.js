@@ -85,7 +85,7 @@ function frame(t){
   shown=tone;
  }
  while(waves.length&&t-waves[0].start>1700)base=waves.shift().tone;
- if(!ready||hidden||document.hidden)return;
+ if(!ready||hidden||document.hidden||dive?.deep)return;
  const w=Math.round(width/2),h=Math.round(height/2),tall=width/height<=.9;
  const spread=waves.map(v=>swift((t-v.start)/1700)),stir=reduced.matches?0:ease(motion.shut);
  // The light breathes while a recording plays, about seven seconds a breath.

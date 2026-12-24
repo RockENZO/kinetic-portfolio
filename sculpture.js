@@ -214,14 +214,14 @@ function prepare(){
  const aside=gl.getExtension('KHR_parallel_shader_compile');
  (function check(){
   if(aside&&!gl.isContextLost()&&!gl.getProgramParameter(program,aside.COMPLETION_STATUS_KHR))return void setTimeout(check,8);
-  if(!(ready=build()))art.classList.add('still');
+  if(!(motion.ready=ready=build()))art.classList.add('still');
  })();
 }
 function start(){
  gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
  if(!gl){art.classList.add('still');return}
  prepare();
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
  canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
