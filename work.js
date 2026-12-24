@@ -8,13 +8,9 @@ const demos=[
 ['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#d08000','#ff6b6b'],
 ['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#6f54dd','#ff92d2']
 ];
-// A cached page from the previous version can pick up this newer script. Fetch the matching page once.
-if(!document.querySelector('.tint')){
- document.querySelector('.eclipse').insertAdjacentHTML('afterend','<div class="tint"></div>');
- try{if(sessionStorage.reloaded!=='tint'){sessionStorage.reloaded='tint';location.reload()}}catch{}
-}
+// Everything now travels inside the page. A page cached before that still asks for this file: fetch the current one, once.
+if(document.querySelector('script[src*="work.js?v="]'))try{if(sessionStorage.reloaded!=='inline'){sessionStorage.reloaded='inline';location.reload()}}catch{}
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
-$('.brand svg').innerHTML=Array.from({length:8},(_,i)=>`<rect x="-2" y="-19" width="4" height="38" transform="rotate(${22.5*i})"/>`).join('');
 function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,15000);
 // The packed single file defines assets; on the site each file is fetched when it is needed.
@@ -24,13 +20,18 @@ const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 // Leaves quickly and settles slowly, for anything that runs on a clock.
 const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1};
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],plucks:[]};
+// The tube is a spring: a tug sends its ribs outward in a wave, both ways round from where it was pulled.
+function pluck(at,force){
+ if(reduced.matches)return;
+ motion.plucks=[...motion.plucks.slice(-2),{at,force,start:performance.now()}];
+}
 const forms=['Trefoil','Infinity','Bloom','Wave'];
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
 shapeLabel();
 function morph(d){
- from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;
+ from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;pluck(.8,34);
 }
 $('#after').onclick=()=>morph(1);$('#before').onclick=()=>morph(-1);
 const grab=$('#grab');
@@ -41,7 +42,7 @@ grab.onpointermove=e=>{
  drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
  dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
 };
-grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);drag=null};
+grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
 grab.onpointercancel=()=>drag=null;
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
@@ -62,8 +63,20 @@ for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListene
 for(const strip of all('.film,.strip,.satellites')){
  demos.forEach(([title,,,file],i)=>{
   const b=document.createElement('button');b.title=title;b.setAttribute('aria-label','Watch '+title);
-  b.innerHTML=`<img src="${media(`media/thumbs/${file}.webp`)}" alt="">`;b.onclick=()=>go(i);strip.append(b);
+  // The first screen needs only the tiny versions. The others show them too, until wake() fetches the full ones.
+  const small=media(`media/thumbs/mini/${file}.webp`);
+  b.innerHTML=strip.className==='film'?`<img src="${small}" alt="">`:`<img data-src="${media(`media/thumbs/${file}.webp`)}" alt="">`;
+  if(strip.className!=='film')b.style.background='url("'+small+'") center/cover';
+  b.onclick=()=>go(i);strip.append(b);
  });
+}
+let awake=false;
+// Fetches what the pages below need: when the visitor starts to move, or once the first screen has settled.
+function wake(){
+ if(awake)return;
+ awake=true;
+ for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
+ if(index>=0)dress();
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -72,17 +85,31 @@ const large=new Set(['roadster-and-beyond','touch-grass']);
 const slim=new Set(['roadster-and-beyond','football-analysis','datapipeline-etl','readme-reality','demo-proof']);
 let av1=!packed&&player.canPlayType('video/mp4; codecs="av01.0.08M.08"')==='probably';
 const clip=file=>media('media/'+file+(large.has(file)&&(packed||innerWidth<=820)?'-720':'')+(av1&&slim.has(file)?'.av1':'')+'.mp4');
+const still=i=>media('media/'+demos[i][3]+'.webp');
+function dress(){
+ const file=demos[index][3];
+ // The thumbnail is already here, so it holds the place until the full still arrives.
+ screenBox.style.background='#050505 url("'+media(`media/thumbs/${file}.webp`)+'") center/cover';
+ player.poster=still(index);player.src=clip(file);
+ // The neighbours' stills are ready before anyone turns the page.
+ const at=index;setTimeout(()=>{if(at===index&&!packed)for(const d of [1,-1])if(demos[at+d])new Image().src=still(at+d)},900);
+}
+// Titles are set letter by letter, so each one can move on its own. Screen readers get the plain title.
+let letters=[];
+function setTitle(text){
+ const h=$('.info h2');h.ariaLabel=text;
+ h.innerHTML=text.split(' ').map(word=>`<span aria-hidden="true">${[...word].map(c=>`<i>${c==='&'?'&amp;':c}</i>`).join('')}</span>`).join(' ');
+ letters=[...h.querySelectorAll('i')];
+}
 function select(i){
  index=i;
- const [title,category,desc,file,repo,,tone]=demos[i];
+ const [title,category,desc,,repo,,tone]=demos[i];
  $('#position').textContent=num(i)+' / 07';$('#category').textContent=category;
- $('.info h2').textContent=title;$('#detail').textContent=desc;
+ setTitle(title);$('#detail').textContent=desc;
  $('#source').href='https://github.com/RockENZO/'+repo;
  $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
  stage.style.setProperty('--tone',tone);
- // The thumbnail is already here, so it holds the place until the full still arrives.
- screenBox.style.background='#050505 url("'+media(`media/thumbs/${file}.webp`)+'") center/cover';
- player.poster=media('media/'+file+'.jpg');player.src=clip(file);
+ if(awake)dress();
  player.setAttribute('aria-label',title+' demo');player.loop=true;
  if(visible&&!paused)play();
  all('.strip button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
@@ -114,7 +141,7 @@ function onTube(e){
 function seekTo(at){if(player.duration){player.currentTime=player.duration*Math.min(.999,along(at.x,at.y))}}
 viewer.onpointerdown=e=>{
  const at=onTube(e);sought=false;if(!at.on||e.button)return;
- seeking=sought=true;
+ seeking=sought=true;pluck(6.28319*(.25-along(at.x,at.y)),24);
  // A finger may be starting to scroll the page, so touch seeks on the first sideways move or on release.
  if(e.pointerType==='mouse'){viewer.setPointerCapture(e.pointerId);seekTo(at)}
 };
@@ -143,6 +170,11 @@ const sequence=[3,2,1,0,3,1,2];
 const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
 let settled=true,lit=0;
 let movedOnce=false,lastForm=-1,lastProgress=-1;
+// The pointer carries the light: the sculpture and the frame shade towards it.
+const lamp=[0,0];
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2}},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>lamp[0]=lamp[1]=0);
+let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
 function settleLater(){
@@ -166,6 +198,7 @@ function show(el,a){
  el.inert=a<.35;
 }
 function layout(p,mobile){
+ if(p>.04)wake();
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
  $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
@@ -184,7 +217,9 @@ function layout(p,mobile){
    const side=i<4?1:-1;
    const x=(mobile?Math.sin(angle)*.78:Math.cos(angle)*.39)*width*side;
    const y=height*.031+(mobile?Math.cos(angle)*.34:Math.sin(angle)*.48)*height*side;
-   b.style.transform='translate('+x*zoom+'px,'+y*zoom+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
+   // Nearer cards drift further with the pointer.
+   const near=mobile?0:10+(i*5%7)*4;
+   b.style.transform='translate('+(x*zoom-motion.light[0]*near)+'px,'+(y*zoom+motion.light[1]*near)+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
  });
  const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
  show(work,showing);
@@ -214,7 +249,13 @@ function layout(p,mobile){
  aim.next=p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
  const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
  aim.turn=ease((part-.12)/.76)*Math.PI*2;
+ // A title leaves upward and the next one follows from below, or the other way round when going back.
+ letters.forEach((el,j)=>{
+  const wait=Math.min(.012,.12/letters.length)*j,k=ease((Math.abs(local)-.13-wait)/.17);
+  el.style.transform=k?'translateY('+(-side*k*112)+'%) rotate('+(-side*k*7)+'deg)':'';
+ });
  labels.forEach((el,j)=>{
+ if(el.matches('h2'))return;
  const k=ease((Math.abs(local)-.18-j*.027)/(.31-j*.027));
  el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
  });
@@ -256,7 +297,9 @@ function tick(t){
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
  speed=lerp(speed,(progress-was)/dt,.5);
  const p=still?Math.round(progress):progress;
- if(previous!==p||dirty){layout(p,mobile);motion.rev++;previous=p;dirty=false}
+ const glow=motion.light,moved=!still&&Math.abs(lamp[0]-glow[0])+Math.abs(lamp[1]-glow[1])>.004;
+ if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*5)));
+ if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
  // The light moves on one rib at a time and dims softly when the recording starts again.
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
  if(now<motion.played)lit=t;
@@ -276,6 +319,8 @@ function tick(t){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
   const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
   let turn=(aim.turn-motion.turn)%6.28319;if(Math.abs(turn)>Math.PI)turn-=6.28319*Math.sign(turn);
+  // The frame closes round the picture with a small shiver.
+  if(motion.shut>.3)away=true;else if(away&&motion.shut<.05&&aim.shut===0){away=false;pluck(1.5708,20)}
   settled=motion.shut===aim.shut&&Math.abs(turn)<.001;
   motion.turn=settled?aim.turn:motion.turn+turn*k;
   motion.shut=by(motion.shut,aim.shut);motion.box=motion.box.map((v,i)=>by(v,aim.box[i]));
@@ -295,7 +340,8 @@ function tick(t){
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||Math.abs(target-progress)>.01});
+ motion.flow=still?0:p*226.195;
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||moved||Math.abs(target-progress)>.01});
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
@@ -303,3 +349,7 @@ function resize(){
  measure();dirty=true;movedOnce=false}
 addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
 select(0);measure();tick(performance.now());
+addEventListener('load',()=>{
+ setTimeout(()=>stage.classList.remove('opening'),2600);
+ setTimeout(()=>(window.requestIdleCallback||setTimeout)(wake),2200);
+});

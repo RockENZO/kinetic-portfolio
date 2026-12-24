@@ -14,7 +14,13 @@ Open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the self-contained vers
 
 ## Editing
 
-Edit the project list in work.js and replace the matching MP4 and JPEG files in media. The last two values of each project are a pair: the light that light.js puts behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue. Change the curve and shader in sculpture.js. Run `python3 pack.py` after every change: it updates the version stamps in index.html and rebuilds the single file.
+Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It writes `index.html`, the page visitors get, with the styles, scripts and title letters inside so the first screen arrives in one request, and it rebuilds the single file. Do not edit `index.html` by hand.
+
+- `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
+- `sculpture.js`: the tube, its forms, the opening and the wave that runs through its ribs (`pluck`).
+- `light.js`: the light behind each demo.
+
+Every recording in `media` needs an MP4, a WebP still with the same name, a 512 px copy in `media/thumbs` and a 176 px copy in `media/thumbs/mini`. The first screen loads only the 176 px copies. The rest follows when the visitor starts to move or the page has settled.
 
 ## Credits
 

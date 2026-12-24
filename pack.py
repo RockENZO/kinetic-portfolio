@@ -1,23 +1,22 @@
 from pathlib import Path as P
-import base64,hashlib,json,re
+import base64,json
+# page.html is the source. index.html is what visitors get: the same page with its styles, scripts and title letters inside,
+# so the first screen arrives in one go and never pairs a new page with an old cached file.
 def data(p,t):
  return 'data:'+t+';base64,'+base64.b64encode(P(p).read_bytes()).decode()
-# Stamp each file's content hash into index.html, so a browser never pairs a new page with an old cached file.
-s=P('index.html').read_text()
-for f in ['style.css','work.js','sculpture.js','light.js']:
- s=re.sub(r'"'+re.escape(f)+r'(\?v=\w+)?"','"'+f+'?v='+hashlib.sha256(P(f).read_bytes()).hexdigest()[:8]+'"',s)
-P('index.html').write_text(s)
-s=re.sub(r'\?v=\w+"','"',s)
-style=P('style.css').read_text().replace('Anton.woff2',data('Anton.woff2','font/woff2')).replace('media/knot.webp',data('media/knot.webp','image/webp'))
-s=s.replace('<link rel="preload" href="Anton.woff2" as="font" type="font/woff2" crossorigin>\n','')
-s=s.replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>')
-# The single file uses the 720p copy of a recording where there is one.
-types={'.jpg':'image/jpeg','.webp':'image/webp','.mp4':'video/mp4'}
-assets={p.as_posix():data(p,types[p.suffix]) for p in [*P('media').iterdir(),*P('media/thumbs').iterdir()] if p.suffix in types and p.stem!='knot' and '.av1' not in p.name and not (p.suffix=='.mp4' and p.with_name(p.stem+'-720.mp4').exists())}
-out='<script>const assets='+json.dumps(assets)+'</script>'
-for f in ['work.js','sculpture.js','light.js']:
- script=P(f).read_text().replace('</script','<\\/script')
- out+='<script>'+script+'</script>'
- s=s.replace('<script defer src="'+f+'"></script>','')
-s=s.replace('</body>',out+'</body>')
-P('Rock-Wang-V4.html').write_text(s+'\n<!--\n'+P('OFL.txt').read_text()+'\n-->')
+source=P('page.html').read_text()
+style=P('style.css').read_text().replace('Anton-title.woff2',data('Anton-title.woff2','font/woff2'))
+def page(style,before=''):
+ s=source.replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>')
+ for f in ['work.js','sculpture.js','light.js']:
+  tag='<script src="'+f+'"></script>'
+  assert tag in s
+  s=s.replace(tag,before+'<script>'+P(f).read_text().replace('</script','<\\/script')+'</script>');before=''
+ return s
+P('index.html').write_text(page(style))
+# The single file holds everything. It uses the 720p copy of a recording where there is one.
+style=style.replace('Anton.woff2',data('Anton.woff2','font/woff2')).replace('media/knot.webp',data('media/knot.webp','image/webp'))
+types={'.webp':'image/webp','.mp4':'video/mp4'}
+files=[p for d in ['media','media/thumbs','media/thumbs/mini'] for p in sorted(P(d).iterdir())]
+assets={p.as_posix():data(p,types[p.suffix]) for p in files if p.suffix in types and p.stem!='knot' and '.av1' not in p.name and not (p.suffix=='.mp4' and p.with_name(p.stem+'-720.mp4').exists())}
+P('Rock-Wang-V4.html').write_text(page(style,'<script>const assets='+json.dumps(assets)+'</script>').replace('media/knot.webp',data('media/knot.webp','image/webp'))+'\n<!--\n'+P('OFL.txt').read_text()+'\n-->')

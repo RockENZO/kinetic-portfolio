@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rock Wang • Creative Developer</title>
+<meta name="description" content="A kinetic portfolio by Rock Wang. Seven interactive projects in graphics, machine learning and software engineering.">
+<meta name="theme-color" content="#f4f3ed">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg stroke='%23fc500b' stroke-width='4.4'%3E%3Cpath d='M0-19V19M-19 0H19M-13.4-13.4 13.4 13.4M13.4-13.4-13.4 13.4M-7.3-17.6 7.3 17.6M7.3-17.6-7.3 17.6M-17.6-7.3 17.6 7.3M-17.6 7.3 17.6-7.3'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<noscript><style>.art{left:72%;top:47%;width:min(50vw,72vh);background:url(media/knot.webp) center/contain no-repeat}.meter,.dial,.film{display:none}</style></noscript>
+</head><body>
+<main>
+<div class="stage opening">
+<div class="eclipse"></div><div class="tint"></div>
+<header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-2" y="-19" width="4" height="38"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(22.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(45)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(67.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(90)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(112.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(135)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(157.5)"/></svg>RockENZO</a>
+<div class="clock">Adelaide, AU &nbsp; <time></time></div>
+<nav><a href="#work">Work <sup>07</sup></a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub ↗</a></nav></header>
+<section class="home">
+<div class="name"><small><i></i> Software developer</small><h1><span><b>ROCK</b></span><span><b>WANG</b></span></h1>
+<div class="role">Creative coding, web &amp; applied AI.</div></div>
+<div class="laboratory"><div class="ground"></div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div>
+<button id="grab" aria-label="Drag to spin the sculpture or click to change its shape"></button>
+<div class="dial"><button id="before" aria-label="Previous sculpture">←</button><span id="shape" aria-live="polite">01 / Trefoil</span><button id="after" aria-label="Next sculpture">→</button></div>
+</div>
+<div class="base"><a href="#work" class="scroll" aria-label="Go to selected work"><b>↓</b></a><div class="film"></div></div>
+</section>
+<div class="art"><canvas aria-hidden="true"></canvas></div>
+<section class="portal"><div class="satellites"></div><div class="invitation"><small>01 — 07</small><strong>SELECTED<br>WORK</strong><a href="#work">Enter ↓</a></div></section>
+<section class="work">
+<div class="show">
+<div class="info"><div id="category"></div><h2></h2><p id="detail"></p><div class="links"><a id="live" target="_blank" rel="noopener">Try live ↗</a><a id="source" target="_blank" rel="noopener">Source ↗</a></div></div>
+<div class="viewer"><div class="screen"><video muted playsinline preload="none" aria-label="Project demo"></video></div>
+<input type="range" id="seek" min="0" max="1000" value="0" aria-label="Video progress"></div>
+</div>
+<div class="selector"><div class="caption"><div><button id="prev" aria-label="Previous project">←</button><span id="position"></span><button id="next" aria-label="Next project">→</button></div><div class="controls"><button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="stop" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg></button><output>00:00</output><button aria-label="Fullscreen" id="full"><svg viewBox="0 0 24 24"><path class="line" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div><div class="strip"></div></div>
+</section>
+<section class="about"><small><i></i> About / Rock Wang</small><h2>HELLO<span>.</span></h2><p>I’m Rock, a software developer based in Adelaide. I build interactive web experiences, computer vision tools and AI agents.</p>
+<div class="links"><a href="https://github.com/RockENZO">GitHub ↗</a><button id="more">All repositories +</button></div>
+<a href="#home" class="return">Back to top ↑</a></section>
+<div class="meter"></div>
+</div></main>
+<dialog><div class="caption">More projects <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="archive"></div></dialog>
+<script src="work.js"></script>
+<script src="sculpture.js"></script>
+<script src="light.js"></script>
+</body></html>
