@@ -11,6 +11,8 @@ uniform vec4 box; // demo frame: half width, half height, corner radius, tube ra
 uniform float brand;
 uniform vec3 paint[25]; // five colours, each as shadow, body, lift, shine and rim: base, up to three newer ones, and the orange
 uniform float wave[3];
+uniform vec3 pluck[3]; // where the tube was tugged, how far the wave has gone, how strong it still is
+uniform float flow,wire,fill;
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
 out vec3 n; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
@@ -44,20 +46,33 @@ vec4 path(float t){
  vec4 u=form(t,a),v=form(t,b);
  return vec4(mix(u.xyz,v.xyz,m),u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
+float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
  vec4 m=path(t);
  vec3 tangent=normalize(path(t+.002).xyz-path(t-.002).xyz);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
- rib=t*160.;along=uv.x;
- float width=m.w*(1.+.095*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
+ // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
+ rib=t*160.+flow;along=uv.x;crest=0.;
+ for(int i=0;i<3;i++)if(pluck[i].z!=0.){
+  float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
+  float push=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d);
+  rib-=push*sign(x);crest+=abs(push)*.028; // the squeezed ribs catch a little more light
+ }
+ // Opening: a thin wire traces the form, then the tube fills out behind it.
+ float grown=1.;
+ if(fill<1.){
+  float way=abs(mod(t-1.2+3.1415927,6.2831853)-3.1415927)/3.1415927;
+  grown=max(.045*smoothstep(0.,.03,wire*1.04-way),back((fill*1.45-way)/.45));
+ }
+ float width=grown*m.w*(1.+.095*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
  gl_Position=projectionMatrix*vec4(pos,1.);
  // A new colour runs round the tube rib by rib, in the same order as the change of form.
- float turn=(floor(rib/6.2831853+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);crest=0.;
+ float turn=(floor(t*25.464791+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);
  int from=brand>=1.?20:0; // At rest there is only one colour to look up.
  shadow=paint[from];body=paint[from+1];lift=paint[from+2];shine=paint[from+3];rim=paint[from+4];
  if(from==0)for(int i=0;i<4;i++){
@@ -74,12 +89,13 @@ const fragment=`#version 300 es
 precision highp float;
 out vec4 fragColor;
 uniform float framed,played,fine;
+uniform vec2 lamp;
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
 in vec3 n; in vec3 pos; in float rib; in float along;
 void main(){
  vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 N=normalize(n);
- vec3 l=normalize(vec3(-.55,.88,.52));
+ vec3 l=normalize(vec3(-.55+.6*lamp.x,.88+.3*lamp.y,.52));
  float f=dot(N,l)*.5+.5;
  float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
  float band=dot(face,l)*.5+.5;
@@ -88,7 +104,7 @@ void main(){
  vec3 col=mix(shadow,body,smoothstep(.2,.64,t));
  col+=lift*smoothstep(.6,.95,t);
  col*=.52+.48*smoothstep(.0,.53,groove);
- col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(-.35,.66,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
+ col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(-.35+.5*lamp.x,.66+.4*lamp.y,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
  col*=.57+.5*glow;
 
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
@@ -97,25 +113,28 @@ void main(){
  col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
  fragColor=vec4(col,1.);
 }`;
-const COLS=2880,ROWS=40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand'];
+// A phone shows the tube at a third of the size, so it needs fewer points.
+const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function mixed(i){
  if(!demos[i]?.[7])return orange;
- const c=rgb(demos[i][7]),light=rgb(demos[i][6]);
- return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...light.map((v,k)=>.25*c[k]+1.1*v)];
+ const c=rgb(demos[i][7]),glow=rgb(demos[i][6]);
+ return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
-let gl,uniforms,count,ready=false,last=-100,drawn='',side=0;
-function build(){
- const program=gl.createProgram();
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0;
+function compile(){
+ program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
   const shader=gl.createShader(type);
   gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(program,shader);
  }
  gl.linkProgram(program);
+}
+function build(){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
   if(!gl.isContextLost())console.error('Sculpture shader failed:',gl.getProgramInfoLog(program));
   return false;
@@ -154,31 +173,50 @@ function frame(t){
   shown=index;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
- if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length?15:32))return;
+ if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
  const m=motion,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
+ if(motion.plucks)motion.plucks=plucks;
+ const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
+ // The first drawing on the first page is the opening; anywhere else the sculpture is simply there.
+ if(!opened)opened=reduced.matches||progress>.1?1:t;
+ const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
+ if(since>2900)opened=1;
+ const lamp=motion.light||[0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,m.rx,m.ry,m.rz].join();
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,wire,fill,motion.flow,m.rx,ry,m.rz].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
- const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(m.ry),d=Math.sin(m.ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
+ const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
+ gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
  canvas.style.opacity=1;
 }
+// Phones take a while to compile a shader. Where the browser can do that on the side, the page keeps moving meanwhile.
+function prepare(){
+ compile();
+ const aside=gl.getExtension('KHR_parallel_shader_compile');
+ (function check(){
+  if(aside&&!gl.isContextLost()&&!gl.getProgramParameter(program,aside.COMPLETION_STATUS_KHR))return void setTimeout(check,8);
+  if(!(ready=build()))art.classList.add('still');
+ })();
+}
 function start(){
- gl=canvas.getContext('webgl2',{alpha:true,antialias:true});
- if(!gl||!(ready=build()))return;
+ gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
+ if(!gl){art.classList.add('still');return}
+ prepare();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';ready=build()});
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
-// Let the page paint its text and still image before compiling shaders.
+// The page paints its text first.
 requestAnimationFrame(()=>setTimeout(start));
 })();

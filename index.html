@@ -5,22 +5,206 @@
 <meta name="description" content="A kinetic portfolio by Rock Wang. Seven interactive projects in graphics, machine learning and software engineering.">
 <meta name="theme-color" content="#f4f3ed">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg stroke='%23fc500b' stroke-width='4.4'%3E%3Cpath d='M0-19V19M-19 0H19M-13.4-13.4 13.4 13.4M13.4-13.4-13.4 13.4M-7.3-17.6 7.3 17.6M7.3-17.6-7.3 17.6M-17.6-7.3 17.6 7.3M-17.6 7.3 17.6-7.3'/%3E%3C/g%3E%3C/svg%3E">
-<link rel="preload" href="Anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=54f95e57">
-<script defer src="work.js?v=d297b8f6"></script><script defer src="sculpture.js?v=546d0613"></script><script defer src="light.js?v=af3ca6f4"></script>
+<style>@property --tone{syntax:'<color>';inherits:true;initial-value:#0000}
+@property --hot{syntax:'<color>';inherits:true;initial-value:#fc500b}
+/* The letters of the big titles travel inside the page itself, so they never change shape while loading. */
+@font-face{font-family:Title;src:url(data:font/woff2;base64,d09GMgABAAAAAAW8AA4AAAAAC0QAAAVoAAIdsgAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgSwcKgZgAHQRCAqHVIV2ATYCJANECyQABCAFhzQHIBtPCVGUME4wwRcJtmn2HSkYGIqSuuLCw+FCb4WAwOmPBw07RgTVsvXM3t3noAJBpSAkRiMUUiCRUaM85TEO/ndN07Hqq9z4y2E6AlVmfRA6oCQHflpMTcq5Ef/svFdJkkkajnS0kQ1AR/5/nm32AEHvA4uKVq/crrMWEZfd/wDw7v3+92t174olS0SbUDakPYRGyB7iis0+zAdv8BMiHhqpkDk/IR49qkdCs1B4ytR7aBhWUhm+eycCfUAKYSgEuo492rrawyUqv4YKUFkF38aIhyQBOqBNUcnU1HUVcemelk6VFJLtdFANtWVQNwi80z/YwZlX24qvRkwN8T9UocjAECFVGqbAoCinnPXUpe1wAti66m9Zoabe1VPIC05kWzDt34CwuqbnO1PoB9hM8Z8G9U7uQkD9N32QnW0kCua2he/d8XSSim2VHaympWtoYmlTYvVt6BgYm/9N1++G66654rKLzheAT4j634hz4nsPkBkUi/gAj6wOOtTaYmHSF6bN0UTTGE2GppAYLcMz4bEcWijOZ5JQQjotQJmLWjBuUye9uLkZcIYQ3UKL3gA1+2a8ZitGsPjsN7SQXdwc17ahpLQM4/ZMoEITxxmcNdszl5BkE7NHOzCYqGUQNNdiGErreSguHsqhSZbPcBFFudLZhqQgquezOCrnsnR4OiJqpTXL3yQlFWiRZKAN2OzNwDFoAw5Dip4hSkgvxkSn0CzaCIyFPw+9jYlaWuLiWjCp2nacwa3X0KIrfeojY18Os0EbLUSEJI74tIDlC+Gzb2AEDf4Ei6uhfX2xqK4vVEH5jayymc0OzutZEjAqfn3sbYsJPBIfnnErufzcYos0TnidkaWmn3Nl4GEDU51AZ9es0LHxFxAGVN/QteuvHjv8OibeWWvnmpm2JGEgQL/Hud2ISYoPCQ5ZXRkPF8T5Kt/fnjh1dZm/5N2ELY5qIZauepGWsf46CXYOpl7g7zSLY9hS59XJuwU60mr31aZhUdun1rFpys3dN7KYaD2xwUulDBET09ktA8gzRSa/OhUh7eDgmGQPCTRRUQEfxV/3/PvYHOgab242awd8PpL6z70jNic3hiXMTYrS93P9NCrzFwrMutauCDicoxEl4dVYsCn5ZOiQnzboxMQGbs//fxsF78U/vnlPHUnpctXxMbPw94hULwnL8vXcuvbEvtb+F5P3Pj3CuHl8nfnaRmW6uvqx+x/depg72/WQ8Mc5BRgGctnLKDzqJV4X2uiWvgRKJp6yiQ8gh+LhS0thqL59ZFM46R0OGUZ5RgAQQKqe+vR1ZEG6uMtXnjgP4Of/q0sA/EYt9AOZ/6/XUx8ANJAAAZ5zWX2KZdgKgAFYb0L8gzBiANSIx+BBfKI4uOV+H/9wn818/OEhG15sfxKMCCOQIU+BMvYG7LG+STZPpLlVnwZsN/CqiNHBFxSFri9KQ99UXPmlytYf1R5TocY2cdS2ToV/h3pussC/T4Mc4tLRhh5al4ZQpJAQGE4Bj+7bOrC0gBy+JqCEAmAqEXIQFsWBZp52T0jgUmywEpE+VQ1hBFNPM2GWkG8NYA6T7h6CCpVY2idoFrWrIiy08IrzH+cIRvMYEo+wBw9efQkQGeXLaYm7dCIjM5A1spwiwZqkoGB5GmXQlXBCLrT0r6YeYO+wp+kuf6dTFCTja2wGn9y6SKIyow6TLASDQ7kCQ8jYRqrlNJol2K4AgQWoyjQbCWCyh5UlMlgibEBTsJFoCkf8oT1DYCJymayweCiE2yk3zPRQhC/PtPqxSXU3pAxiY8TkMYqyqxJihfSlZkYFbPic8mKJZF1cFV0dwaQo4xDJ6qiaaBs6V2wD2f09RQEAAA==) format("woff2");font-display:block}
+@font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
+body,h1,h2,p{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
+a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide)}
+button:active,.links a:active{scale:.94}
+button{font:inherit;background:none;border:none;padding:0}
+@media(hover:hover){a:hover,button:hover{color:var(--hot)}}
+a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
+main{height:1000svh}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;transition:--hot .7s var(--glide)}
+.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+/* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
+   light.js draws it; this still gradient shows without WebGL2. */
+.tint{position:absolute;inset:0;opacity:0;pointer-events:none;background:
+ radial-gradient(62vw 88vh at var(--x) var(--y),color-mix(in oklab,var(--tone) 58%,transparent),color-mix(in oklab,var(--tone) 34%,transparent) 38%,color-mix(in oklab,var(--tone) 12%,transparent) 72%,transparent),
+ color-mix(in oklab,var(--tone) 13%,#10100f)}
+/* Fine grain keeps the dark gradient from showing bands. */
+.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.eclipse{background:#10100f;clip-path:circle(0 at 70% 48%)}
+header,nav,.brand,.base,.scroll,.dial,.caption,.controls,.links,.film{display:flex;align-items:center;justify-content:space-between}
+header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid #8886;z-index:6}
+.brand{font-weight:750;font-size:clamp(22px,1.95vw,44px);letter-spacing:-.067em;gap:.38em}
+.brand svg{width:1.48em;fill:currentColor}
+nav{gap:2.4vw;font-weight:600;font-size:clamp(14px,1.15vw,24px);letter-spacing:-.03em}
+sup{font:10px monospace;color:var(--hot)}
+.github{border:1px solid #8889;border-radius:50px;padding:.63em 1.1em}
+.clock,small,.base,.dial,.caption,#category,output,.return,.invitation a{font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
+.clock{position:absolute;left:50%;translate:-50%}
+i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
+.name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
+h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
+h1{margin-block:3.4svh}
+h1 span{display:block;transform-origin:left;scale:1.12 1}
+/* Opening: the two lines rise out of the page while the sculpture draws itself. */
+h1 b{display:block;font-weight:400;animation:rise 1.15s var(--rise) both}
+h1 span{clip-path:inset(-.02em -1em 0 -1em)}
+h1 span:nth-child(2) b{animation-delay:.07s}
+.opening .role,.opening .name small,.opening .cross,.opening .dial,.opening .base,.opening header{animation:arrive .9s .28s var(--glide) backwards}
+.opening .cross{animation-name:turn}
+.opening .cross:nth-child(3){animation-delay:.34s}.opening .cross:nth-child(4){animation-delay:.4s}.opening .cross:nth-child(5){animation-delay:.46s}
+.opening .base{animation-delay:.4s}
+.opening .ground{animation:arrive 1.4s .9s var(--glide) backwards}
+@keyframes rise{from{transform:translateY(62%) scaleY(1.25)}}
+@keyframes arrive{from{opacity:0;translate:var(--from,0) 14px}}
+@keyframes turn{from{opacity:0;rotate:-90deg;scale:0}}
+.opening .dial,.opening .film{--from:-50%}
+.opening .ground,.opening header{--from:0}
+.role{font-size:clamp(17px,1.7vw,42px);letter-spacing:-.045em}
+.laboratory{position:absolute;left:48%;right:var(--g);top:15%;bottom:16%}
+.cross{position:absolute;font:18px monospace}
+.cross:nth-child(3),.cross:nth-child(5){right:0}
+.cross:nth-child(n+4){bottom:0}
+.ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
+#grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
+#grab:active{cursor:grabbing}
+.dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
+.dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
+#shape{min-width:13ch;text-align:center}
+.art{position:absolute;pointer-events:none;aspect-ratio:1;translate:-50% -50%;will-change:transform;z-index:2}
+canvas{width:100%;height:100%;opacity:0}
+.tint canvas{display:block}
+.art.still{background:url(media/knot.webp) center/contain no-repeat}
+.base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
+.scroll{gap:1em}
+.scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}
+.scroll:hover b{background:var(--hot)}
+.film{position:absolute;left:50%;translate:-50%;gap:.42vw}
+.film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .55s var(--glide),color .35s}
+@media(hover:hover){.film button:hover{transform:translateY(-25%) scale(1.25);z-index:2}}
+img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+/* Every preview has the frame's rounded corner at its own size, and a hairline so dark recordings keep an edge. */
+.film button{border-radius:clamp(5px,.5vw,9px)}
+.satellites button{border-radius:clamp(9px,1.15vw,24px)}
+.strip button{border-radius:clamp(8px,.75vw,15px)}
+.film button::after,.satellites button::after,.strip button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #8884;pointer-events:none}
+.film button,.strip button{position:relative}
+.portal,.work{color:var(--bg);visibility:hidden}
+.portal{z-index:3}
+.invitation,.satellites button{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center}
+.invitation strong{font-size:min(7.8svh,8vw);display:block;margin:2svh 0}
+.satellites button{width:17vw;aspect-ratio:1.62;box-shadow:0 8px 40px #0007}
+.satellites button::after{transition:box-shadow .45s var(--glide)}
+@media(hover:hover){.satellites button:hover{scale:1.05;z-index:1}.satellites button:hover::after{box-shadow:inset 0 0 0 2px var(--hot)}}
+.work{inset:10svh var(--g) 3svh;display:flex;flex-direction:column}
+.show{flex:1;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;min-height:0}
+.info{min-width:0}
+#category{color:color-mix(in oklab,var(--tone) 55%,#fff);transition:color 1s var(--glide)}
+.info h2{font-size:min(6.15vw,9.5svh);margin:2.2svh 0;text-transform:uppercase;line-height:1.02}
+/* Project titles come and go letter by letter from behind each line. */
+.info h2 span{display:inline-block;overflow:clip;overflow-clip-margin:.02em;vertical-align:top}
+.info h2 i{all:unset;display:inline-block;will-change:transform}
+#detail{color:#dfded8;line-height:1.4;font-size:clamp(15px,1.18vw,26px);max-width:32em}
+.links{justify-content:flex-start;gap:1.4em;margin-top:3svh;font-weight:600;font-size:clamp(14px,1.1vw,24px)}
+.links a:first-child:not([hidden]),#live[hidden]+a{background:var(--hot);color:#111;padding:.86em 1.45em;border-radius:3em}
+.links a:hover{opacity:.82}
+.viewer{position:relative;align-self:stretch;min-width:0;touch-action:pan-y}
+.screen{position:absolute;left:50%;top:50%}
+.screen{background:#050505;overflow:hidden}
+video{width:100%;height:100%;display:block;object-fit:cover}
+/* The tube casts a soft shadow onto the picture it holds. */
+.screen::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;box-shadow:inset 0 0 26px #000b,inset 5px 9px 18px #0008;pointer-events:none}
+video:fullscreen{object-fit:contain}
+/* Without WebGL2 the still knot must not cover the recording, so a plain border stands in for the ribbed frame. */
+.art.still.framing{visibility:hidden}
+body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:4px solid var(--hot);border-radius:inherit;pointer-events:none}
+#seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
+.viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
+.controls{gap:.7em}
+.controls svg{width:20px;height:20px;display:block;margin:auto;fill:currentColor}
+.controls .line{fill:none;stroke:currentColor;stroke-width:2}
+.controls path{transform-origin:center;transition:opacity .35s var(--glide),transform .45s var(--glide)}
+#play:not(.on) .stop,#play.on .go{opacity:0;transform:scale(.5)}
+.caption>div{display:flex;align-items:center;gap:1em}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:.8vw;margin-top:.7svh}
+.strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline-offset .6s var(--glide),scale .45s var(--glide)}
+.strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
+.strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
+.about{right:auto;bottom:auto;width:47%;visibility:hidden}
+.about h2{font-size:15vw;margin:4svh 0}
+.about h2 span{color:var(--hot)}
+.about p{font-size:clamp(19px,2.2vw,54px);letter-spacing:-.04em;line-height:1.15}
+.return{display:inline-block;margin-top:8svh}
+.meter{position:absolute;bottom:0;width:100%;height:3px;background:var(--hot);transform-origin:left}
+dialog{background:var(--bg);color:var(--ink);width:min(640px,90vw);border:0;border-radius:28px;padding:clamp(20px,2.4vw,40px);opacity:0;transform:translateY(24px) scale(.96);transition:opacity .4s var(--glide),transform .55s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
+dialog::backdrop{background:#000a;opacity:0;transition:opacity .45s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
+dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
+@starting-style{dialog[open]{opacity:0;transform:translateY(24px) scale(.96)}dialog[open]::backdrop{opacity:0}}
+#close{width:40px;height:40px;margin:-8px -10px 0 0}
+#close svg{width:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
+@media(max-aspect-ratio: 9/10){
+header{height:8svh}
+.clock,.note,nav sup{display:none}
+nav{gap:3vw;font-size:13px}
+.github{padding:.55em .7em}
+.brand{font-size:19px}
+.name{top:12%;translate:none}
+h1{font-size:min(13svh,24vw);margin:1.7svh 0}
+.role{font-size:16px}
+.laboratory{left:var(--g);right:var(--g);top:47%;bottom:12%}
+.dial{bottom:-4%}
+.base{height:9%}
+.scroll{gap:5px;font-size:9px}
+.scroll b{font-size:13px}
+.film{position:static;translate:none;gap:.7vw}
+.film button{width:6.7vw;height:7vw}
+.satellites button{width:22vw}
+.invitation strong{font-size:10vw;margin:1svh 0}
+.work{inset:9svh var(--g) 2.5svh}
+.show{display:flex;flex-direction:column-reverse;justify-content:center;gap:2.8svh;align-items:stretch}
+.viewer{flex:0 0 min(37svh,74vw)}
+.info h2{font-size:min(9vw,6svh);margin:1.4svh 0}
+#detail{color:#eceae4;font-size:clamp(13px,1.85svh,21px);line-height:1.3}
+.links{margin-top:2svh;font-size:13px}
+.strip{gap:1.5vw}
+.strip button{height:6svh}
+.about{width:90%;top:13%;translate:none}
+.about h2{font-size:19vw;margin:2.5svh 0}
+.return{margin-top:3svh}
+}
+@media(max-height:620px) and (min-aspect-ratio:9/10){
+header{height:12svh}
+.brand{font-size:18px}
+.role,.links,nav,#detail{font-size:12px}
+h1{font-size:24svh}
+.info h2{font-size:7.4svh;margin:1svh 0}
+.caption button,.scroll b{scale:.72}
+.note{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
+.invitation{top:53.5%}
+@media(max-aspect-ratio:9/10){
+ .satellites button{width:21vw}
+ .info h2{max-width:85%}
+}
+@media(min-aspect-ratio:9/10) and (max-aspect-ratio:13/10){
+ .film{left:48%}
+ .note{font-size:9px}
+}
+</style>
+<noscript><style>.art{left:72%;top:47%;width:min(50vw,72vh);background:url(media/knot.webp) center/contain no-repeat}.meter,.dial,.film{display:none}</style></noscript>
 </head><body>
 <main>
-<div class="stage">
+<div class="stage opening">
 <div class="eclipse"></div><div class="tint"></div>
-<header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"></svg>RockENZO</a>
+<header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-2" y="-19" width="4" height="38"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(22.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(45)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(67.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(90)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(112.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(135)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(157.5)"/></svg>RockENZO</a>
 <div class="clock">Adelaide, AU &nbsp; <time></time></div>
 <nav><a href="#work">Work <sup>07</sup></a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub ↗</a></nav></header>
 <section class="home">
-<div class="name"><small><i></i> Software developer</small><h1><span>ROCK</span><span>WANG</span></h1>
+<div class="name"><small><i></i> Software developer</small><h1><span><b>ROCK</b></span><span><b>WANG</b></span></h1>
 <div class="role">Creative coding, web &amp; applied AI.</div></div>
 <div class="laboratory"><div class="ground"></div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div><div class="cross">+</div>
 <button id="grab" aria-label="Drag to spin the sculpture or click to change its shape"></button>
-<div class="dial"><button id="before" aria-label="Previous sculpture">←</button><span id="shape" aria-live="polite"></span><button id="after" aria-label="Next sculpture">→</button></div>
+<div class="dial"><button id="before" aria-label="Previous sculpture">←</button><span id="shape" aria-live="polite">01 / Trefoil</span><button id="after" aria-label="Next sculpture">→</button></div>
 </div>
 <div class="base"><a href="#work" class="scroll" aria-label="Go to selected work"><b>↓</b></a><div class="film"></div></div>
 </section>
@@ -40,4 +224,707 @@
 <div class="meter"></div>
 </div></main>
 <dialog><div class="caption">More projects <button id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="archive"></div></dialog>
+<script>// Name, field, text, media file, repository, picture proportions, colour of the light behind the frame, colour of the frame.
+const demos=[
+['Roadster & Beyond','Interactive 3D','Drive the launch-night stunts or take a lap of Spa-Francorchamps with a keyboard or gamepad.','roadster-and-beyond','Roadster-and-Beyond',16/9,'#df2225','#bfc6d1'],
+['Touch Grass','Interactive 3D','Brush through 260,000 blades of grass and watch the meadow change from morning to golden hour and night.','touch-grass','touch-grass',16/9,'#6ca600','#ffca1c'],
+['Football Analysis','Computer vision','Follow a 30-second match clip from player detections to pitch positions, speed and space control.','football-analysis','ML-object-detection-project',700/804,'#019d7e','#b4f03c'],
+['Sydney Spatial ETL','Data engineering','Run a spatial data pipeline in the browser, search Sydney addresses and follow a bus across the map.','datapipeline-etl','datapipeline-etl',16/9,'#1a83db','#5fdcff'],
+['README Reality','Developer tools','Check README links, package scripts and Python paths against the files that actually exist in a repository.','readme-reality','readme-reality',4/3,'#ac9e74','#1fc48a'],
+['DemoProof','Developer tools','Replay a weather app snapshot and see how a verified run becomes a video, GIF and evidence report.','demo-proof','demo-proof',960/676,'#d08000','#ff6b6b'],
+['Odyssey','AI agents','Watch a coding agent recover from an interrupted run using SQLite checkpoints, then verify its fix.','agent-crash-resume','odyssey',1280/760,'#6f54dd','#ff92d2']
+];
+// Everything now travels inside the page. A page cached before that still asks for this file: fetch the current one, once.
+if(document.querySelector('script[src*="work.js?v="]'))try{if(sessionStorage.reloaded!=='inline'){sessionStorage.reloaded='inline';location.reload()}}catch{}
+const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
+function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
+clock();setInterval(clock,15000);
+// The packed single file defines assets; on the site each file is fetched when it is needed.
+const packed=typeof assets!=='undefined',media=path=>packed?assets[path]:path;
+const stage=$('.stage'),player=$('video'),num=i=>String(i+1).padStart(2,'0');
+const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
+// Leaves quickly and settles slowly, for anything that runs on a clock.
+const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
+function ease(v){v=clamp(v);return v*v*(3-2*v)}
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],plucks:[]};
+// The tube is a spring: a tug sends its ribs outward in a wave, both ways round from where it was pulled.
+function pluck(at,force){
+ if(reduced.matches)return;
+ motion.plucks=[...motion.plucks.slice(-2),{at,force,start:performance.now()}];
+}
+const forms=['Trefoil','Infinity','Bloom','Wave'];
+let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
+const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
+shapeLabel();
+function morph(d){
+ from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;pluck(.8,34);
+}
+$('#after').onclick=()=>morph(1);$('#before').onclick=()=>morph(-1);
+const grab=$('#grab');
+grab.onpointerdown=e=>{grab.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,dist:0};vx=0};
+grab.onpointermove=e=>{
+ if(!drag)return;
+ const x=e.clientX-drag.x,y=e.clientY-drag.y;
+ drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
+ dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
+};
+grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
+grab.onpointercancel=()=>drag=null;
+grab.onclick=e=>{if(!e.detail)morph(1)};
+let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
+let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
+// Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
+function spring(from,to,w){
+ const d=from-to,limit=w*Math.abs(d)*.9;
+ travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
+}
+function goTo(p){
+ origin=null;
+ p=Math.max(0,Math.min(9,p));
+ if(reduced.matches){scrollTo(0,p*height);return}
+ spring(progress,p,4.4);
+}
+function go(i){goTo(2+(i+7)%7)}
+for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListener(type,()=>travel=null,{passive:true});
+for(const strip of all('.film,.strip,.satellites')){
+ demos.forEach(([title,,,file],i)=>{
+  const b=document.createElement('button');b.title=title;b.setAttribute('aria-label','Watch '+title);
+  // The first screen needs only the tiny versions. The others show them too, until wake() fetches the full ones.
+  const small=media(`media/thumbs/mini/${file}.webp`);
+  b.innerHTML=strip.className==='film'?`<img src="${small}" alt="">`:`<img data-src="${media(`media/thumbs/${file}.webp`)}" alt="">`;
+  if(strip.className!=='film')b.style.background='url("'+small+'") center/cover';
+  b.onclick=()=>go(i);strip.append(b);
+ });
+}
+let awake=false;
+// Fetches what the pages below need: when the visitor starts to move, or once the first screen has settled.
+function wake(){
+ if(awake)return;
+ awake=true;
+ for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
+ if(index>=0)dress();
+}
+function play(){player.play().catch(()=>{})}
+const large=new Set(['roadster-and-beyond','touch-grass']);
+// AV1 is up to 58% smaller at the same look. Touch Grass lost blades and Odyssey gained nothing, so those stay H.264,
+// as do the packed file and any browser that cannot play AV1.
+const slim=new Set(['roadster-and-beyond','football-analysis','datapipeline-etl','readme-reality','demo-proof']);
+let av1=!packed&&player.canPlayType('video/mp4; codecs="av01.0.08M.08"')==='probably';
+const clip=file=>media('media/'+file+(large.has(file)&&(packed||innerWidth<=820)?'-720':'')+(av1&&slim.has(file)?'.av1':'')+'.mp4');
+const still=i=>media('media/'+demos[i][3]+'.webp');
+function dress(){
+ const file=demos[index][3];
+ // The thumbnail is already here, so it holds the place until the full still arrives.
+ screenBox.style.background='#050505 url("'+media(`media/thumbs/${file}.webp`)+'") center/cover';
+ player.poster=still(index);player.src=clip(file);
+ // The neighbours' stills are ready before anyone turns the page.
+ const at=index;setTimeout(()=>{if(at===index&&!packed)for(const d of [1,-1])if(demos[at+d])new Image().src=still(at+d)},900);
+}
+// Titles are set letter by letter, so each one can move on its own. Screen readers get the plain title.
+let letters=[];
+function setTitle(text){
+ const h=$('.info h2');h.ariaLabel=text;
+ h.innerHTML=text.split(' ').map(word=>`<span aria-hidden="true">${[...word].map(c=>`<i>${c==='&'?'&amp;':c}</i>`).join('')}</span>`).join(' ');
+ letters=[...h.querySelectorAll('i')];
+}
+function select(i){
+ index=i;
+ const [title,category,desc,,repo,,tone]=demos[i];
+ $('#position').textContent=num(i)+' / 07';$('#category').textContent=category;
+ setTitle(title);$('#detail').textContent=desc;
+ $('#source').href='https://github.com/RockENZO/'+repo;
+ $('#live').hidden=i===6;$('#live').href='https://rockenzo.github.io/'+repo+'/';
+ stage.style.setProperty('--tone',tone);
+ if(awake)dress();
+ player.setAttribute('aria-label',title+' demo');player.loop=true;
+ if(visible&&!paused)play();
+ all('.strip button').forEach((b,j)=>b.setAttribute('aria-current',String(i===j)));
+}
+function toggle(){paused=!player.paused;if(paused)player.pause();else play()}
+$('#play').onclick=toggle;
+function status(){$('#play').classList.toggle('on',!player.paused);$('#play').ariaLabel=player.paused?'Play':'Pause'}
+player.onplay=player.onpause=status;
+player.onerror=()=>{if(av1&&index>=0){av1=false;player.src=clip(demos[index][3]);if(visible&&!paused)play()}};
+player.ontimeupdate=()=>{const done=player.duration?player.currentTime/player.duration:0;$('#seek').value=1000*done;$('output').textContent='00:'+String(Math.floor(player.currentTime)).padStart(2,'0')};
+$('#seek').oninput=e=>{if(player.duration)player.currentTime=player.duration*e.target.value/1000};
+// The frame is the progress bar: press or drag along it to seek, press the picture to pause.
+const viewer=$('.viewer'),screenBox=$('.screen');
+let place={cx:0,cy:0,w:1,h:1,tube:10,canvas:1},seeking=false,sought=false;
+function along(x,y){
+ const W=place.w/2+place.tube*.94,H=place.h/2+place.tube*.94,full=4*(W+H);
+ x-=place.cx;y-=place.cy;
+ const u=Math.max(-W,Math.min(W,x)),v=Math.max(-H,Math.min(H,y));
+ let d;
+ if(Math.abs(x)/W>Math.abs(y)/H)d=x>0?W+H+v:3*W+3*H-v;
+ else d=y<0?(u+full)%full:2*W+2*H-u;
+ return d/full;
+}
+function onTube(e){
+ const r=viewer.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+ const dx=Math.abs(x-place.cx)-place.w/2,dy=Math.abs(y-place.cy)-place.h/2,edge=Math.max(dx,dy);
+ return{x,y,inside:edge<-6,on:edge>=-6&&edge<place.tube*2+10};
+}
+function seekTo(at){if(player.duration){player.currentTime=player.duration*Math.min(.999,along(at.x,at.y))}}
+viewer.onpointerdown=e=>{
+ const at=onTube(e);sought=false;if(!at.on||e.button)return;
+ seeking=sought=true;pluck(6.28319*(.25-along(at.x,at.y)),24);
+ // A finger may be starting to scroll the page, so touch seeks on the first sideways move or on release.
+ if(e.pointerType==='mouse'){viewer.setPointerCapture(e.pointerId);seekTo(at)}
+};
+viewer.onpointermove=e=>{const at=onTube(e);if(seeking)seekTo(at);else viewer.style.cursor=at.on||at.inside?'pointer':'auto'};
+viewer.onpointerup=e=>{if(seeking)seekTo(onTube(e));seeking=false};
+viewer.onpointercancel=()=>seeking=false;
+viewer.onclick=e=>{if(!sought&&onTube(e).inside)toggle()};
+$('#full').onclick=async()=>{player.controls=true;try{if(player.requestFullscreen)await player.requestFullscreen();else player.webkitEnterFullscreen()}catch{player.controls=false}};
+document.onfullscreenchange=()=>player.controls=!!document.fullscreenElement;
+player.onwebkitendfullscreen=()=>player.controls=false;
+addEventListener('keydown',e=>{
+  if(!visible||e.target.matches('input')||document.fullscreenElement)return;
+  if(e.key==='ArrowRight')go(index+1);
+  if(e.key==='ArrowLeft')go(index-1);
+  if(e.code==='Space'&&!e.target.matches('a,button')){e.preventDefault();toggle()}
+});
+const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':'GSAP React crash course','rockenzo':'GitHub profile','apple-website-replica':'Apple website replica','Feed-the-world-web-app':'Feed the world web app'};
+$('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ↗</a>`).join('');
+$('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
+$('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
+all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
+const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
+const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
+const sequence=[3,2,1,0,3,1,2];
+// Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
+const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
+let settled=true,lit=0;
+let movedOnce=false,lastForm=-1,lastProgress=-1;
+// The pointer carries the light: the sculpture and the frame shade towards it.
+const lamp=[0,0];
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2}},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>lamp[0]=lamp[1]=0);
+let away=false;
+let previous=-1,dirty=true,settle,touching=false,origin=null;
+addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
+function settleLater(){
+ clearTimeout(settle);
+ settle=setTimeout(()=>{
+  if(touching||travel||reduced.matches||document.fullscreenElement){origin=null;return}
+  const v=scrollY/height;
+  let to=Math.round(v);
+  if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
+   to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
+  }
+  origin=null;
+  if(Math.abs(to-v)>.012)spring(v,to,Math.abs(to-v)>.3?5.5:8);
+ },200);
+}
+addEventListener('scroll',settleLater,{passive:true});
+addEventListener('touchstart',()=>touching=true,{passive:true});
+for(const event of ['touchend','touchcancel'])addEventListener(event,()=>{touching=false;settleLater()},{passive:true});
+function show(el,a){
+ el.style.visibility=a>.001?'visible':'hidden';el.style.opacity=a;
+ el.inert=a<.35;
+}
+function layout(p,mobile){
+ if(p>.04)wake();
+ const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
+ const night=open-out;
+ $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
+ $('header').style.color=night>.65?'var(--bg)':'var(--ink)';
+ $('.brand svg').style.transform='rotate('+p*100+'deg)';
+ $('.meter').style.transform='scaleX('+p/9+')';
+ show(home,1-ease((p-.1)/.45));
+ nodes.forEach((node,i)=>node.style.transform='translateX('+(-55*ease((p-.035*i)/.6))+'vw)');
+ $('.base').style.transform='translateY('+open*125+'%)';
+ show(portal,ease((p-.52)/.38)*(1-ease((p-1.13)/.36)));
+ // The cards fly out as fast as the ring grows, so they never slide across it.
+ const zoom=1+ease((p-1.1)/.55)*3.5;
+ $('.invitation').style.transform='scale('+(.68+.32*open+enter*1.8)+')';
+ sat.forEach((b,i)=>{
+   const angle=(i<4?i-1.5:i-5)*(mobile?.32:.43)+(p-1)*.68;
+   const side=i<4?1:-1;
+   const x=(mobile?Math.sin(angle)*.78:Math.cos(angle)*.39)*width*side;
+   const y=height*.031+(mobile?Math.cos(angle)*.34:Math.sin(angle)*.48)*height*side;
+   // Nearer cards drift further with the pointer.
+   const near=mobile?0:10+(i*5%7)*4;
+   b.style.transform='translate('+(x*zoom-motion.light[0]*near)+'px,'+(y*zoom+motion.light[1]*near)+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
+ });
+ const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
+ show(work,showing);
+ // A jump across several projects stays in one form on the way and loads only the project it lands on.
+ // Coming from or going to the other pages, it never flashes the projects in between.
+ const shows=v=>v>1.5&&v<8.5,hop=travel&&Math.abs(travel.to-travel.from)>1.2,inner=hop&&shows(travel.from)&&shows(travel.to);
+ const near=!hop?p:inner?(Math.abs(p-travel.from)<Math.abs(p-travel.to)?travel.from:travel.to):shows(travel.to)?travel.to:shows(travel.from)?travel.from:2+Math.max(0,index);
+ const i=Math.max(0,Math.min(6,Math.round(near-2)));
+ const local=p-i-2,side=Math.sign(local);
+ const was=visible;visible=showing>.3;
+ // While the sculpture is still orange the next project is made ready, so the ring already turns the right colour.
+ if(index!==i&&(showing>0||p<1.02||p>8.72)){select(i);measure()}
+ else if(visible&&!was&&!paused)play();
+ if(!visible&&was)player.pause();
+ // Between projects the frame lets go of the picture, winds up into one of the sculpture's forms, then opens around the next.
+ const shut=clamp((Math.abs(local)-.12)/.33),box=place,picture=ease((Math.abs(local)-.08)/.17),unit=7.84/box.canvas,gap=box.tube*.94;
+ screenBox.style.borderRadius=box.round+'px';
+ aim.picture=picture;
+ $('.tint').style.opacity=showing;
+ // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
+ motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
+ paintPage(motion.brand<.5?demos[index]:null,night>.65?showing>.5?dusk(demos[index][6]):'#10100f':'#f4f3ed');
+ aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
+ aim.shut=shut;
+ // Each gap between projects has its own form; the turn runs on through the swap without a jump.
+ const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
+ aim.next=p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
+ const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
+ aim.turn=ease((part-.12)/.76)*Math.PI*2;
+ // A title leaves upward and the next one follows from below, or the other way round when going back.
+ letters.forEach((el,j)=>{
+  const wait=Math.min(.012,.12/letters.length)*j,k=ease((Math.abs(local)-.13-wait)/.17);
+  el.style.transform=k?'translateY('+(-side*k*112)+'%) rotate('+(-side*k*7)+'deg)':'';
+ });
+ labels.forEach((el,j)=>{
+ if(el.matches('h2'))return;
+ const k=ease((Math.abs(local)-.18-j*.027)/(.31-j*.027));
+ el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
+ });
+ show(about,ease((p-8.48)/.45));
+ about.style.transform='translateX('+((1-out)*-32)+'vw)';
+}
+// Buttons, outlines and the progress line share the colour of the tube, and the browser's own bar joins in.
+let painted='';
+const dusk=hex=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*.16+13).toString(16).padStart(2,'0')).join('');
+function paintPage(demo,bar){
+ const hot=demo?demo[7]:'';
+ if(painted===hot+bar)return;
+ painted=hot+bar;
+ if(hot)stage.style.setProperty('--hot',hot);else stage.style.removeProperty('--hot');
+ $('meta[name=theme-color]')?.setAttribute('content',bar);
+}
+function measure(){
+ // Largest box with this recording's proportions, leaving room for the tube around it.
+ const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?Math.max(11,width*.031):Math.max(13,Math.min(30,width*.0145));
+ const W=viewer.offsetWidth-tube*4.2,H=Math.min(viewer.offsetHeight-tube*4,height*.575),w=Math.min(W,H*ratio),h=w/ratio;
+ let x=0,y=0;for(let el=viewer;el&&el!==stage;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}
+ const cx=viewer.offsetWidth/2,cy=viewer.offsetHeight/2;
+ stage.style.setProperty('--x',x+cx+'px');stage.style.setProperty('--y',y+cy+'px');
+ place={w,h,tube,cx,cy,x:x+cx,y:y+cy,round:tube*1.25,canvas:Math.max(W,H)*1.06+tube*5,form:Math.min(W,(mobile?viewer.offsetHeight:height*.68))};
+ Object.assign(screenBox.style,{width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
+}
+function tick(t){
+ requestAnimationFrame(tick);
+ const dt=Math.min(.05,(t-before)/1000||.016),was=progress;before=t;
+ let at=null;
+ if(travel){
+  const u=Math.max(0,t-travel.start)/1000,{to,w,d,v}=travel;
+  at=to+(d+(v+w*d)*u)*Math.exp(-w*u);
+  if(u>.25&&Math.abs(at-to)*height<.4){at=to;travel=null}
+  scrollTo(0,at*height);
+ }
+ const still=reduced.matches,mobile=width/height<=.9;
+ const target=scrollY/height;
+ progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
+ speed=lerp(speed,(progress-was)/dt,.5);
+ const p=still?Math.round(progress):progress;
+ const glow=motion.light,moved=!still&&Math.abs(lamp[0]-glow[0])+Math.abs(lamp[1]-glow[1])>.004;
+ if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*5)));
+ if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
+ // The light moves on one rib at a time and dims softly when the recording starts again.
+ const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
+ if(now<motion.played)lit=t;
+ motion.played=now;
+ if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
+ movedOnce=true;lastForm=form;lastProgress=p;
+ const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
+ const m=still?1:swift((t-changed)/1300),s=still?0:t*.00014;
+ if(!drag){dx+=vx;vx*=.937;if(p>.12){dx*=.88;dy*=.88}}
+ let x=lerp(mobile?.53:.719,.5,o),y=lerp(mobile?.65:.465,.535,o);
+ let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
+ let a=from,b=form,mix=m;
+ if(p>.02){a=form;b=4;mix=o}
+ let rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
+ let tilt=1-o;
+ if(p>1.55){
+  // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
+  const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
+  let turn=(aim.turn-motion.turn)%6.28319;if(Math.abs(turn)>Math.PI)turn-=6.28319*Math.sign(turn);
+  // The frame closes round the picture with a small shiver.
+  if(motion.shut>.3)away=true;else if(away&&motion.shut<.05&&aim.shut===0){away=false;pluck(1.5708,20)}
+  settled=motion.shut===aim.shut&&Math.abs(turn)<.001;
+  motion.turn=settled?aim.turn:motion.turn+turn*k;
+  motion.shut=by(motion.shut,aim.shut);motion.box=motion.box.map((v,i)=>by(v,aim.box[i]));
+  // The picture waits until the frame is back around it.
+  const picture=Math.max(aim.picture,ease(motion.shut/.17));
+  screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
+  if(motion.shut<.06||p<1.62)motion.next=aim.next;
+  a=5;b=motion.next;mix=motion.shut;
+  tilt=end;rot=end*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);
+  x=lerp(place.x/width,mobile?.55:.735,end);y=lerp(place.y/height,mobile?.747:.505,end);
+  size=lerp(place.canvas,mobile?Math.min(.88*width,.43*height):Math.min(.5*width,.8*height),end);
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(mix*1.6);motion.framed=(1-ease(mix*2.5))*(still?1:swift((t-lit)/900));
+ }else{size*=1+fly*3.5;Object.assign(motion,{framed:0,fine:0,fit:1})}
+ const loose=p>1.55?ease(mix):0,spin=p>1.55?motion.turn:0;
+ art.classList.toggle('framing',p>1.55&&end<.5);
+ art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
+ art.style.left=x*width+'px';art.style.top=y*height+'px';
+ art.style.width=Math.min(width,height)+'px';
+ art.style.transform='scale('+size/Math.min(width,height)+')';
+ motion.flow=still?0:p*226.195;
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||moved||Math.abs(target-progress)>.01});
+}
+function resize(){
+ const at=Math.round(progress*1000)/1000,tall=height;
+ width=innerWidth;height=stage.offsetHeight;if(tall!==height)scrollTo(0,at*height);
+ measure();dirty=true;movedOnce=false}
+addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
+select(0);measure();tick(performance.now());
+addEventListener('load',()=>{
+ setTimeout(()=>stage.classList.remove('opening'),2600);
+ setTimeout(()=>(window.requestIdleCallback||setTimeout)(wake),2200);
+});
+</script>
+<script>(()=>{
+// One mesh, one shader, plain WebGL2. Vertices are only a uv grid; the vertex shader bends it into the current form.
+const canvas=$('.art canvas');
+const vertex=`#version 300 es
+precision highp float;
+in vec2 uv;
+uniform mat4 modelViewMatrix,projectionMatrix;
+uniform mat3 normalMatrix;
+uniform float a,b,blend,pulse,fit,fine;
+uniform vec4 box; // demo frame: half width, half height, corner radius, tube radius
+uniform float brand;
+uniform vec3 paint[25]; // five colours, each as shadow, body, lift, shine and rim: base, up to three newer ones, and the orange
+uniform float wave[3];
+uniform vec3 pluck[3]; // where the tube was tugged, how far the wave has gone, how strong it still is
+uniform float flow,wire,fill;
+flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
+out vec3 n; out vec3 pos; out float rib; out float along;
+vec2 frame(float s){
+ // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
+ float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
+ if(d>=h){d-=h;side=-1.;}
+ vec2 p;
+ if(d<A)p=vec2(d,B+r);
+ else if(d<A+Q){float f=(d-A)/r;p=vec2(A+r*sin(f),B+r*cos(f));}
+ else if(d<A+Q+2.*B)p=vec2(A+r,B-(d-A-Q));
+ else if(d<A+2.*Q+2.*B){float f=(d-A-Q-2.*B)/r;p=vec2(A+r*cos(f),-B-r*sin(f));}
+ else p=vec2(2.*A+2.*Q+2.*B-d,-B-r);
+ return p*side;
+}
+vec4 curve(float t,float k){
+ // The frame runs the same way round as the forms, so they unwind into each other instead of turning inside out.
+ // It also rises and dips in depth, which gives it the sculpture's light and shade.
+ if(k>4.5) return vec4(frame(.25-t/6.2831853),.55+1.*sin(t+.25),box.w);
+ float c=cos(t),s=sin(t);
+ if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
+ if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
+ if(k<2.5) return vec4((2.04+.75*cos(5.*t))*vec2(c,s),1.05*sin(5.*t),.68);
+ if(k<3.5) return vec4(2.22*c,2.22*s,1.57*sin(3.*t),.86);
+ return vec4(2.86*c,2.86*s,.08*cos(8.*t),.54);
+}
+vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
+vec4 path(float t){
+ // A change of form travels round the tube instead of happening everywhere at once.
+ // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
+ float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
+ vec4 u=form(t,a),v=form(t,b);
+ return vec4(mix(u.xyz,v.xyz,m),u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
+}
+float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
+void main(){
+ float t=uv.x*6.2831853,angle=uv.y*6.2831853;
+ vec4 m=path(t);
+ vec3 tangent=normalize(path(t+.002).xyz-path(t-.002).xyz);
+ vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
+ vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
+ // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
+ rib=t*160.+flow;along=uv.x;crest=0.;
+ for(int i=0;i<3;i++)if(pluck[i].z!=0.){
+  float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
+  float push=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d);
+  rib-=push*sign(x);crest+=abs(push)*.028; // the squeezed ribs catch a little more light
+ }
+ // Opening: a thin wire traces the form, then the tube fills out behind it.
+ float grown=1.;
+ if(fill<1.){
+  float way=abs(mod(t-1.2+3.1415927,6.2831853)-3.1415927)/3.1415927;
+  grown=max(.045*smoothstep(0.,.03,wire*1.04-way),back((fill*1.45-way)/.45));
+ }
+ float width=grown*m.w*(1.+.095*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
+ vec3 p=m.xyz+normalDir*width;
+ pos=(modelViewMatrix*vec4(p,1.)).xyz;
+ n=normalMatrix*normalDir;
+ gl_Position=projectionMatrix*vec4(pos,1.);
+ // A new colour runs round the tube rib by rib, in the same order as the change of form.
+ float turn=(floor(t*25.464791+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);
+ int from=brand>=1.?20:0; // At rest there is only one colour to look up.
+ shadow=paint[from];body=paint[from+1];lift=paint[from+2];shine=paint[from+3];rim=paint[from+4];
+ if(from==0)for(int i=0;i<4;i++){
+  float w=i<3?wave[i]:brand;
+  if(w<=0.)continue;
+  float front=w*1.45-.2,k=1.-smoothstep(front-.22,front+.22,order);
+  int j=5+i*5;
+  shadow=mix(shadow,paint[j],k);body=mix(body,paint[j+1],k);lift=mix(lift,paint[j+2],k);
+  shine=mix(shine,paint[j+3],k);rim=mix(rim,paint[j+4],k);
+  if(i<3)crest+=exp(-pow((order-front)/.16,2.))*smoothstep(0.,.1,w)*(1.-smoothstep(.75,1.,w));
+ }
+}`;
+const fragment=`#version 300 es
+precision highp float;
+out vec4 fragColor;
+uniform float framed,played,fine;
+uniform vec2 lamp;
+flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
+in vec3 n; in vec3 pos; in float rib; in float along;
+void main(){
+ vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
+ vec3 N=normalize(n);
+ vec3 l=normalize(vec3(-.55+.6*lamp.x,.88+.3*lamp.y,.52));
+ float f=dot(N,l)*.5+.5;
+ float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
+ float band=dot(face,l)*.5+.5;
+ float glow=smoothstep(-13.6,-10.6,pos.z);
+ float t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
+ vec3 col=mix(shadow,body,smoothstep(.2,.64,t));
+ col+=lift*smoothstep(.6,.95,t);
+ col*=.52+.48*smoothstep(.0,.53,groove);
+ col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(-.35+.5*lamp.x,.66+.4*lamp.y,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
+ col*=.57+.5*glow;
+
+ // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
+ float left=smoothstep(-.012,.006,fract(.25-along)-played);
+ col=mix(col,col*(.5+.16*body/max(body.r,max(body.g,body.b))),left*framed);
+ col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
+ fragColor=vec4(col,1.);
+}`;
+// A phone shows the tube at a third of the size, so it needs fewer points.
+const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp'];
+// The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
+const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+function mixed(i){
+ if(!demos[i]?.[7])return orange;
+ const c=rgb(demos[i][7]),glow=rgb(demos[i][6]);
+ return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
+}
+let base=orange,shown=-1,waves=[];
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0;
+function compile(){
+ program=gl.createProgram();
+ for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(program,shader);
+ }
+ gl.linkProgram(program);
+}
+function build(){
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+  if(!gl.isContextLost())console.error('Sculpture shader failed:',gl.getProgramInfoLog(program));
+  return false;
+ }
+ gl.useProgram(program);
+ const uv=new Float32Array((COLS+1)*(ROWS+1)*2),index=new Uint32Array(COLS*ROWS*6);
+ let k=0;
+ for(let y=0;y<=ROWS;y++)for(let x=0;x<=COLS;x++){uv[k++]=x/COLS;uv[k++]=1-y/ROWS}
+ k=0;
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+  const p=x+(COLS+1)*y,q=p+COLS+1;
+  index.set([p,q,p+1,q,q+1,p+1],k);k+=6;
+ }
+ count=k;
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,uv,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
+ const slot=gl.getAttribLocation(program,'uv');
+ gl.enableVertexAttribArray(slot);gl.vertexAttribPointer(slot,2,gl.FLOAT,false,0,0);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
+ uniforms=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(program,name)]));
+ // Orthographic camera: half extent 3.92, near .1, far 50, 12 units back.
+ const s=1/3.92;
+ gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
+ return true;
+}
+function resolution(){
+ // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
+ return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
+}
+function frame(t){
+ requestAnimationFrame(frame);
+ if(index!==shown){
+  // The first project arrives through the ring's own change of colour, later ones as a wave.
+  if(shown<0||motion.brand===1||reduced.matches){base=mixed(index);waves=[]}
+  else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(index),start:t})}
+  shown=index;
+ }
+ while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
+ if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
+ const m=motion,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
+ if(motion.plucks)motion.plucks=plucks;
+ const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
+ // The first drawing on the first page is the opening; anywhere else the sculpture is simply there.
+ if(!opened)opened=reduced.matches||progress>.1?1:t;
+ const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
+ if(since>2900)opened=1;
+ const lamp=motion.light||[0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
+ // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,wire,fill,motion.flow,m.rx,ry,m.rz].join();
+ if(state===drawn)return;
+ drawn=state;last=t;
+ if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
+ const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
+ const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
+ gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
+ gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
+ gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
+ gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);
+ gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
+ gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
+ gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_INT,0);
+ canvas.style.opacity=1;
+}
+// Phones take a while to compile a shader. Where the browser can do that on the side, the page keeps moving meanwhile.
+function prepare(){
+ compile();
+ const aside=gl.getExtension('KHR_parallel_shader_compile');
+ (function check(){
+  if(aside&&!gl.isContextLost()&&!gl.getProgramParameter(program,aside.COMPLETION_STATUS_KHR))return void setTimeout(check,8);
+  if(!(ready=build()))art.classList.add('still');
+ })();
+}
+function start(){
+ gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
+ if(!gl){art.classList.add('still');return}
+ prepare();
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
+ requestAnimationFrame(frame);
+}
+// The page paints its text first.
+requestAnimationFrame(()=>setTimeout(start));
+})();
+</script>
+<script>(()=>{
+// The coloured light behind the demos. When the project changes, its colour spreads out from the sculpture as a soft wave.
+// Waves stack, so changing project again before one has finished simply sends the next one after it.
+const tint=document.querySelector('.tint');
+if(!tint)return;
+const canvas=document.createElement('canvas');
+const vertex=`#version 300 es
+void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
+const fragment=`#version 300 es
+precision highp float;
+uniform vec2 size,centre,reach;
+uniform float turn,stir,phase,flow,calmest;
+uniform vec3 base,tone[3];
+uniform vec3 box; // demo frame: half width, half height, corner radius
+uniform float wave[3];
+out vec4 fragColor;
+float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float noise(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);
+ return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+float cloud(vec2 p){return .6*noise(p)+.28*noise(p*2.03+5.)+.12*noise(p*4.1+11.);}
+// One breath: in quickly, out slowly.
+float breathe(float x){return .5+.5*sin(x+.45*sin(x));}
+void main(){
+ vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-centre*size,p=at/(reach*size),s=at/min(size.x,size.y);
+ float d=length(p),angle=atan(p.y,p.x);
+ // The edge of a wave is uneven and turns with the sculpture.
+ float edge=d+min(d,1.)*(.13*sin(2.*angle+turn)+.07*sin(3.*angle-turn*1.6+1.));
+ vec3 c=base*base;float crest=0.;
+ for(int i=0;i<3;i++){
+  float w=wave[i],front=w*2.9-.25,soft=.28+.5*w;
+  c=mix(c,tone[i]*tone[i],1.-smoothstep(front-soft,front+soft,edge));
+  crest+=exp(-pow((edge-front)/(.22+.3*w),2.))*w*(1.-w)*(1.-w)*3.;
+ }
+ c=sqrt(c);
+ // Slow drifting density, so the light has depth instead of being one flat gradient.
+ vec2 warp=vec2(cloud(s*1.5+vec2(flow*.05,3.)),cloud(s*1.5+vec2(9.,-flow*.04)));
+ float fold=cloud(s*1.2+warp*2.4+vec2(-flow*.03,0.));
+ // A breath starts at the frame and travels outward, so the edges of the page follow a moment later.
+ float air=breathe(phase-1.5*min(edge,1.3));
+ // While the sculpture turns, the light leans round with it.
+ float lean=length(p-stir*.2*vec2(sin(turn),-.6*cos(turn)))/(.82+.4*air);
+ float body=pow(max(0.,1.-lean),1.3)*(1.-.3*stir);
+ vec2 q=abs(at)-box.xy+box.z;
+ float gap=length(max(q,0.))+min(max(q.x,q.y),0.)-box.z,near=breathe(phase),far=max(gap,0.)/min(size.x,size.y);
+ // Each breath pushes soft rings of light outward. They keep the shape of the frame, like its ribs, and loosen as they go.
+ float ring=pow(.5+.5*sin(far*19.+(fold-.5)*7.*smoothstep(0.,.35,far)-phase+1.2),1.6)*smoothstep(0.,.05,far)*(1.-stir);
+ float halo=exp(-far/(.035+.075*near))*(1.-stir);
+ float light=.12+body*(.3+.52*air)*(.72+.5*fold)+ring*pow(body,.7)*.24+halo*(.03+.24*near)+.2*crest;
+ light=.86*(1.-exp(-1.45*light))*calmest;
+ // Thin light is deeper in colour, strong light a little paler.
+ vec3 lit=mix(pow(c,vec3(1.3)),c+(1.-c)*.06,smoothstep(.1,.8,light));
+ vec3 col=mix(vec3(.063,.063,.059),lit,light);
+ // Dither, because dark gradients show bands otherwise.
+ col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;
+ fragColor=vec4(col,1.);
+}`;
+const names=['size','centre','reach','turn','stir','phase','flow','calmest','box','base','tone','wave'];
+const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+let gl,uniforms,ready=false,drawn='',base=null,shown=null,waves=[],calm=0,flow=0,last=0;
+function build(){
+ const program=gl.createProgram();
+ for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);gl.attachShader(program,shader);
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+  if(!gl.isContextLost())console.error('Light shader failed:',gl.getProgramInfoLog(program));
+  return false;
+ }
+ gl.useProgram(program);
+ uniforms=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(program,name)]));
+ return true;
+}
+function frame(t){
+ requestAnimationFrame(frame);
+ const dt=Math.min(.05,(t-last)/1000);last=t;
+ const tone=demos[Math.max(0,index)][6],hidden=+tint.style.opacity<.004;
+ if(tone!==shown){
+  // The first project is simply lit; later ones arrive as a wave.
+  if(hidden||shown===null||reduced.matches){base=rgb(tone);waves=[]}
+  else{if(waves.length===3)base=waves.shift().tone;waves.push({tone:rgb(tone),start:t})}
+  shown=tone;
+ }
+ while(waves.length&&t-waves[0].start>1700)base=waves.shift().tone;
+ if(!ready||hidden||document.hidden)return;
+ const w=Math.round(width/2),h=Math.round(height/2),tall=width/height<=.9;
+ const spread=waves.map(v=>swift((t-v.start)/1700)),stir=reduced.matches?0:ease(motion.shut);
+ // The light breathes while a recording plays, about seven seconds a breath.
+ // On pause it slows to a stop and nothing is drawn any more.
+ const alive=visible&&!player.paused&&!reduced.matches?1:0;
+ calm+=(alive-calm)*(1-Math.exp(-dt*2.5));if(Math.abs(alive-calm)<.01)calm=alive;
+ flow+=dt*calm*.9;
+ // Breathing alone needs 30 steps a second; a change of project gets every frame.
+ const now=1+(waves.length||stir?flow:Math.floor(flow*34)/34),scale=motion.size/3.92/4;
+ const box=motion.box.slice(0,3).map(v=>v*scale);
+ const key=[w,h,place.x,place.y,shown,spread,stir&&motion.turn,stir,now,box].join();
+ if(key===drawn)return;
+ drawn=key;
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
+ const tones=[0,1,2].flatMap(i=>waves[i]?.tone||base);
+ gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.centre,place.x/width,place.y/height);
+ gl.uniform2f(uniforms.reach,tall?1.1:.66,tall?.62:.95);
+ gl.uniform1f(uniforms.turn,motion.turn);gl.uniform1f(uniforms.stir,stir);gl.uniform1f(uniforms.phase,now%(Math.PI*2));gl.uniform1f(uniforms.flow,now);
+ gl.uniform1f(uniforms.calmest,tall?.86:1);gl.uniform3fv(uniforms.box,box);
+ gl.uniform3fv(uniforms.base,base);gl.uniform3fv(uniforms.tone,tones);
+ gl.uniform1fv(uniforms.wave,[0,1,2].map(i=>spread[i]||0));
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ canvas.style.opacity=1;
+}
+function start(){
+ gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ if(gl&&(ready=build())){
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+  canvas.addEventListener('webglcontextrestored',()=>{drawn='';ready=build()});
+  tint.append(canvas);requestAnimationFrame(frame);
+ }
+}
+// Nobody sees this on the first screen, so it waits until the visitor moves or the page has settled.
+(function later(){awake?start():setTimeout(later,120)})();
+})();
+</script>
 </body></html>

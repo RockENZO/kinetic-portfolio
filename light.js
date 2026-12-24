@@ -118,5 +118,6 @@ function start(){
   tint.append(canvas);requestAnimationFrame(frame);
  }
 }
-requestAnimationFrame(()=>setTimeout(start,60));
+// Nobody sees this on the first screen, so it waits until the visitor moves or the page has settled.
+(function later(){awake?start():setTimeout(later,120)})();
 })();
