@@ -14,7 +14,7 @@
 :root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
 body,h1,h2,p{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
-a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide)}
+a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide),translate .5s var(--rise)}
 button:active,.links a:active{scale:.94}
 button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
@@ -246,7 +246,7 @@ const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 // Leaves quickly and settles slowly, for anything that runs on a clock.
 const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],plucks:[]};
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],spot:[0,0,0],plucks:[]};
 // The tube is a spring: a tug sends its ribs outward in a wave, both ways round from where it was pulled.
 function pluck(at,force){
  if(reduced.matches)return;
@@ -396,10 +396,21 @@ const sequence=[3,2,1,0,3,1,2];
 const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
 let settled=true,lit=0;
 let movedOnce=false,lastForm=-1,lastProgress=-1;
-// The pointer carries the light: the sculpture and the frame shade towards it.
-const lamp=[0,0];
-addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2}},{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>lamp[0]=lamp[1]=0);
+// The pointer carries the light. Where there is no mouse the light follows the finger, drifts slowly over the first page,
+// and sweeps across once with every page turned.
+const lamp=[0,0],touch=matchMedia('(hover:none)').matches;
+let held=0,shine=0,finger=false;
+function carry(e){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2;held=1}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')carry(e)},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{lamp[0]=lamp[1]=held=0});
+for(const type of ['touchstart','touchmove'])addEventListener(type,e=>{finger=true;carry(e.touches[0])},{passive:true});
+for(const type of ['touchend','touchcancel'])addEventListener(type,()=>finger=false,{passive:true});
+// Buttons lean a little towards a mouse that is on them.
+if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.scroll,.dial button,.controls button,#prev,#next')){
+ b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),pull=Math.min(8,r.height*.2);b.style.translate=((e.clientX-r.left)/r.width*2-1)*pull+'px '+((e.clientY-r.top)/r.height*2-1)*pull*.7+'px'});
+ b.addEventListener('pointerleave',()=>b.style.translate='');
+}
+const ground=$('.ground');
 let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
@@ -523,8 +534,15 @@ function tick(t){
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
  speed=lerp(speed,(progress-was)/dt,.5);
  const p=still?Math.round(progress):progress;
+ if(touch&&!finger){
+  const roam=p<1?1-p:0;
+  lamp[0]=Math.sin(p*6.28319)*.8*(1-roam)+Math.sin(t*.0007)*.65*roam;lamp[1]=.45+Math.cos(t*.0009)*.4*roam;held=.75;
+ }
  const glow=motion.light,moved=!still&&Math.abs(lamp[0]-glow[0])+Math.abs(lamp[1]-glow[1])>.004;
- if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*5)));
+ if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*7)));
+ shine=still?0:Math.abs(held-shine)<.004?held:lerp(shine,held,1-Math.exp(-dt*4));
+ // The shadow falls away from the light.
+ if(moved&&p<.6)ground.style.transform='translateX('+(-motion.light[0]*7).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08).toFixed(3)+')';
  if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
  // The light moves on one rib at a time and dims softly when the recording starts again.
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
@@ -567,7 +585,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||moved||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
@@ -672,12 +690,13 @@ precision highp float;
 out vec4 fragColor;
 uniform float framed,played,fine;
 uniform vec2 lamp;
+uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
 in vec3 n; in vec3 pos; in float rib; in float along;
 void main(){
  vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 N=normalize(n);
- vec3 l=normalize(vec3(-.55+.6*lamp.x,.88+.3*lamp.y,.52));
+ vec3 l=normalize(vec3(-.55+.75*lamp.x,.88+.4*lamp.y,.52));
  float f=dot(N,l)*.5+.5;
  float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
  float band=dot(face,l)*.5+.5;
@@ -692,12 +711,19 @@ void main(){
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
  float left=smoothstep(-.012,.006,fract(.25-along)-played);
  col=mix(col,col*(.5+.16*body/max(body.r,max(body.g,body.b))),left*framed);
+ // The pointer holds a small lamp: nearby ribs brighten and carry a gloss that slides along as it moves.
+ if(spot.z>0.){
+  vec3 to=vec3(spot.xy,-6.8)-pos,aim=normalize(to);
+  // The frame is thinner and stands round the pointer, so the lamp reaches further there.
+  float near=spot.z*exp(-mix(.17,.11,framed)*dot(to.xy,to.xy))*(.35+.65*glow)*(1.+.9*framed);
+  col+=body*near*.4*max(dot(face,aim),0.)*groove+shine*near*1.05*pow(max(dot(face,normalize(aim+vec3(0.,0.,1.))),0.),26.);
+ }
  col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
  fragColor=vec4(col,1.);
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -764,9 +790,9 @@ function frame(t){
  if(!opened)opened=reduced.matches||progress>.1?1:t;
  const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
  if(since>2900)opened=1;
- const lamp=motion.light||[0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
+ const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,wire,fill,motion.flow,m.rx,ry,m.rz].join();
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
@@ -775,7 +801,7 @@ function frame(t){
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
- gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);
+ gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -813,7 +839,7 @@ const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;
-uniform vec2 size,centre,reach;
+uniform vec2 size,centre,reach,lean; // lean: how far the glow bends towards the pointer
 uniform float turn,stir,phase,flow,calmest;
 uniform vec3 base,tone[3];
 uniform vec3 box; // demo frame: half width, half height, corner radius
@@ -828,7 +854,7 @@ float cloud(vec2 p){return .6*noise(p)+.28*noise(p*2.03+5.)+.12*noise(p*4.1+11.)
 // One breath: in quickly, out slowly.
 float breathe(float x){return .5+.5*sin(x+.45*sin(x));}
 void main(){
- vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-centre*size,p=at/(reach*size),s=at/min(size.x,size.y);
+ vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-centre*size,p=at/(reach*size)-lean,s=at/min(size.x,size.y);
  float d=length(p),angle=atan(p.y,p.x);
  // The edge of a wave is uneven and turns with the sculpture.
  float edge=d+min(d,1.)*(.13*sin(2.*angle+turn)+.07*sin(3.*angle-turn*1.6+1.));
@@ -861,7 +887,7 @@ void main(){
  col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;
  fragColor=vec4(col,1.);
 }`;
-const names=['size','centre','reach','turn','stir','phase','flow','calmest','box','base','tone','wave'];
+const names=['size','centre','lean','reach','turn','stir','phase','flow','calmest','box','base','tone','wave'];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 let gl,uniforms,ready=false,drawn='',base=null,shown=null,waves=[],calm=0,flow=0,last=0;
 function build(){
@@ -901,12 +927,13 @@ function frame(t){
  // Breathing alone needs 30 steps a second; a change of project gets every frame.
  const now=1+(waves.length||stir?flow:Math.floor(flow*34)/34),scale=motion.size/3.92/4;
  const box=motion.box.slice(0,3).map(v=>v*scale);
- const key=[w,h,place.x,place.y,shown,spread,stir&&motion.turn,stir,now,box].join();
+ const lean=reduced.matches?[0,0]:[(motion.light[0]*.2).toFixed(3),(-motion.light[1]*.16).toFixed(3)];
+ const key=[w,h,place.x,place.y,shown,spread,stir&&motion.turn,stir,now,box,lean].join();
  if(key===drawn)return;
  drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  const tones=[0,1,2].flatMap(i=>waves[i]?.tone||base);
- gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.centre,place.x/width,place.y/height);
+ gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.centre,place.x/width,place.y/height);gl.uniform2f(uniforms.lean,...lean);
  gl.uniform2f(uniforms.reach,tall?1.1:.66,tall?.62:.95);
  gl.uniform1f(uniforms.turn,motion.turn);gl.uniform1f(uniforms.stir,stir);gl.uniform1f(uniforms.phase,now%(Math.PI*2));gl.uniform1f(uniforms.flow,now);
  gl.uniform1f(uniforms.calmest,tall?.86:1);gl.uniform3fv(uniforms.box,box);

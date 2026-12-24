@@ -90,12 +90,13 @@ precision highp float;
 out vec4 fragColor;
 uniform float framed,played,fine;
 uniform vec2 lamp;
+uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
 in vec3 n; in vec3 pos; in float rib; in float along;
 void main(){
  vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
  vec3 N=normalize(n);
- vec3 l=normalize(vec3(-.55+.6*lamp.x,.88+.3*lamp.y,.52));
+ vec3 l=normalize(vec3(-.55+.75*lamp.x,.88+.4*lamp.y,.52));
  float f=dot(N,l)*.5+.5;
  float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
  float band=dot(face,l)*.5+.5;
@@ -110,12 +111,19 @@ void main(){
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
  float left=smoothstep(-.012,.006,fract(.25-along)-played);
  col=mix(col,col*(.5+.16*body/max(body.r,max(body.g,body.b))),left*framed);
+ // The pointer holds a small lamp: nearby ribs brighten and carry a gloss that slides along as it moves.
+ if(spot.z>0.){
+  vec3 to=vec3(spot.xy,-6.8)-pos,aim=normalize(to);
+  // The frame is thinner and stands round the pointer, so the lamp reaches further there.
+  float near=spot.z*exp(-mix(.17,.11,framed)*dot(to.xy,to.xy))*(.35+.65*glow)*(1.+.9*framed);
+  col+=body*near*.4*max(dot(face,aim),0.)*groove+shine*near*1.05*pow(max(dot(face,normalize(aim+vec3(0.,0.,1.))),0.),26.);
+ }
  col+=.045*(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5);
  fragColor=vec4(col,1.);
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -182,9 +190,9 @@ function frame(t){
  if(!opened)opened=reduced.matches||progress>.1?1:t;
  const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
  if(since>2900)opened=1;
- const lamp=motion.light||[0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
+ const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,wire,fill,motion.flow,m.rx,ry,m.rz].join();
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
@@ -193,7 +201,7 @@ function frame(t){
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
- gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);
+ gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);

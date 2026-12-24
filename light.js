@@ -8,7 +8,7 @@ const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;
-uniform vec2 size,centre,reach;
+uniform vec2 size,centre,reach,lean; // lean: how far the glow bends towards the pointer
 uniform float turn,stir,phase,flow,calmest;
 uniform vec3 base,tone[3];
 uniform vec3 box; // demo frame: half width, half height, corner radius
@@ -23,7 +23,7 @@ float cloud(vec2 p){return .6*noise(p)+.28*noise(p*2.03+5.)+.12*noise(p*4.1+11.)
 // One breath: in quickly, out slowly.
 float breathe(float x){return .5+.5*sin(x+.45*sin(x));}
 void main(){
- vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-centre*size,p=at/(reach*size),s=at/min(size.x,size.y);
+ vec2 at=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)-centre*size,p=at/(reach*size)-lean,s=at/min(size.x,size.y);
  float d=length(p),angle=atan(p.y,p.x);
  // The edge of a wave is uneven and turns with the sculpture.
  float edge=d+min(d,1.)*(.13*sin(2.*angle+turn)+.07*sin(3.*angle-turn*1.6+1.));
@@ -56,7 +56,7 @@ void main(){
  col+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.012;
  fragColor=vec4(col,1.);
 }`;
-const names=['size','centre','reach','turn','stir','phase','flow','calmest','box','base','tone','wave'];
+const names=['size','centre','lean','reach','turn','stir','phase','flow','calmest','box','base','tone','wave'];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 let gl,uniforms,ready=false,drawn='',base=null,shown=null,waves=[],calm=0,flow=0,last=0;
 function build(){
@@ -96,12 +96,13 @@ function frame(t){
  // Breathing alone needs 30 steps a second; a change of project gets every frame.
  const now=1+(waves.length||stir?flow:Math.floor(flow*34)/34),scale=motion.size/3.92/4;
  const box=motion.box.slice(0,3).map(v=>v*scale);
- const key=[w,h,place.x,place.y,shown,spread,stir&&motion.turn,stir,now,box].join();
+ const lean=reduced.matches?[0,0]:[(motion.light[0]*.2).toFixed(3),(-motion.light[1]*.16).toFixed(3)];
+ const key=[w,h,place.x,place.y,shown,spread,stir&&motion.turn,stir,now,box,lean].join();
  if(key===drawn)return;
  drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}
  const tones=[0,1,2].flatMap(i=>waves[i]?.tone||base);
- gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.centre,place.x/width,place.y/height);
+ gl.uniform2f(uniforms.size,w,h);gl.uniform2f(uniforms.centre,place.x/width,place.y/height);gl.uniform2f(uniforms.lean,...lean);
  gl.uniform2f(uniforms.reach,tall?1.1:.66,tall?.62:.95);
  gl.uniform1f(uniforms.turn,motion.turn);gl.uniform1f(uniforms.stir,stir);gl.uniform1f(uniforms.phase,now%(Math.PI*2));gl.uniform1f(uniforms.flow,now);
  gl.uniform1f(uniforms.calmest,tall?.86:1);gl.uniform3fv(uniforms.box,box);
