@@ -66,6 +66,15 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 canvas{width:100%;height:100%;opacity:0}
 .tint canvas{display:block}
 .art.still{background:url(media/knot.webp) center/contain no-repeat}
+/* On the way back to the top every piece of the page moves on its own, in front of the ring that swallows it. */
+.warp{position:absolute;inset:0;pointer-events:none}
+canvas.warp{opacity:1}
+.leaping .about,.leaping .work{z-index:4}
+.leaping h1 span{clip-path:none}
+.leaping .info h2 span{overflow:visible}
+x-bit,.leaping small{display:inline-block}
+.leaping header,.leaping .base{transition:border-color .45s var(--glide)}
+.leaping:not(.landing) header,.leaping:not(.landing) .base{border-color:transparent}
 .base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
 .scroll{gap:1em}
 .scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}

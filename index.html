@@ -73,6 +73,15 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 canvas{width:100%;height:100%;opacity:0}
 .tint canvas{display:block}
 .art.still{background:url(media/knot.webp) center/contain no-repeat}
+/* On the way back to the top every piece of the page moves on its own, in front of the ring that swallows it. */
+.warp{position:absolute;inset:0;pointer-events:none}
+canvas.warp{opacity:1}
+.leaping .about,.leaping .work{z-index:4}
+.leaping h1 span{clip-path:none}
+.leaping .info h2 span{overflow:visible}
+x-bit,.leaping small{display:inline-block}
+.leaping header,.leaping .base{transition:border-color .45s var(--glide)}
+.leaping:not(.landing) header,.leaping:not(.landing) .base{border-color:transparent}
 .base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
 .scroll{gap:1em}
 .scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}
@@ -272,6 +281,8 @@ grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)plu
 grab.onpointercancel=()=>drag=null;
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
+let dive=null; // the way back to the top, see warp.js
+const LINK=1; // raise this here and in warp.js when the two change together, so a cached older half is ignored
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -281,6 +292,7 @@ function spring(from,to,w){
 function goTo(p){
  origin=null;
  p=Math.max(0,Math.min(9,p));
+ if(dive||p===0&&progress>1.5&&window.leap?.())return;
  if(reduced.matches){scrollTo(0,p*height);return}
  spring(progress,p,4.4);
 }
@@ -303,6 +315,8 @@ function wake(){
  awake=true;
  for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
  if(index>=0)dress();
+ // The two flights through light come last. Until they are here, or if they never arrive, the page simply scrolls.
+ if(!window.warp&&!reduced.matches){const s=document.createElement('script');s.src='warp.js?v=0d48d6b5';document.body.append(s)}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -417,7 +431,7 @@ addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:t
 function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
-  if(touching||travel||reduced.matches||document.fullscreenElement){origin=null;return}
+  if(touching||travel||dive||reduced.matches||document.fullscreenElement){origin=null;return}
   const v=scrollY/height;
   let to=Math.round(v);
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
@@ -586,6 +600,7 @@ function tick(t){
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
  Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
@@ -814,14 +829,14 @@ function prepare(){
  const aside=gl.getExtension('KHR_parallel_shader_compile');
  (function check(){
   if(aside&&!gl.isContextLost()&&!gl.getProgramParameter(program,aside.COMPLETION_STATUS_KHR))return void setTimeout(check,8);
-  if(!(ready=build()))art.classList.add('still');
+  if(!(motion.ready=ready=build()))art.classList.add('still');
  })();
 }
 function start(){
  gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'});
  if(!gl){art.classList.add('still');return}
  prepare();
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
  canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
@@ -916,7 +931,7 @@ function frame(t){
   shown=tone;
  }
  while(waves.length&&t-waves[0].start>1700)base=waves.shift().tone;
- if(!ready||hidden||document.hidden)return;
+ if(!ready||hidden||document.hidden||dive?.deep)return;
  const w=Math.round(width/2),h=Math.round(height/2),tall=width/height<=.9;
  const spread=waves.map(v=>swift((t-v.start)/1700)),stir=reduced.matches?0:ease(motion.shut);
  // The light breathes while a recording plays, about seven seconds a breath.
