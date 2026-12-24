@@ -20,7 +20,7 @@ const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 // Leaves quickly and settles slowly, for anything that runs on a clock.
 const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],plucks:[]};
+const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],spot:[0,0,0],plucks:[]};
 // The tube is a spring: a tug sends its ribs outward in a wave, both ways round from where it was pulled.
 function pluck(at,force){
  if(reduced.matches)return;
@@ -170,10 +170,21 @@ const sequence=[3,2,1,0,3,1,2];
 const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
 let settled=true,lit=0;
 let movedOnce=false,lastForm=-1,lastProgress=-1;
-// The pointer carries the light: the sculpture and the frame shade towards it.
-const lamp=[0,0];
-addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2}},{passive:true});
-document.documentElement.addEventListener('pointerleave',()=>lamp[0]=lamp[1]=0);
+// The pointer carries the light. Where there is no mouse the light follows the finger, drifts slowly over the first page,
+// and sweeps across once with every page turned.
+const lamp=[0,0],touch=matchMedia('(hover:none)').matches;
+let held=0,shine=0,finger=false;
+function carry(e){lamp[0]=e.clientX/width*2-1;lamp[1]=1-e.clientY/height*2;held=1}
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')carry(e)},{passive:true});
+document.documentElement.addEventListener('pointerleave',()=>{lamp[0]=lamp[1]=held=0});
+for(const type of ['touchstart','touchmove'])addEventListener(type,e=>{finger=true;carry(e.touches[0])},{passive:true});
+for(const type of ['touchend','touchcancel'])addEventListener(type,()=>finger=false,{passive:true});
+// Buttons lean a little towards a mouse that is on them.
+if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.scroll,.dial button,.controls button,#prev,#next')){
+ b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),pull=Math.min(8,r.height*.2);b.style.translate=((e.clientX-r.left)/r.width*2-1)*pull+'px '+((e.clientY-r.top)/r.height*2-1)*pull*.7+'px'});
+ b.addEventListener('pointerleave',()=>b.style.translate='');
+}
+const ground=$('.ground');
 let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
@@ -297,8 +308,15 @@ function tick(t){
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
  speed=lerp(speed,(progress-was)/dt,.5);
  const p=still?Math.round(progress):progress;
+ if(touch&&!finger){
+  const roam=p<1?1-p:0;
+  lamp[0]=Math.sin(p*6.28319)*.8*(1-roam)+Math.sin(t*.0007)*.65*roam;lamp[1]=.45+Math.cos(t*.0009)*.4*roam;held=.75;
+ }
  const glow=motion.light,moved=!still&&Math.abs(lamp[0]-glow[0])+Math.abs(lamp[1]-glow[1])>.004;
- if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*5)));
+ if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*7)));
+ shine=still?0:Math.abs(held-shine)<.004?held:lerp(shine,held,1-Math.exp(-dt*4));
+ // The shadow falls away from the light.
+ if(moved&&p<.6)ground.style.transform='translateX('+(-motion.light[0]*7).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08).toFixed(3)+')';
  if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
  // The light moves on one rib at a time and dims softly when the recording starts again.
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
@@ -341,7 +359,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,busy:!!drag||!settled||moved||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
