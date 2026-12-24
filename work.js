@@ -185,7 +185,7 @@ document.documentElement.addEventListener('pointerleave',()=>{lamp[0]=lamp[1]=he
 for(const type of ['touchstart','touchmove'])addEventListener(type,e=>{finger=true;carry(e.touches[0])},{passive:true});
 for(const type of ['touchend','touchcancel'])addEventListener(type,()=>finger=false,{passive:true});
 // Buttons lean a little towards a mouse that is on them.
-if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.scroll,.dial button,.controls button,#prev,#next')){
+if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.return,.scroll,.dial button,.controls button,#prev,#next')){
  b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),pull=Math.min(8,r.height*.2);b.style.translate=((e.clientX-r.left)/r.width*2-1)*pull+'px '+((e.clientY-r.top)/r.height*2-1)*pull*.7+'px'});
  b.addEventListener('pointerleave',()=>b.style.translate='');
 }
@@ -278,6 +278,46 @@ function layout(p,mobile){
  show(about,ease((p-8.48)/.45));
  about.style.transform='translateX('+((1-out)*-32)+'vw)';
 }
+// The button back to the top is the mouth of the wormhole in small: the same ribs under the same light, turning slowly.
+// Under a pointer or the keyboard it opens, turns faster and draws the arrow up through it.
+const door=$('.return'),mouth=door.querySelector('canvas'),brush=mouth?.getContext('2d');
+let open=0,opening=0,spin=0,lift=0;
+function drawMouth(dt,still){
+ if(!brush)return;
+ const call=door.matches(':hover,:focus-visible,:active')?1:0,side=mouth.offsetWidth,q=Math.min(3,Math.max(2,devicePixelRatio)),px=Math.round(side*q);
+ if(!px)return;
+ if(still){open=call;opening=0}
+ else{opening+=((call-open)*170-opening*17)*dt;open+=opening*dt;spin+=dt*(.16+1.5*open);lift=call||lift%1>.02?lift+dt*1.15:0;if(!call&&lift%1<.04)lift=0}
+ if(mouth.width!==px)mouth.width=mouth.height=px;
+ const c=brush,ribs=36,tube=.15,R=.385+.026*open,inner=R-tube/2,outer=R+tube/2,step=Math.PI*2/ribs;
+ c.setTransform(px,0,0,px,px/2,px/2);c.clearRect(-.5,-.5,1,1);
+ // The tunnel behind the ring.
+ const deep=c.createRadialGradient(0,0,0,0,0,R);
+ deep.addColorStop(0,'#140400');deep.addColorStop(.5,'#4a1203');deep.addColorStop(1,'#6b1a03');
+ c.fillStyle=deep;c.beginPath();c.arc(0,0,R,0,Math.PI*2);c.fill();
+ c.lineWidth=.012;
+ for(let i=0;i<4;i++){const k=1-((i+spin*.9)/4)%1;c.strokeStyle='rgba(20,4,0,'+(.5*k)+')';c.beginPath();c.arc(0,0,inner*k*k,0,Math.PI*2);c.stroke()}
+ // The arrow rises out of the hole while its successor follows from below.
+ c.save();c.beginPath();c.arc(0,0,inner,0,Math.PI*2);c.clip();
+ c.strokeStyle='#f4f3ed';c.lineWidth=.038;c.lineCap=c.lineJoin='round';
+ const up=ease(lift%1)*.62;
+ for(const y of [-up,.62-up]){c.beginPath();c.moveTo(0,y+.115);c.lineTo(0,y-.105);c.moveTo(-.085,y-.02);c.lineTo(0,y-.108);c.lineTo(.085,y-.02);c.stroke()}
+ c.restore();
+ // The ribs, then the light across the tube and over the whole ring.
+ c.fillStyle='#8a2402';c.beginPath();c.arc(0,0,outer-.014,0,Math.PI*2);c.closePath();c.moveTo(inner+.012,0);c.arc(0,0,inner+.012,0,Math.PI*2);c.fill('evenodd');
+ c.beginPath();
+ for(let i=0;i<ribs;i++){
+  const t=i*step+spin,h=step*.4,at=(r,d)=>[Math.cos(t+d)*r,Math.sin(t+d)*r];
+  c.moveTo(...at(inner+.012,-h));c.quadraticCurveTo(...at(inner-.008,0),...at(inner+.012,h));
+  c.lineTo(...at(outer-.014,h));c.quadraticCurveTo(...at(outer+.012,0),...at(outer-.014,-h));c.closePath();
+ }
+ const across=c.createRadialGradient(0,0,inner-.01,0,0,outer+.005);
+ across.addColorStop(0,'#d03c03');across.addColorStop(.3,'#fc500b');across.addColorStop(.55,'#ff8433');across.addColorStop(.8,'#fc500b');across.addColorStop(1,'#dc4204');
+ c.fillStyle=across;c.fill();
+ const lx=-.2+.25*motion.light[0],ly=-.3-.2*motion.light[1],shade=c.createRadialGradient(lx,ly,0,lx,ly,.85);
+ shade.addColorStop(0,'rgba(255,218,130,.75)');shade.addColorStop(.4,'rgba(255,160,70,.15)');shade.addColorStop(.68,'rgba(90,18,0,0)');shade.addColorStop(1,'rgba(70,12,0,.42)');
+ c.fillStyle=shade;c.fill();
+}
 // Buttons, outlines and the progress line share the colour of the tube, and the browser's own bar joins in.
 let painted='';
 const dusk=hex=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*.16+13).toString(16).padStart(2,'0')).join('');
@@ -327,6 +367,7 @@ function tick(t){
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
  if(now<motion.played)lit=t;
  motion.played=now;
+ if(p>8.45&&!dive)drawMouth(dt,still);
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
  movedOnce=true;lastForm=form;lastProgress=p;
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);

@@ -17,7 +17,7 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 - Scroll through the ring, pick a thumbnail or use Work to enter the projects.
 - The lit part of a frame shows how far the recording has played. Drag along the frame to seek.
 - Switch projects with the arrow keys. Space toggles playback when the page has focus.
-- Back to top, and the logo from any project, turn the sculpture into a wormhole. The page is pulled through it and the first page assembles itself on the other side. Scrolling or pressing a key speeds it up.
+- Back to top, and the logo from any project, turn the sculpture into a wormhole. Every letter, button and picture bends like a soft sheet as it is pulled in, circles in the tunnel, and is thrown out at the other end, where it finds its place on the first page. Scrolling or pressing a key speeds it up.
 - The browser’s reduced motion setting disables autoplay, smooth scrolling, the moving light and continuous rotation.
 
 ## Editing
