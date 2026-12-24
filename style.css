@@ -30,7 +30,7 @@ header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px so
 nav{gap:2.4vw;font-weight:600;font-size:clamp(14px,1.15vw,24px);letter-spacing:-.03em}
 sup{font:10px monospace;color:var(--hot)}
 .github{border:1px solid #8889;border-radius:50px;padding:.63em 1.1em}
-.clock,small,.base,.dial,.caption,#category,output,.return,.invitation a{font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
+.clock,small,.base,.dial,.caption,#category,output,.invitation a{font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
 .clock{position:absolute;left:50%;translate:-50%}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
 .name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
@@ -131,11 +131,15 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline-offset .6s var(--glide),scale .45s var(--glide)}
 .strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
 .strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
-.about{right:auto;bottom:auto;width:47%;visibility:hidden}
-.about h2{font-size:15vw;margin:4svh 0}
+.about{right:auto;bottom:auto;top:52%;width:47%;visibility:hidden}
+.about h2{font-size:min(15vw,28svh);margin:4svh 0}
 .about h2 span{color:var(--hot)}
-.about p{font-size:clamp(19px,2.2vw,54px);letter-spacing:-.04em;line-height:1.15}
-.return{display:inline-block;margin-top:8svh}
+.about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
+/* The way back is a small mouth of the wormhole, drawn in work.js. */
+.return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid #8889;border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
+.return canvas{width:3.5em;height:3.5em;opacity:1}
+.return:hover,.return:focus-visible{border-color:var(--hot)}
+.return:active{scale:.96}
 .meter{position:absolute;bottom:0;width:100%;height:3px;background:var(--hot);transform-origin:left}
 dialog{background:var(--bg);color:var(--ink);width:min(640px,90vw);border:0;border-radius:28px;padding:clamp(20px,2.4vw,40px);opacity:0;transform:translateY(24px) scale(.96);transition:opacity .4s var(--glide),transform .55s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
 dialog::backdrop{background:#000a;opacity:0;transition:opacity .45s var(--glide),overlay .55s allow-discrete,display .55s allow-discrete}
@@ -172,12 +176,16 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
-.return{margin-top:3svh}
+.return{margin-top:2.6svh}
 }
 @media(max-height:620px) and (min-aspect-ratio:9/10){
 header{height:12svh}
 .brand{font-size:18px}
-.role,.links,nav,#detail{font-size:12px}
+.role,.links,nav,#detail,.return{font-size:12px}
+.about h2{margin:2svh 0}
+.about p{font-size:16px}
+.return{margin-top:2.5svh}
+.about{top:54%}
 h1{font-size:24svh}
 .info h2{font-size:7.4svh;margin:1svh 0}
 .caption button,.scroll b{scale:.72}

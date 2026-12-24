@@ -227,8 +227,8 @@ function paint(el,home,ink){
  const round=()=>{const r=s.borderTopLeftRadius,v=r.endsWith('%')?parseFloat(r)/100*b.width:parseFloat(r)||0;pen.beginPath();
   if(pen.roundRect)pen.roundRect(x,y,b.width,b.height,Math.min(v,b.width/2,b.height/2));else pen.rect(x,y,b.width,b.height)};
  if(solid(s.backgroundColor)){round();pen.fillStyle=s.backgroundColor;pen.fill()}
- if(el.matches('img,video')){
-  const w=el.naturalWidth||el.videoWidth,h=el.naturalHeight||el.videoHeight;
+ if(el.matches('img,video,canvas')){
+  const w=el.naturalWidth||el.videoWidth||el.width,h=el.naturalHeight||el.videoHeight||el.height;
   if(w){const k=Math.max(b.width/w,b.height/h);round();pen.clip();pen.drawImage(el,x+(b.width-w*k)/2,y+(b.height-h*k)/2,w*k,h*k)}
  }else if(el.matches('svg')){
   const [vx,vy,vw]=el.getAttribute('viewBox').split(' ').map(Number),k=b.width/vw;
