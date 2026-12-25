@@ -272,7 +272,7 @@ function shelve(p,q){
  if(cursor.x+w+2>ATLAS){cursor.x=0;cursor.y+=cursor.row+2;cursor.row=0}
  if(cursor.y+h>ATLAS){p.uv=[0,0,0,0];return}
  pen.save();pen.setTransform(k,0,0,k,cursor.x+m*k,cursor.y+m*k);
- paint(p.el,{left:b.left,top:b.top,el:p.el},swapped&&p.el.closest('header')?'#161613':'');
+ paint(p.el,{left:b.left,top:b.top,el:p.el},swapped&&p.el.closest('header')?'rgb('+(window.sky?.ink||[22,22,19])+')':'');
  pen.restore();
  p.uv=[cursor.x/ATLAS,cursor.y/ATLAS,w/ATLAS,h/ATLAS];
  cursor.x+=w+2;cursor.row=Math.max(cursor.row,h);
@@ -628,7 +628,7 @@ window.warp=(dt,x,y,mobile)=>{
   size*=lerp(.62,1,k)/away;x=lerp(.5,x,k);y=lerp(.5,y,k);
   ry-=3.4*(1-k);rz+=1.3*(1-k);
   shown=now>SWAP+.12;
-  ground.style.opacity=ease((now-STOP)/.6);stage.classList.toggle('landing',now>STOP-.1);
+  ground.style.opacity=ease((now-STOP)/.6)*.25;stage.classList.toggle('landing',now>STOP-.1);
   if(!rung&&now>BURST+.05){rung=true;pluck(.8,30)}
  }
  const over=cam>END-.36;
@@ -636,7 +636,7 @@ window.warp=(dt,x,y,mobile)=>{
  if(!over)draw(cam,mouth,pace);
  // The browser's bars take the colour of the wall that is flying past.
  const tints=dive.tint.length/3,at=clamp((cam-.7)/(END-1))*(tints-1),i=Math.min(tints-2,at|0),out=ease((cam-END+3.4)/2.6);
- motion.edge=over?null:!shown||swapped?WALL.map(far=>[0,1,2].map(c=>lerp(Math.min(255,lerp(dive.tint[i*3+c],dive.tint[i*3+3+c],ease((at-i-.3)/.4))*far),CREAM[c],out))):null;
+ motion.edge=over?null:!shown||swapped?WALL.map((far,end)=>[0,1,2].map(c=>lerp(Math.min(255,lerp(dive.tint[i*3+c],dive.tint[i*3+3+c],ease((at-i-.3)/.4))*far),(window.sky?.edge[end]||CREAM)[c],out))):null;
  art.classList.remove('framing');
  art.style.opacity=shown?swapped?ease((now-SWAP-.12)/.3):1:0;
  art.style.left=x*width+'px';art.style.top=y*height+'px';

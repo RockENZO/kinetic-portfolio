@@ -7,14 +7,15 @@ def data(p,t):
 source=P('page.html').read_text()
 style=P('style.css').read_text().replace('Anton-title.woff2',data('Anton-title.woff2','font/woff2'))
 def page(style,before=''):
- s=source.replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>')
+ # The sky is worked out in the head, before anything is painted.
+ s=source.replace('<script src="sky.js"></script>','<script>'+P('sky.js').read_text()+'</script>').replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>')
  for f in ['work.js','sculpture.js','light.js']:
   tag='<script src="'+f+'"></script>'
   assert tag in s
   s=s.replace(tag,before+'<script>'+P(f).read_text().replace('</script','<\\/script')+'</script>');before=''
  return s
 # These stay outside: they are fetched after the first screen, under addresses that change with their content.
-late={f:P(f).read_text() for f in ['warp.js','soft.js']}
+late={f:P(f).read_text() for f in ['warp.js','soft.js','stars.js']}
 site=page(style)
 for f,text in late.items():
  assert "fetchLate('"+f+"')" in site

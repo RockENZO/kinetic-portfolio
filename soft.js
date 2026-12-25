@@ -119,7 +119,7 @@ function shadow(){
  }
  const span=(B-A+2*thick)/(b-a+2*thick),lifted=Math.max(0,low-floor);
  ground.style.translate=((A+B-a-b)/2/unit()).toFixed(1)+'px';ground.style.scale=span.toFixed(3)+' '+(1+lifted*.25).toFixed(3);
- ground.style.opacity=Math.min(1,1/Math.sqrt(span)/(1+lifted*.6)).toFixed(3);
+ ground.style.opacity=(Math.min(1,1/Math.sqrt(span)/(1+lifted*.6))*.25).toFixed(3);
 }
 function run(now){
  const dt=Math.min(.04,(now-before)/1000);before=now;

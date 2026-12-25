@@ -12,6 +12,8 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 
 ## Interaction
 
+- The first page and About stand in Adelaide's own light. The sun's real position at this minute sets the colour of the page, the side the tube is lit from and the length of its shadow. After sunset the tube glows from inside, under the stars and the moon phase that are really over the city: looking north from the first page, south from About.
+- Drag the clock in the header to move through the day and night. Click it to return to now, or, from now, to watch a whole day pass. The arrow keys work too, and Escape returns to now.
 - The mouse carries a small light. The ribs near it brighten, the shadow falls away from it and the glow behind each project leans towards it. On a phone the light follows the finger and moves by itself on the first page.
 - Pull the tube and it bends, stretches and turns, and it rings back into shape when you let go. It pushes the titles, buttons and cards it runs into. This works on the first page, on Selected Work and on About. Drag beside the tube to only spin it. Click it or use its arrows to change form.
 - Scroll through the ring, pick a thumbnail or use Work to enter the projects.
@@ -25,6 +27,8 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It writes `index.html`, the page visitors get, with the styles, scripts and title letters inside so the first screen arrives in one request, and it rebuilds the single file. Do not edit `index.html` by hand.
 
 - `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
+- `sky.js`: where the sun is over Adelaide and the colours that follow from it (`day`, by the sun's height). It sits in the head so the first paint already has the right light.
+- `stars.js`: 713 stars and the moon. It is fetched after the first screen and draws only when it is dark and the minute changes.
 - `sculpture.js`: the tube, its forms, the opening, the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).
 - `light.js`: the light behind each demo.
 - `paintEdges` in work.js: the colours that carry the page on behind the browser's own bars. iPhone Safari reads them from the two `.edge` strips.
@@ -37,4 +41,4 @@ Every recording in `media` needs an MP4, a WebP still with the same name, a 512 
 
 The frame around each demo is the same sculpture mesh. Between projects it winds up into one of the four forms (`sequence` in work.js) and opens around the next recording. Files named `.av1.mp4` are smaller copies for browsers that can play AV1 (`ffmpeg -i in.mp4 -c:v libsvtav1 -preset 6 -crf 40 -pix_fmt yuv420p -movflags +faststart -an out.av1.mp4`), and the plain MP4 is the fallback. The list of recordings with an AV1 copy is `slim` in work.js.
 
-Roadster & Beyond and Touch Grass were rendered frame by frame at 1080p from the projects. The other recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. Anton (subset to basic Latin) is distributed with OFL.txt.
+Roadster & Beyond and Touch Grass were rendered frame by frame at 1080p from the projects. The other recordings are silent MP4 conversions of the author's [GitHub profile demos](https://github.com/RockENZO/rockenzo/tree/HEAD/assets). The site links out to live projects and source repositories. The sculpture is plain WebGL2 with no library. The star positions, brightness and colours come from [d3-celestial](https://github.com/ofrohn/d3-celestial) ([BSD-3-Clause](STARS-LICENSE.txt)). Anton (subset to basic Latin) is distributed with OFL.txt.

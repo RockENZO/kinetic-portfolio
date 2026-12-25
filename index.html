@@ -11,7 +11,7 @@
 @font-face{font-family:Title;src:url(data:font/woff2;base64,d09GMgABAAAAAAW8AA4AAAAAC0QAAAVoAAIdsgAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgSwcKgZgAHQRCAqHVIV2ATYCJANECyQABCAFhzQHIBtPCVGUME4wwRcJtmn2HSkYGIqSuuLCw+FCb4WAwOmPBw07RgTVsvXM3t3noAJBpSAkRiMUUiCRUaM85TEO/ndN07Hqq9z4y2E6AlVmfRA6oCQHflpMTcq5Ef/svFdJkkkajnS0kQ1AR/5/nm32AEHvA4uKVq/crrMWEZfd/wDw7v3+92t174olS0SbUDakPYRGyB7iis0+zAdv8BMiHhqpkDk/IR49qkdCs1B4ytR7aBhWUhm+eycCfUAKYSgEuo492rrawyUqv4YKUFkF38aIhyQBOqBNUcnU1HUVcemelk6VFJLtdFANtWVQNwi80z/YwZlX24qvRkwN8T9UocjAECFVGqbAoCinnPXUpe1wAti66m9Zoabe1VPIC05kWzDt34CwuqbnO1PoB9hM8Z8G9U7uQkD9N32QnW0kCua2he/d8XSSim2VHaympWtoYmlTYvVt6BgYm/9N1++G66654rKLzheAT4j634hz4nsPkBkUi/gAj6wOOtTaYmHSF6bN0UTTGE2GppAYLcMz4bEcWijOZ5JQQjotQJmLWjBuUye9uLkZcIYQ3UKL3gA1+2a8ZitGsPjsN7SQXdwc17ahpLQM4/ZMoEITxxmcNdszl5BkE7NHOzCYqGUQNNdiGErreSguHsqhSZbPcBFFudLZhqQgquezOCrnsnR4OiJqpTXL3yQlFWiRZKAN2OzNwDFoAw5Dip4hSkgvxkSn0CzaCIyFPw+9jYlaWuLiWjCp2nacwa3X0KIrfeojY18Os0EbLUSEJI74tIDlC+Gzb2AEDf4Ei6uhfX2xqK4vVEH5jayymc0OzutZEjAqfn3sbYsJPBIfnnErufzcYos0TnidkaWmn3Nl4GEDU51AZ9es0LHxFxAGVN/QteuvHjv8OibeWWvnmpm2JGEgQL/Hud2ISYoPCQ5ZXRkPF8T5Kt/fnjh1dZm/5N2ELY5qIZauepGWsf46CXYOpl7g7zSLY9hS59XJuwU60mr31aZhUdun1rFpys3dN7KYaD2xwUulDBET09ktA8gzRSa/OhUh7eDgmGQPCTRRUQEfxV/3/PvYHOgab242awd8PpL6z70jNic3hiXMTYrS93P9NCrzFwrMutauCDicoxEl4dVYsCn5ZOiQnzboxMQGbs//fxsF78U/vnlPHUnpctXxMbPw94hULwnL8vXcuvbEvtb+F5P3Pj3CuHl8nfnaRmW6uvqx+x/depg72/WQ8Mc5BRgGctnLKDzqJV4X2uiWvgRKJp6yiQ8gh+LhS0thqL59ZFM46R0OGUZ5RgAQQKqe+vR1ZEG6uMtXnjgP4Of/q0sA/EYt9AOZ/6/XUx8ANJAAAZ5zWX2KZdgKgAFYb0L8gzBiANSIx+BBfKI4uOV+H/9wn818/OEhG15sfxKMCCOQIU+BMvYG7LG+STZPpLlVnwZsN/CqiNHBFxSFri9KQ99UXPmlytYf1R5TocY2cdS2ToV/h3pussC/T4Mc4tLRhh5al4ZQpJAQGE4Bj+7bOrC0gBy+JqCEAmAqEXIQFsWBZp52T0jgUmywEpE+VQ1hBFNPM2GWkG8NYA6T7h6CCpVY2idoFrWrIiy08IrzH+cIRvMYEo+wBw9efQkQGeXLaYm7dCIjM5A1spwiwZqkoGB5GmXQlXBCLrT0r6YeYO+wp+kuf6dTFCTja2wGn9y6SKIyow6TLASDQ7kCQ8jYRqrlNJol2K4AgQWoyjQbCWCyh5UlMlgibEBTsJFoCkf8oT1DYCJymayweCiE2yk3zPRQhC/PtPqxSXU3pAxiY8TkMYqyqxJihfSlZkYFbPic8mKJZF1cFV0dwaQo4xDJ6qiaaBs6V2wD2f09RQEAAA==) format("woff2");font-display:block}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
-:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
+:root{--paper:#f4f3ed;--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
 body,h1,h2,p{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
 a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide),translate .5s var(--rise)}
@@ -22,26 +22,40 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset
 /* The last page can be reached with a phone's toolbar shown or hidden. */
 main{height:1000svh;height:calc(900svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
-.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+.sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+/* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
+.sky{background:
+ radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100%) calc(var(--sun-y,0)*100%),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
+ radial-gradient(46vmax 42vmax at var(--lamp,72% 47%),rgb(252 80 11/calc(var(--night,0)*.2)),rgb(252 80 11/calc(var(--night,0)*.07)) 45%,transparent),
+ linear-gradient(var(--sky,var(--bg)),var(--bg) 52%,var(--low-sky,var(--bg)))}
+.sky::after{content:"";position:absolute;inset:0;opacity:calc(var(--grain,0)*.06);background:var(--noise)}
+/* The sun goes down behind the line above the footer, on About behind the edge of the window. */
+.sky{--ground:11%}.sky.south{--ground:0%;--lamp:73.5% 50%}
+.sun{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
+.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:-50% -50%;background:var(--sun)}
+.stars{position:absolute;inset:0;visibility:hidden;opacity:1}
 /* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
    light.js draws it; this still gradient shows without WebGL2. */
 .tint{position:absolute;inset:0;opacity:0;pointer-events:none;background:
  radial-gradient(62vw 88vh at var(--x) var(--y),color-mix(in oklab,var(--tone) 58%,transparent),color-mix(in oklab,var(--tone) 34%,transparent) 38%,color-mix(in oklab,var(--tone) 12%,transparent) 72%,transparent),
  color-mix(in oklab,var(--tone) 13%,#10100f)}
 /* Fine grain keeps the dark gradient from showing bands. */
-.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:var(--noise)}
+:root{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* On a phone the light settles into one even colour at the top and the bottom, where the browser's bars carry it on. */
 @media(max-aspect-ratio: 9/10){.tint::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(var(--high,transparent),transparent 9svh),linear-gradient(0deg,var(--low,transparent),transparent 7svh)}}
 .eclipse{background:#10100f;clip-path:circle(0 at 70% 48%)}
 header,nav,.brand,.base,.scroll,.dial,.caption,.controls,.links,.film{display:flex;align-items:center;justify-content:space-between}
-header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid #8886;z-index:6}
+header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent);z-index:6}
 .brand{font-weight:750;font-size:clamp(22px,1.95vw,44px);letter-spacing:-.067em;gap:.38em}
 .brand svg{width:1.48em;fill:currentColor}
 nav{gap:2.4vw;font-weight:600;font-size:clamp(14px,1.15vw,24px);letter-spacing:-.03em}
-sup{font:10px monospace;color:var(--hot)}
-.github{border:1px solid #8889;border-radius:50px;padding:.63em 1.1em}
+sup{font:10px monospace;color:var(--mark,var(--hot))}
+.github{border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:50px;padding:.63em 1.1em}
 .clock,small,.base,.dial,.caption,#category,output,.invitation a{font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
-.clock{position:absolute;left:50%;translate:-50%}
+.clock{position:absolute;left:50%;translate:-50%;padding:1.1em 1.4em;cursor:ew-resize;touch-action:pan-y;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.clock time{transition:color .45s var(--glide)}
+.clock.away time{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
 .name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
 h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
@@ -66,7 +80,7 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .cross{position:absolute;font:18px monospace}
 .cross:nth-child(3),.cross:nth-child(5){right:0}
 .cross:nth-child(n+4){bottom:0}
-.ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
+.ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,var(--floor,#432112),transparent 70%);opacity:.25;filter:blur(7px)}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
 .holdable .stage{cursor:grab}
@@ -90,9 +104,9 @@ canvas.warp{opacity:1}
 x-bit,.leaping small{display:inline-block}
 .leaping header,.leaping .base{transition:border-color .45s var(--glide)}
 .leaping:not(.landing) header,.leaping:not(.landing) .base{border-color:transparent}
-.base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
+.base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid color-mix(in srgb,currentColor 28%,transparent)}
 .scroll{gap:1em}
-.scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}
+.scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:var(--bg);font:18px Arial;width:2.55em;height:2.55em}
 .scroll:hover b{background:var(--hot)}
 .film{position:absolute;left:50%;translate:-50%;gap:.42vw}
 .film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .55s var(--glide),color .35s}
@@ -104,7 +118,7 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .strip button{border-radius:clamp(8px,.75vw,15px)}
 .film button::after,.satellites button::after,.strip button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #8884;pointer-events:none}
 .film button,.strip button{position:relative}
-.portal,.work{color:var(--bg);visibility:hidden}
+.portal,.work{color:var(--paper);visibility:hidden}
 .portal{z-index:3}
 .invitation,.satellites button{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center}
 .invitation strong{font-size:min(7.8svh,8vw);display:block;margin:2svh 0}
@@ -155,7 +169,7 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .about h2 span{color:var(--hot)}
 .about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
-.return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid #8889;border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
+.return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
 .return canvas{width:3.5em;height:3.5em;opacity:1}
 .return:hover,.return:focus-visible{border-color:var(--hot)}
 .return:active{scale:.96}
@@ -169,7 +183,9 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}
-.clock,.note,nav sup{display:none}
+.clock span,.note,nav sup{display:none}
+.sky{--ground:9%;--lamp:53% 65%}.sky.south{--ground:0%;--lamp:55% 75%}
+.clock{left:auto;right:0;translate:none;top:calc(12svh + .62em);translate:0 -50%;padding:.9em 0 .9em 2em;opacity:var(--home,1);pointer-events:var(--reach,auto)}
 nav{gap:3vw;font-size:13px}
 .github{padding:.55em .7em}
 .brand{font-size:19px}
@@ -221,13 +237,79 @@ h1{font-size:24svh}
  .note{font-size:9px}
 }
 </style>
+<script>(()=>{
+// The page stands in Adelaide's own light. Where the sun is over the city right now decides the colour of the page, the side the
+// sculpture is lit from and how long its shadow falls. This runs in the head, so the first thing painted already has the right light.
+const RAD=Math.PI/180,sin=d=>Math.sin(d*RAD),cos=d=>Math.cos(d*RAD),atan=(y,x)=>Math.atan2(y,x)/RAD,LAT=-34.93,LON=138.6;
+const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=v=>(v=clamp(v),v*v*(3-2*v));
+const days=ms=>ms/864e5-10957.5; // since noon on 1 January 2000
+// Height above the horizon and compass direction of something in the sky, in degrees.
+function overhead(ra,dec,d){
+ const h=((18.697374558+24.06570982441908*d)%24)*15+LON-ra;
+ return [Math.asin(sin(LAT)*sin(dec)+cos(LAT)*cos(dec)*cos(h))/RAD,atan(-cos(dec)*sin(h),sin(dec)*cos(LAT)-cos(dec)*cos(h)*sin(LAT))];
+}
+const equator=(l,b=0)=>[atan(sin(l)*cos(23.44)-Math.tan(b*RAD)*sin(23.44),cos(l)),Math.asin(sin(b)*cos(23.44)+cos(b)*sin(23.44)*sin(l))/RAD];
+const sunLong=d=>{const g=357.529+.98560028*d;return 280.459+.98564736*d+1.915*sin(g)+.02*sin(2*g)};
+// Sun height, then the page from top to bottom, the light round the sun, the light on the tube and its shadow.
+const day=[
+ [-19,'#0b0d18','#10111d','#171420','#2a1c3a','#aab4e6',.5],
+ [-12,'#10142e','#1b1a3c','#35264c','#5a2f5e','#a9a8e4',.52],
+ [-7,'#26305f','#4a3c72','#8c4a68','#c4543f','#c9a4cf',.62],
+ // Between dark writing on a light sky and light writing on a dark one the sky moves on quickly, so both stay easy to read.
+ [-4.2,'#46548c','#79588a','#b9605c','#f0703a','#eab0a4',.74],
+ [-3.8,'#94a1c8','#cda3ae','#f0a084','#ff8a4c','#ffc0a0',.84],
+ [0,'#bcc3d6','#eac6b4','#f8b48a','#ff9a55','#ffc794',.94],
+ [6,'#e2e2e0','#f3dfc6','#fad2a4','#ffc078','#ffdcae',1],
+ [16,'#eeeeea','#f4ecdc','#f8e6cb','#ffe3b4','#fff0d8',1],
+ [32,'#f4f3ed','#f4f3ed','#f4f3ed','#fff6e0','#ffffff',1]
+].map(([h,...c])=>[h,...c.map(v=>typeof v==='string'?[1,3,5].map(i=>parseInt(v.slice(i,i+2),16)):[v])]);
+function mixed(h){
+ let i=0;while(i<day.length-2&&h>day[i+1][0])i++;
+ const a=day[i],b=day[i+1],t=clamp((h-a[0])/(b[0]-a[0]));
+ return a.slice(1).map((c,k)=>c.map((v,j)=>lerp(v,b[k+1][j],t)));
+}
+const css=c=>'rgb('+c.map(Math.round)+')',bright=c=>c.reduce((s,v,i)=>s+(v/255)**2.2*[.2126,.7152,.0722][i],0);
+const CREAM=[244,243,237],INK=[22,22,19];
+// Hours away from now, and how it gets back. The page looks north from the first screen and south from About.
+let shift=0,move=null,heading=0,shown='';
+const sky=window.sky={days,overhead,equator,sunLong,edge:[CREAM,CREAM],ink:INK,night:0,light:[0,1],warm:[1,1,1],rev:0,
+ get now(){return Date.now()+shift*36e5},get shift(){return shift},get live(){return Math.abs(shift)<.004&&!move},get moving(){return !!move},
+ // Where a height and direction land on the page, as parts of its width and height. The line above the footer is the horizon.
+ place(high,way){let x=((way-heading)%360+540)%360-180;x=Math.max(-90,Math.min(90,x));return [.5+.41*sin(x),(heading?1:innerWidth/innerHeight<=.9?.91:.89)-high/46,sin(x)]},
+ turn(hours){shift=hours;move=null},
+ glide(from,to,ms,curve){move={from,to,ms,curve,start:0};shift=from},
+ face(way){if(heading!==way){heading=way;sky.paint()}},
+ step(t){
+  if(move){
+   move.start||=t;const u=clamp((t-move.start)/move.ms),{from,to,curve}=move;
+   shift=lerp(from,to,curve(u));if(u===1){move=null;shift=to===24?0:to}
+  }
+  sky.paint();
+ },
+ paint(){
+  const now=sky.now,key=Math.round(now/(Math.abs(shift)>.004||move?6e3:6e4))+'|'+heading+innerWidth+innerHeight;
+  if(key===shown)return;shown=key;
+  const d=days(now),[ra,dec]=equator(sunLong(d)),[high,way]=overhead(ra,dec,d),[top,mid,low,halo,warm,[dim]]=mixed(high),[x,y,side]=sky.place(high,way);
+  const dark=high<-4,root=document.documentElement.style,night=ease((-high-1)/8);
+  sky.high=high;sky.night=night;sky.edge=[top,low];sky.ink=dark?CREAM:INK;sky.rev++;
+  sky.light=[side*cos(Math.max(0,high))*1.15,.3+.95*sin(Math.max(0,high))];sky.warm=warm.map(v=>v/255*dim);sky.low=1-ease(high/34);
+  const set={'--sky':css(top),'--bg':css(mid),'--low-sky':css(low),'--ink':css(sky.ink),'--halo':css(halo),'--sun-x':x.toFixed(4),'--sun-y':y.toFixed(4),
+   '--glow':(ease((high+15)/10)*(1-ease((high-14)/16))).toFixed(3),'--disc':(1-ease((high-24)/14)).toFixed(3),'--sun':css([255,lerp(98,226,clamp((high+2)/16)),lerp(34,140,clamp((high+2)/22))]),
+   '--mark':high<3&&high>-11?'currentColor':'var(--hot)','--floor':css([lerp(67,252,night),lerp(33,80,night),lerp(18,11,night)]),'--night':night.toFixed(3),'--grain':(1-ease((high-14)/16)).toFixed(3)};
+  for(const k in set)root.setProperty(k,set[k]);
+ }};
+// A visit begins three hours ago and catches up with the present while the tube draws itself, see the end of work.js.
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)shift=-3;
+sky.paint();
+})();
+</script>
 <noscript><style>.art{left:72%;top:47%;width:min(50vw,72vh);background:url(media/knot.webp) center/contain no-repeat}.meter,.dial,.film{display:none}</style></noscript>
 </head><body>
 <main>
 <div class="stage opening">
-<div class="eclipse"></div><div class="tint"></div>
+<div class="sky"><canvas class="stars" aria-hidden="true"></canvas><div class="sun"></div></div><div class="eclipse"></div><div class="tint"></div>
 <header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-2" y="-19" width="4" height="38"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(22.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(45)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(67.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(90)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(112.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(135)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(157.5)"/></svg>RockENZO</a>
-<div class="clock">Adelaide, AU &nbsp; <time></time></div>
+<button class="clock" aria-label="Time of day in Adelaide. Use the arrow keys to move through the day"><span>Adelaide, AU &nbsp; </span><time></time></button>
 <nav><a href="#work">Work <sup>07</sup></a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></nav></header>
 <section class="home">
 <div class="name"><small><i></i> Software developer</small><h1><span><b>ROCK</b></span><span><b>WANG</b></span></h1>
@@ -268,7 +350,8 @@ const demos=[
 // Everything now travels inside the page. A page cached before that still asks for this file: fetch the current one, once.
 if(document.querySelector('script[src*="work.js?v="]'))try{if(sessionStorage.reloaded!=='inline'){sessionStorage.reloaded='inline';location.reload()}}catch{}
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
-function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
+const sky=window.sky; // Adelaide's light, see sky.js. A page cached before it existed simply stays in daylight.
+function clock(){$('time').textContent=new Date(sky?sky.now:Date.now()).toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,15000);
 // The packed single file defines assets; on the site each file is fetched when it is needed.
 const packed=typeof assets!=='undefined',media=path=>packed?assets[path]:path;
@@ -342,7 +425,7 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=2dad1066');if(!motion.soft)fetchLate('soft.js?v=437f5e30')}
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=29315f5a');if(!motion.soft)fetchLate('soft.js?v=93d265f5');if(sky&&!window.stars)fetchLate('stars.js?v=1e3f0ba5')}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -451,6 +534,7 @@ if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.
  b.addEventListener('pointerleave',()=>b.style.translate='');
 }
 const ground=$('.ground');
+let sunny=-1;
 let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
@@ -479,7 +563,10 @@ function layout(p,mobile){
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
  $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
- $('header').style.color=night>.65?'var(--bg)':'var(--ink)';
+ // Adelaide's light falls on the first page and on About. In between the work brings its own.
+ motion.day=Math.max(1-open,out);
+ sky?.face(p>5?180:0);$('.sky')?.classList.toggle('south',p>5);stage.style.setProperty('--home',1-ease(p/.3));stage.style.setProperty('--reach',p<.2?'auto':'none');
+ $('header').style.color=night>.65?'var(--paper,var(--bg))':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
  $('.meter').style.transform='scaleX('+p/9+')';
  show(home,1-ease((p-.1)/.45));
@@ -521,7 +608,7 @@ function layout(p,mobile){
  paintPage(motion.brand<.5?demos[index]:null);
  // The dark page opens as a circle, so it reaches the bottom and the top of the window at different moments.
  const reach=night*1.22*Math.max(width,height)/height,centre=mobile?.63:.47;
- edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
+ edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(sky?sky.edge[k<.2?1:0]:CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -613,6 +700,44 @@ function paintEdges(dt,still){
  // Safari may not look again once the page is still. A strip that has just arrived makes it look.
  if(!moving&&!edge.fresh){edge.fresh=true;for(const strip of strips)strip.replaceWith(strip.cloneNode())}
 }
+// The clock in the header is a handle on the day: drag it and the hours go by, let go and the page stays there. A click brings the
+// present back, or, from the present, lets one whole day pass. Dragging coasts a little, like anything with weight.
+const dial=$('button.clock');
+let turning=null,coast=0,hour=0,lastMinute=0;
+const soften=u=>u*u*u*(u*(u*6-15)+10);
+function present(){if(!sky||sky.live)return;coast=0;hour=0;const s=sky.shift;reduced.matches?sky.turn(0):sky.glide(s,0,900+Math.min(1500,Math.abs(s)*140),swift)}
+if(dial&&sky){
+ const pace=()=>24/Math.max(620,width*.62);
+ dial.onpointerdown=e=>{if(e.button)return;dial.setPointerCapture(e.pointerId);turning={x:e.clientX,far:0,at:sky.shift,v:0,t:e.timeStamp};hour=sky.shift;coast=0;wake()};
+ dial.onpointermove=e=>{
+  if(!turning)return;
+  const step=e.clientX-turning.x,gap=Math.max(4,e.timeStamp-turning.t);turning.x=e.clientX;turning.t=e.timeStamp;turning.far+=Math.abs(step);
+  if(turning.far<5)return;
+  hour+=step*pace();turning.v=lerp(turning.v,step*pace()/gap*1000,.4);turning.moved=true;
+ };
+ dial.onpointerup=e=>{if(turning?.moved&&e.timeStamp-turning.t<90)coast=turning.v;dial.skip=turning?.moved;turning=null;if(!coast&&Math.abs(hour)<.08)hour=0};
+ dial.onpointercancel=()=>turning=null;
+ dial.onclick=()=>{
+  if(dial.skip){dial.skip=false;return}
+  wake();
+  if(!sky.live)present();else if(!reduced.matches){hour=0;sky.glide(0,24,11000,soften)}
+ };
+ dial.onkeydown=e=>{
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(d){e.preventDefault();if(sky.moving)hour=sky.shift;hour+=d*.5;turning=null;coast=0;dial.hold=true}else if(e.key==='Escape')present();
+ };
+ dial.onkeyup=()=>dial.hold=false;
+}
+function sunlight(t){
+ if(!sky)return;
+ const dt=Math.min(.05,sunlight.last?(t-sunlight.last)/1000:.016);sunlight.last=t;
+ if(coast){hour+=coast*dt;coast*=Math.exp(-dt*3.2);if(Math.abs(coast)<.02)coast=0}
+ if(!sky.moving&&Math.abs(hour-sky.shift)>.0005)sky.turn(reduced.matches||Math.abs(hour-sky.shift)<.004?hour:lerp(sky.shift,hour,1-Math.exp(-dt*12)));
+ const gliding=sky.moving;sky.step(t);if(gliding)hour=sky.shift;
+ const minute=Math.floor(sky.now/6e4);
+ if(minute!==lastMinute){lastMinute=minute;clock();dial?.classList.toggle('away',Math.abs(sky.shift)>.02&&!sky.moving)}
+ window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
+}
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.
  const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?Math.max(11,width*.031):Math.max(13,Math.min(30,width*.0145));
@@ -646,7 +771,13 @@ function tick(t){
  if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*7)));
  shine=still?0:Math.abs(held-shine)<.004?held:lerp(shine,held,1-Math.exp(-dt*4));
  // The shadow falls away from the light.
- if(moved&&p<.6)ground.style.transform='translateX('+(-motion.light[0]*7).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08).toFixed(3)+')';
+ sunlight(t);
+ if((moved||sunny!==sky?.rev)&&p<.6){
+  // It also leans away from the sun: long and pale when the sun is low, and at night it is the tube's own light on the floor.
+  const [side]=sky?.light||[0],low=sky?.low||0,n=sky?.night||0;
+  ground.style.transform='translateX('+(-motion.light[0]*7-side*low*(1-n)*34).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08+low*(1-n)*.55+n*.35).toFixed(3)+')';
+ }
+ if(sunny!==sky?.rev){sunny=sky?.rev;dirty=true}
  if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
  // The light moves on one rib at a time and dims softly when the recording starts again.
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
@@ -699,6 +830,8 @@ function resize(){
  width=innerWidth;height=stage.offsetHeight;if(tall!==height)scrollTo(0,at*height);
  measure();dirty=true;movedOnce=false}
 addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
+// The visit begins with the last three hours going by, so the light is already moving when the page appears.
+if(sky&&!reduced.matches)progress<.1?sky.glide(-3,0,2900,swift):sky.turn(0);
 select(0);measure();tick(performance.now());
 addEventListener('load',()=>{
  setTimeout(()=>stage.classList.remove('opening'),2600);
@@ -816,13 +949,16 @@ precision highp float;
 out vec4 fragColor;
 uniform float framed,played,fine;
 uniform vec2 lamp;
+uniform vec4 sun; // where the daylight comes from, how far night has fallen, and how much of all this reaches the tube here
+uniform vec3 warm; // the colour of that light
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
 in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along;
 void main(){
  vec3 face=normalize(slant);
  vec3 N=normalize(n);
- vec3 l=normalize(vec3(-.55+.75*lamp.x,.88+.4*lamp.y,.52));
+ float low=sun.w*(1.-sun.z);
+ vec3 l=normalize(vec3(mix(vec2(-.55,.88),sun.xy,low)+vec2(.75,.4)*lamp*(1.-.5*low),.52));
  float f=dot(N,l)*.5+.5;
  float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
  float band=dot(face,l)*.5+.5;
@@ -831,8 +967,12 @@ void main(){
  vec3 col=mix(shadow,body,smoothstep(.2,.64,t));
  col+=lift*smoothstep(.6,.95,t);
  col*=.52+.48*smoothstep(.0,.53,groove);
- col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(-.35+.5*lamp.x,.66+.4*lamp.y,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
+ col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(mix(vec2(-.35,.66),sun.xy*vec2(.7,.72),low)+vec2(.5,.4)*lamp,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
  col*=.57+.5*glow;
+ col*=mix(vec3(1.),warm,sun.w);
+ // After dark the tube is a lantern: light from inside shows through the thin folds between the ribs.
+ float inside=sun.z*sun.w,fold=1.-groove;
+ col+=inside*(body*(.38+1.*fold*fold)+shine*.5*pow(fold,4.))*(.3+.7*abs(N.z))*(.5+.6*glow);
 
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
  float left=smoothstep(-.012,.006,fract(.25-along)-played);
@@ -849,7 +989,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','soft','bent'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -920,8 +1060,9 @@ function frame(t){
  const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
+ const sky=window.sky,by=sky?m.day??1:0;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
+ const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
@@ -939,7 +1080,7 @@ function frame(t){
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
- gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);
+ gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);gl.uniform4fv(uniforms.sun,by?[...sky.light,sky.night,by]:[0,0,0,0]);gl.uniform3fv(uniforms.warm,sky?.warm||[1,1,1]);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);
  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
