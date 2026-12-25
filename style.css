@@ -4,7 +4,7 @@
 @font-face{font-family:Title;src:url(Anton-title.woff2) format("woff2");font-display:block}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
 *{box-sizing:border-box}
-:root{--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
+:root{--paper:#f4f3ed;--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
 body,h1,h2,p{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px Arial,Helvetica,sans-serif}
 a,button{color:inherit;text-decoration:none;cursor:pointer;transition:color .35s var(--glide),opacity .35s var(--glide),scale .45s var(--glide),translate .5s var(--rise)}
@@ -15,26 +15,49 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset
 /* The last page can be reached with a phone's toolbar shown or hidden. */
 main{height:1000svh;height:calc(900svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
-.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+.sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+/* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
+.sky{background:
+ radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100%) calc(var(--sun-y,0)*100%),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
+ radial-gradient(46vmax 42vmax at var(--lamp,72% 47%),rgb(252 80 11/calc(var(--night,0)*.2)),rgb(252 80 11/calc(var(--night,0)*.07)) 45%,transparent),
+ linear-gradient(var(--sky,var(--bg)),var(--bg) 52%,var(--low-sky,var(--bg)))}
+.sky::after{content:"";position:absolute;inset:0;opacity:calc(var(--grain,0)*.06);background:var(--noise)}
+/* The sun goes down behind the line above the footer, on About behind the edge of the window. */
+.sky{--ground:11%}.sky.south{--ground:0%;--lamp:73.5% 50%}
+.sun,.moon{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
+.moon{opacity:1}
+.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);background:var(--sun);animation:breathe 3.6s ease-in-out infinite alternate}
+.moon canvas{position:absolute;opacity:1;visibility:hidden;translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.045)}}
+/* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
+.orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}
+.orbiting,.orbiting *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.about{z-index:2;pointer-events:none}
+.about a,.about button,.about p{pointer-events:auto}
+
+.stars{position:absolute;inset:0;visibility:hidden;opacity:1}
 /* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
    light.js draws it; this still gradient shows without WebGL2. */
 .tint{position:absolute;inset:0;opacity:0;pointer-events:none;background:
  radial-gradient(62vw 88vh at var(--x) var(--y),color-mix(in oklab,var(--tone) 58%,transparent),color-mix(in oklab,var(--tone) 34%,transparent) 38%,color-mix(in oklab,var(--tone) 12%,transparent) 72%,transparent),
  color-mix(in oklab,var(--tone) 13%,#10100f)}
 /* Fine grain keeps the dark gradient from showing bands. */
-.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+.tint::after{content:"";position:absolute;inset:0;opacity:.07;background:var(--noise)}
+:root{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
 /* On a phone the light settles into one even colour at the top and the bottom, where the browser's bars carry it on. */
 @media(max-aspect-ratio: 9/10){.tint::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(var(--high,transparent),transparent 9svh),linear-gradient(0deg,var(--low,transparent),transparent 7svh)}}
 .eclipse{background:#10100f;clip-path:circle(0 at 70% 48%)}
 header,nav,.brand,.base,.scroll,.dial,.caption,.controls,.links,.film{display:flex;align-items:center;justify-content:space-between}
-header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid #8886;z-index:6}
+header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent);z-index:6}
 .brand{font-weight:750;font-size:clamp(22px,1.95vw,44px);letter-spacing:-.067em;gap:.38em}
 .brand svg{width:1.48em;fill:currentColor}
 nav{gap:2.4vw;font-weight:600;font-size:clamp(14px,1.15vw,24px);letter-spacing:-.03em}
-sup{font:10px monospace;color:var(--hot)}
-.github{border:1px solid #8889;border-radius:50px;padding:.63em 1.1em}
+sup{font:10px monospace;color:var(--mark,var(--hot))}
+.github{border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:50px;padding:.63em 1.1em}
 .clock,small,.base,.dial,.caption,#category,output,.invitation a{font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.035em}
-.clock{position:absolute;left:50%;translate:-50%}
+.clock{position:absolute;left:50%;translate:-50%;padding:1.1em 1.4em;cursor:ew-resize;touch-action:pan-y;white-space:nowrap;user-select:none;-webkit-user-select:none}
+.clock time{transition:color .45s var(--glide)}
+.clock.away time{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
 .name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
 h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
@@ -59,14 +82,14 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .cross{position:absolute;font:18px monospace}
 .cross:nth-child(3),.cross:nth-child(5){right:0}
 .cross:nth-child(n+4){bottom:0}
-.ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
+.ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,var(--floor,#432112),transparent 70%);opacity:.25;filter:blur(7px)}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
 .holdable .stage{cursor:grab}
 .holding a,.holding button{pointer-events:none}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 x-bit{display:inline-block}
-.dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
+.dial{z-index:2;position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
 .dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
 #shape{min-width:13ch;text-align:center}
 .art{position:absolute;pointer-events:none;aspect-ratio:1;translate:-50% -50%;will-change:transform;z-index:2}
@@ -83,9 +106,9 @@ canvas.warp{opacity:1}
 x-bit,.leaping small{display:inline-block}
 .leaping header,.leaping .base{transition:border-color .45s var(--glide)}
 .leaping:not(.landing) header,.leaping:not(.landing) .base{border-color:transparent}
-.base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid #8887}
+.base{z-index:2;position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid color-mix(in srgb,currentColor 28%,transparent)}
 .scroll{gap:1em}
-.scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:white;font:18px Arial;width:2.55em;height:2.55em}
+.scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:var(--bg);font:18px Arial;width:2.55em;height:2.55em}
 .scroll:hover b{background:var(--hot)}
 .film{position:absolute;left:50%;translate:-50%;gap:.42vw}
 .film button{width:4.7vw;height:min(5.4svh,3vw);transition:transform .55s var(--glide),color .35s}
@@ -97,7 +120,7 @@ img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .strip button{border-radius:clamp(8px,.75vw,15px)}
 .film button::after,.satellites button::after,.strip button::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #8884;pointer-events:none}
 .film button,.strip button{position:relative}
-.portal,.work{color:var(--bg);visibility:hidden}
+.portal,.work{color:var(--paper);visibility:hidden}
 .portal{z-index:3}
 .invitation,.satellites button{position:absolute;left:50%;top:50%;translate:-50% -50%;text-align:center}
 .invitation strong{font-size:min(7.8svh,8vw);display:block;margin:2svh 0}
@@ -148,7 +171,7 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .about h2 span{color:var(--hot)}
 .about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
-.return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid #8889;border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
+.return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
 .return canvas{width:3.5em;height:3.5em;opacity:1}
 .return:hover,.return:focus-visible{border-color:var(--hot)}
 .return:active{scale:.96}
@@ -162,7 +185,9 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}
-.clock,.note,nav sup{display:none}
+.clock span,.note,nav sup{display:none}
+.sky{--ground:9%;--lamp:53% 65%}.sky.south{--ground:0%;--lamp:55% 75%}
+.clock{left:auto;right:0;translate:none;top:calc(12svh + .62em);translate:0 -50%;padding:.9em 0 .9em 2em;opacity:var(--home,1);pointer-events:var(--reach,auto)}
 nav{gap:3vw;font-size:13px}
 .github{padding:.55em .7em}
 .brand{font-size:19px}

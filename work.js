@@ -11,7 +11,8 @@ const demos=[
 // Everything now travels inside the page. A page cached before that still asks for this file: fetch the current one, once.
 if(document.querySelector('script[src*="work.js?v="]'))try{if(sessionStorage.reloaded!=='inline'){sessionStorage.reloaded='inline';location.reload()}}catch{}
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)], reduced=matchMedia('(prefers-reduced-motion:reduce)');
-function clock(){$('time').textContent=new Date().toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
+const sky=window.sky; // Adelaide's light, see sky.js. A page cached before it existed simply stays in daylight.
+function clock(){$('time').textContent=new Date(sky?sky.now:Date.now()).toLocaleTimeString('en-GB',{timeZone:'Australia/Adelaide',hour:'2-digit',minute:'2-digit'})}
 clock();setInterval(clock,15000);
 // The packed single file defines assets; on the site each file is fetched when it is needed.
 const packed=typeof assets!=='undefined',media=path=>packed?assets[path]:path;
@@ -41,7 +42,7 @@ grab.onpointermove=e=>{
  const x=e.clientX-drag.x,y=e.clientY-drag.y;
  drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
  if(motion.held)return; // the tube itself is being pulled, see soft.js
- dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
+ dx+=x*.011;dy+=y*.011;turnDay(x*.011);vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
 };
 grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
 grab.onpointercancel=()=>drag=null;
@@ -85,7 +86,7 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js')}
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js');if(sky&&!window.stars)fetchLate('stars.js')}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -194,6 +195,7 @@ if(!touch&&!reduced.matches)for(const b of all('.links a,.links button,.github,.
  b.addEventListener('pointerleave',()=>b.style.translate='');
 }
 const ground=$('.ground');
+let sunny=-1;
 let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
 addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
@@ -222,7 +224,10 @@ function layout(p,mobile){
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
  $('.eclipse').style.clipPath='circle('+night*122+'vmax at '+(mobile?'52% 63%':'72% 47%')+')';
- $('header').style.color=night>.65?'var(--bg)':'var(--ink)';
+ // Adelaide's light falls on the first page and on About. In between the work brings its own.
+ motion.day=Math.max(1-open,out);
+ sky?.face(p>5?180:0);$('.sky')?.classList.toggle('south',p>5);stage.style.setProperty('--home',1-ease(p/.3));stage.style.setProperty('--reach',p<.2?'auto':'none');
+ $('header').style.color=night>.65?'var(--paper,var(--bg))':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
  $('.meter').style.transform='scaleX('+p/9+')';
  show(home,1-ease((p-.1)/.45));
@@ -264,7 +269,7 @@ function layout(p,mobile){
  paintPage(motion.brand<.5?demos[index]:null);
  // The dark page opens as a circle, so it reaches the bottom and the top of the window at different moments.
  const reach=night*1.22*Math.max(width,height)/height,centre=mobile?.63:.47;
- edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
+ edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(sky?sky.edge[k<.2?1:0]:CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -356,6 +361,104 @@ function paintEdges(dt,still){
  // Safari may not look again once the page is still. A strip that has just arrived makes it look.
  if(!moving&&!edge.fresh){edge.fresh=true;for(const strip of strips)strip.replaceWith(strip.cloneNode())}
 }
+// The clock in the header is a handle on the day: drag it and the hours go by, let go and the page stays there. A click brings the
+// present back, or, from the present, lets one whole day pass. Dragging coasts a little, like anything with weight.
+const dial=$('button.clock');
+let turning=null,coast=0,hour=0,lastMinute=0;
+const soften=u=>u*u*u*(u*(u*6-15)+10);
+function present(){if(!sky||sky.live)return;coast=0;hour=0;const s=sky.shift;reduced.matches?sky.turn(0):sky.glide(s,0,900+Math.min(1500,Math.abs(s)*140),swift)}
+if(dial&&sky){
+ const pace=()=>24/Math.max(620,width*.62);
+ dial.onpointerdown=e=>{if(e.button)return;dial.setPointerCapture(e.pointerId);rest=null;turning={x:e.clientX,far:0,at:sky.shift,v:0,t:e.timeStamp};hour=sky.shift;coast=0;wake()};
+ dial.onpointermove=e=>{
+  if(!turning)return;
+  const step=e.clientX-turning.x,gap=Math.max(4,e.timeStamp-turning.t);turning.x=e.clientX;turning.t=e.timeStamp;turning.far+=Math.abs(step);
+  if(turning.far<5)return;
+  hour+=step*pace();turning.v=lerp(turning.v,step*pace()/gap*1000,.4);turning.moved=true;
+ };
+ dial.onpointerup=e=>{if(turning?.moved&&e.timeStamp-turning.t<90)coast=turning.v;dial.skip=turning?.moved;turning=null;if(!coast&&Math.abs(hour)<.08)hour=0};
+ dial.onpointercancel=()=>turning=null;
+ dial.onclick=()=>{
+  if(dial.skip){dial.skip=false;return}
+  wake();
+  if(!sky.live)present();else if(!reduced.matches){hour=0;sky.glide(0,24,11000,soften)}
+ };
+ dial.onkeydown=e=>{
+  const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];
+  if(d){e.preventDefault();if(sky.moving)hour=sky.shift;hour+=d*.5;turning=null;coast=0;dial.hold=true}else if(e.key==='Escape')present();
+ };
+ dial.onkeyup=()=>dial.hold=false;
+}
+// Turning the sculpture turns the sky with it: once round is one day. Left alone for a moment, the day finds its way back.
+let rest=null,turned=0;
+function turnDay(angle){
+ if(!sky||reduced.matches||progress>.3)return;
+ if(rest===null){rest=sky.moving?0:hour;hour=sky.shift;sky.turn(hour);coast=0}
+ hour-=angle*24/6.28319;turned=performance.now();
+}
+// The sun, and after dark the moon, can be taken by hand and drawn along its path. Both lean towards a pointer that comes near.
+const orb=$('.orb'),pull={x:0,y:0,grown:1,to:[0,0,1],held:null};
+const body=()=>!sky||dive||progress>.12&&progress<8.9?null:sky.high>-2.4?{at:sky.sun,r:Math.min(width,height)*.115}:sky.moon?{at:sky.moon,r:Math.min(width,height)*.042}:null;
+if(orb&&sky){
+ addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||pull.held)return;
+  const b=body();if(!b){pull.to=[0,0,1];return}
+  const x=e.clientX-b.at[0]*width,y=e.clientY-b.at[1]*height,far=Math.hypot(x,y),reach=b.r*2.2+30,k=e.buttons?0:1-ease((far-b.r*.4)/(reach-b.r*.4)),lean=Math.min(b.r*.16,14)*k/(far||1);
+  pull.to=[x*lean,y*lean,1+.1*k];
+ },{passive:true});
+ orb.onpointerdown=e=>{
+  if(e.button||motion.soft?.find(e.clientX,e.clientY,1.12))return; // the tube hangs in front of it
+  wake();orb.setPointerCapture(e.pointerId);document.documentElement.classList.add('orbiting');
+  if(rest!==null||sky.moving){rest=null;hour=sky.shift;sky.turn(hour)}
+  coast=0;pull.held={x:e.clientX,y:e.clientY,far:0,v:0,t:e.timeStamp,moon:sky.high<=-2.4,way:null};pull.to=[0,0,1.12];
+ };
+ // Its path at this moment, in pixels an hour. Below the horizon it keeps the last one, so a hand can go on through the night.
+ const path=h=>{
+  const now=[-.1,.1].map(d=>{const t=sky.days(sky.now+d*36e5),[high,way]=h.moon?sky.moonAt(t):sky.overhead(...sky.equator(sky.sunLong(t)),t);return [...sky.place(high,way),high]});
+  const way=[(now[1][0]-now[0][0])*width/.2,(now[1][1]-now[0][1])*height/.2],pace=Math.hypot(...way);
+  if(!h.way||now[0][3]>-3&&pace<width*.6)h.way=way;
+  return h.way;
+ };
+ orb.onpointermove=e=>{
+  const h=pull.held;if(!h)return;
+  const x=e.clientX-h.x,y=e.clientY-h.y,gap=Math.max(4,e.timeStamp-h.t);h.x=e.clientX;h.y=e.clientY;h.t=e.timeStamp;h.far+=Math.hypot(x,y);
+  if(h.far<5)return;
+  const [a,b]=path(h),step=Math.max(-1.5,Math.min(1.5,(x*a+y*b)/Math.max(1600,a*a+b*b)));
+  hour+=step;h.v=lerp(h.v,step/gap*1000,.4);
+ };
+ const drop=e=>{
+  const h=pull.held;if(!h)return;
+  pull.held=null;pull.to=[0,0,1];document.documentElement.classList.remove('orbiting');
+  if(e.type==='pointercancel')return;
+  if(h.far>=5){if(e.timeStamp-h.t<90)coast=Math.max(-9,Math.min(9,h.v));return}
+  if(!sky.live)present();else if(!reduced.matches){hour=0;sky.glide(0,24,11000,soften)}
+ };
+ orb.onpointerup=orb.onpointercancel=drop;
+}
+let bent='';
+function reachOrb(dt){
+ if(!orb)return;
+ const b=body();
+ const k=reduced.matches?1:1-Math.exp(-dt*9);pull.x=lerp(pull.x,pull.to[0],k);pull.y=lerp(pull.y,pull.to[1],k);pull.grown=lerp(pull.grown,pull.to[2],k);
+ const now=[b?b.at.map(v=>v.toFixed(4)):'',b?.r,pull.x.toFixed(1),pull.y.toFixed(1),pull.grown.toFixed(3)].join();
+ if(now===bent)return;bent=now;
+ const s=$('.sky')?.style;s?.setProperty('--lean-x',pull.x.toFixed(1)+'px');s?.setProperty('--lean-y',pull.y.toFixed(1)+'px');s?.setProperty('--swell',pull.grown.toFixed(3));
+ orb.style.display=b||pull.held?'block':'none';if(!b)return;
+ const r=Math.max(30,b.r*1.1),floor=height*(progress>5?1:width/height<=.9?.91:.89),cut=pull.held?0:Math.max(0,b.at[1]*height+r-floor);
+ Object.assign(orb.style,{left:b.at[0]*width+'px',top:b.at[1]*height+'px',width:r*2+'px',height:r*2+'px',clipPath:cut?'inset(0 0 '+cut+'px)':''});
+}
+function sunlight(t){
+ if(!sky)return;
+ const dt=Math.min(.05,sunlight.last?(t-sunlight.last)/1000:.016);sunlight.last=t;
+ if(coast){hour+=coast*dt;coast*=Math.exp(-dt*3.2);if(Math.abs(coast)<.02)coast=0}
+ if(!sky.moving&&Math.abs(hour-sky.shift)>.0005)sky.turn(reduced.matches||Math.abs(hour-sky.shift)<.004?hour:lerp(sky.shift,hour,1-Math.exp(-dt*12)));
+ const gliding=sky.moving;sky.step(t);if(gliding)hour=sky.shift;
+ if(rest!==null&&!drag&&!vx&&t-turned>1800&&!sky.moving){const s=sky.shift;sky.glide(s,rest,1200+Math.min(1800,Math.abs(s-rest)*160),soften);rest=null}
+ reachOrb(dt);
+ const minute=Math.floor(sky.now/6e4);
+ if(minute!==lastMinute){lastMinute=minute;clock();dial?.classList.toggle('away',Math.abs(sky.shift)>.02&&!sky.moving)}
+ window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
+}
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.
  const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?Math.max(11,width*.031):Math.max(13,Math.min(30,width*.0145));
@@ -389,7 +492,13 @@ function tick(t){
  if(moved)motion.light=glow.map((v,i)=>lerp(v,lamp[i],1-Math.exp(-dt*7)));
  shine=still?0:Math.abs(held-shine)<.004?held:lerp(shine,held,1-Math.exp(-dt*4));
  // The shadow falls away from the light.
- if(moved&&p<.6)ground.style.transform='translateX('+(-motion.light[0]*7).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08).toFixed(3)+')';
+ sunlight(t);
+ if((moved||sunny!==sky?.rev)&&p<.6){
+  // It also leans away from the sun: long and pale when the sun is low, and at night it is the tube's own light on the floor.
+  const [side]=sky?.light||[0],low=sky?.low||0,n=sky?.night||0;
+  ground.style.transform='translateX('+(-motion.light[0]*7-side*low*(1-n)*34).toFixed(2)+'%) scaleX('+(1+Math.abs(motion.light[0])*.08+low*(1-n)*.55+n*.35).toFixed(3)+')';
+ }
+ if(sunny!==sky?.rev){sunny=sky?.rev;dirty=true}
  if(previous!==p||dirty||moved&&p>.5&&p<1.6){layout(p,mobile);motion.rev++;previous=p;dirty=false}
  // The light moves on one rib at a time and dims softly when the recording starts again.
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
@@ -401,7 +510,7 @@ function tick(t){
  movedOnce=true;lastForm=form;lastProgress=p;
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
  const m=still?1:swift((t-changed)/1300),s=still?0:t*.00014;
- if(!drag){dx+=vx;vx*=.937;if(p>.12){dx*=.88;dy*=.88}}
+ if(!drag){dx+=vx;if(vx)turnDay(vx);vx*=.937;if(Math.abs(vx)<.0004)vx=0;if(p>.12){dx*=.88;dy*=.88}}
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(mobile?.65:.465,.535,o);
  let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
@@ -442,6 +551,8 @@ function resize(){
  width=innerWidth;height=stage.offsetHeight;if(tall!==height)scrollTo(0,at*height);
  measure();dirty=true;movedOnce=false}
 addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
+// The visit begins with the last three hours going by, so the light is already moving when the page appears.
+if(sky&&!reduced.matches)progress<.1?sky.glide(-3,0,2900,swift):sky.turn(0);
 select(0);measure();tick(performance.now());
 addEventListener('load',()=>{
  setTimeout(()=>stage.classList.remove('opening'),2600);
