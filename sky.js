@@ -33,10 +33,12 @@ const css=c=>'rgb('+c.map(Math.round)+')',bright=c=>c.reduce((s,v,i)=>s+(v/255)*
 const CREAM=[244,243,237],INK=[22,22,19];
 // Hours away from now, and how it gets back. The page looks north from the first screen and south from About.
 let shift=0,move=null,heading=0,shown='';
-const sky=window.sky={days,overhead,equator,sunLong,edge:[CREAM,CREAM],ink:INK,night:0,light:[0,1],warm:[1,1,1],rev:0,
+// The moon, to about a third of a degree.
+const moonAt=d=>{const m=134.963+13.064993*d;return overhead(...equator(218.316+13.176396*d+6.289*sin(m),5.128*sin(93.272+13.22935*d)),d)};
+const sky=window.sky={days,moonAt,overhead,equator,sunLong,edge:[CREAM,CREAM],ink:INK,night:0,light:[0,1],warm:[1,1,1],rev:0,
  get now(){return Date.now()+shift*36e5},get shift(){return shift},get live(){return Math.abs(shift)<.004&&!move},get moving(){return !!move},
  // Where a height and direction land on the page, as parts of its width and height. The line above the footer is the horizon.
- place(high,way){let x=((way-heading)%360+540)%360-180;x=Math.max(-90,Math.min(90,x));return [.5+.41*sin(x),(heading?1:innerWidth/innerHeight<=.9?.91:.89)-high/46,sin(x)]},
+ place(high,way){let x=((way-heading)%360+540)%360-180;x=Math.max(-90,Math.min(90,x));return [.5+.41*sin(x),(heading?1:innerWidth/innerHeight<=.9?.91:.89)-(high>0?.726*(1-Math.exp(-high/30)):high*.0242),sin(x)]},
  turn(hours){shift=hours;move=null},
  glide(from,to,ms,curve){move={from,to,ms,curve,start:0};shift=from},
  face(way){if(heading!==way){heading=way;sky.paint()}},
@@ -52,10 +54,10 @@ const sky=window.sky={days,overhead,equator,sunLong,edge:[CREAM,CREAM],ink:INK,n
   if(key===shown)return;shown=key;
   const d=days(now),[ra,dec]=equator(sunLong(d)),[high,way]=overhead(ra,dec,d),[top,mid,low,halo,warm,[dim]]=mixed(high),[x,y,side]=sky.place(high,way);
   const dark=high<-4,root=document.documentElement.style,night=ease((-high-1)/8);
-  sky.high=high;sky.night=night;sky.edge=[top,low];sky.ink=dark?CREAM:INK;sky.rev++;
+  sky.high=high;sky.sun=[x,y];sky.night=night;sky.edge=[top,low];sky.ink=dark?CREAM:INK;sky.rev++;
   sky.light=[side*cos(Math.max(0,high))*1.15,.3+.95*sin(Math.max(0,high))];sky.warm=warm.map(v=>v/255*dim);sky.low=1-ease(high/34);
   const set={'--sky':css(top),'--bg':css(mid),'--low-sky':css(low),'--ink':css(sky.ink),'--halo':css(halo),'--sun-x':x.toFixed(4),'--sun-y':y.toFixed(4),
-   '--glow':(ease((high+15)/10)*(1-ease((high-14)/16))).toFixed(3),'--disc':(1-ease((high-24)/14)).toFixed(3),'--sun':css([255,lerp(98,226,clamp((high+2)/16)),lerp(34,140,clamp((high+2)/22))]),
+   '--glow':(ease((high+15)/10)*(1-ease((high-14)/16))).toFixed(3),'--disc':(1-.2*ease((high-20)/30)).toFixed(3),'--sun':css([255,lerp(98,222,clamp((high+2)/18))+12*ease((high-20)/30),lerp(34,120,clamp((high+2)/22))+66*ease((high-20)/30)]),
    '--mark':high<3&&high>-11?'currentColor':'var(--hot)','--floor':css([lerp(67,252,night),lerp(33,80,night),lerp(18,11,night)]),'--night':night.toFixed(3),'--grain':(1-ease((high-14)/16)).toFixed(3)};
   for(const k in set)root.setProperty(k,set[k]);
  }};

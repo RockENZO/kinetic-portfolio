@@ -24,8 +24,17 @@ main{height:1000svh;height:calc(900svh + 100lvh)}
 .sky::after{content:"";position:absolute;inset:0;opacity:calc(var(--grain,0)*.06);background:var(--noise)}
 /* The sun goes down behind the line above the footer, on About behind the edge of the window. */
 .sky{--ground:11%}.sky.south{--ground:0%;--lamp:73.5% 50%}
-.sun{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
-.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:-50% -50%;background:var(--sun)}
+.sun,.moon{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
+.moon{opacity:1}
+.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);background:var(--sun);animation:breathe 3.6s ease-in-out infinite alternate}
+.moon canvas{position:absolute;opacity:1;visibility:hidden;translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scale(1.045)}}
+/* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
+.orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}
+.orbiting,.orbiting *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.about{z-index:2;pointer-events:none}
+.about a,.about button,.about p{pointer-events:auto}
+
 .stars{position:absolute;inset:0;visibility:hidden;opacity:1}
 /* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
    light.js draws it; this still gradient shows without WebGL2. */
@@ -80,7 +89,7 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .holding a,.holding button{pointer-events:none}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 x-bit{display:inline-block}
-.dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
+.dial{z-index:2;position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
 .dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
 #shape{min-width:13ch;text-align:center}
 .art{position:absolute;pointer-events:none;aspect-ratio:1;translate:-50% -50%;will-change:transform;z-index:2}
@@ -97,7 +106,7 @@ canvas.warp{opacity:1}
 x-bit,.leaping small{display:inline-block}
 .leaping header,.leaping .base{transition:border-color .45s var(--glide)}
 .leaping:not(.landing) header,.leaping:not(.landing) .base{border-color:transparent}
-.base{position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid color-mix(in srgb,currentColor 28%,transparent)}
+.base{z-index:2;position:absolute;bottom:0;height:11%;left:var(--g);right:var(--g);border-top:1px solid color-mix(in srgb,currentColor 28%,transparent)}
 .scroll{gap:1em}
 .scroll b{display:grid;place-items:center;width:3.2em;height:3.2em;border-radius:50%;background:var(--ink);color:var(--bg);font:18px Arial;width:2.55em;height:2.55em}
 .scroll:hover b{background:var(--hot)}

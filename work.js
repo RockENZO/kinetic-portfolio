@@ -42,7 +42,7 @@ grab.onpointermove=e=>{
  const x=e.clientX-drag.x,y=e.clientY-drag.y;
  drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
  if(motion.held)return; // the tube itself is being pulled, see soft.js
- dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
+ dx+=x*.011;dy+=y*.011;turnDay(x*.011);vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
 };
 grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
 grab.onpointercancel=()=>drag=null;
@@ -369,7 +369,7 @@ const soften=u=>u*u*u*(u*(u*6-15)+10);
 function present(){if(!sky||sky.live)return;coast=0;hour=0;const s=sky.shift;reduced.matches?sky.turn(0):sky.glide(s,0,900+Math.min(1500,Math.abs(s)*140),swift)}
 if(dial&&sky){
  const pace=()=>24/Math.max(620,width*.62);
- dial.onpointerdown=e=>{if(e.button)return;dial.setPointerCapture(e.pointerId);turning={x:e.clientX,far:0,at:sky.shift,v:0,t:e.timeStamp};hour=sky.shift;coast=0;wake()};
+ dial.onpointerdown=e=>{if(e.button)return;dial.setPointerCapture(e.pointerId);rest=null;turning={x:e.clientX,far:0,at:sky.shift,v:0,t:e.timeStamp};hour=sky.shift;coast=0;wake()};
  dial.onpointermove=e=>{
   if(!turning)return;
   const step=e.clientX-turning.x,gap=Math.max(4,e.timeStamp-turning.t);turning.x=e.clientX;turning.t=e.timeStamp;turning.far+=Math.abs(step);
@@ -389,12 +389,72 @@ if(dial&&sky){
  };
  dial.onkeyup=()=>dial.hold=false;
 }
+// Turning the sculpture turns the sky with it: once round is one day. Left alone for a moment, the day finds its way back.
+let rest=null,turned=0;
+function turnDay(angle){
+ if(!sky||reduced.matches||progress>.3)return;
+ if(rest===null){rest=sky.moving?0:hour;hour=sky.shift;sky.turn(hour);coast=0}
+ hour-=angle*24/6.28319;turned=performance.now();
+}
+// The sun, and after dark the moon, can be taken by hand and drawn along its path. Both lean towards a pointer that comes near.
+const orb=$('.orb'),pull={x:0,y:0,grown:1,to:[0,0,1],held:null};
+const body=()=>!sky||dive||progress>.12&&progress<8.9?null:sky.high>-2.4?{at:sky.sun,r:Math.min(width,height)*.115}:sky.moon?{at:sky.moon,r:Math.min(width,height)*.042}:null;
+if(orb&&sky){
+ addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||pull.held)return;
+  const b=body();if(!b){pull.to=[0,0,1];return}
+  const x=e.clientX-b.at[0]*width,y=e.clientY-b.at[1]*height,far=Math.hypot(x,y),reach=b.r*2.2+30,k=e.buttons?0:1-ease((far-b.r*.4)/(reach-b.r*.4)),lean=Math.min(b.r*.16,14)*k/(far||1);
+  pull.to=[x*lean,y*lean,1+.1*k];
+ },{passive:true});
+ orb.onpointerdown=e=>{
+  if(e.button||motion.soft?.find(e.clientX,e.clientY,1.12))return; // the tube hangs in front of it
+  wake();orb.setPointerCapture(e.pointerId);document.documentElement.classList.add('orbiting');
+  if(rest!==null||sky.moving){rest=null;hour=sky.shift;sky.turn(hour)}
+  coast=0;pull.held={x:e.clientX,y:e.clientY,far:0,v:0,t:e.timeStamp,moon:sky.high<=-2.4,way:null};pull.to=[0,0,1.12];
+ };
+ // Its path at this moment, in pixels an hour. Below the horizon it keeps the last one, so a hand can go on through the night.
+ const path=h=>{
+  const now=[-.1,.1].map(d=>{const t=sky.days(sky.now+d*36e5),[high,way]=h.moon?sky.moonAt(t):sky.overhead(...sky.equator(sky.sunLong(t)),t);return [...sky.place(high,way),high]});
+  const way=[(now[1][0]-now[0][0])*width/.2,(now[1][1]-now[0][1])*height/.2],pace=Math.hypot(...way);
+  if(!h.way||now[0][3]>-3&&pace<width*.6)h.way=way;
+  return h.way;
+ };
+ orb.onpointermove=e=>{
+  const h=pull.held;if(!h)return;
+  const x=e.clientX-h.x,y=e.clientY-h.y,gap=Math.max(4,e.timeStamp-h.t);h.x=e.clientX;h.y=e.clientY;h.t=e.timeStamp;h.far+=Math.hypot(x,y);
+  if(h.far<5)return;
+  const [a,b]=path(h),step=Math.max(-1.5,Math.min(1.5,(x*a+y*b)/Math.max(1600,a*a+b*b)));
+  hour+=step;h.v=lerp(h.v,step/gap*1000,.4);
+ };
+ const drop=e=>{
+  const h=pull.held;if(!h)return;
+  pull.held=null;pull.to=[0,0,1];document.documentElement.classList.remove('orbiting');
+  if(e.type==='pointercancel')return;
+  if(h.far>=5){if(e.timeStamp-h.t<90)coast=Math.max(-9,Math.min(9,h.v));return}
+  if(!sky.live)present();else if(!reduced.matches){hour=0;sky.glide(0,24,11000,soften)}
+ };
+ orb.onpointerup=orb.onpointercancel=drop;
+}
+let bent='';
+function reachOrb(dt){
+ if(!orb)return;
+ const b=body();
+ const k=reduced.matches?1:1-Math.exp(-dt*9);pull.x=lerp(pull.x,pull.to[0],k);pull.y=lerp(pull.y,pull.to[1],k);pull.grown=lerp(pull.grown,pull.to[2],k);
+ const now=[b?b.at.map(v=>v.toFixed(4)):'',b?.r,pull.x.toFixed(1),pull.y.toFixed(1),pull.grown.toFixed(3)].join();
+ if(now===bent)return;bent=now;
+ const s=$('.sky')?.style;s?.setProperty('--lean-x',pull.x.toFixed(1)+'px');s?.setProperty('--lean-y',pull.y.toFixed(1)+'px');s?.setProperty('--swell',pull.grown.toFixed(3));
+ orb.style.display=b||pull.held?'block':'none';if(!b)return;
+ const r=Math.max(30,b.r*1.1),floor=height*(progress>5?1:width/height<=.9?.91:.89),cut=pull.held?0:Math.max(0,b.at[1]*height+r-floor);
+ Object.assign(orb.style,{left:b.at[0]*width+'px',top:b.at[1]*height+'px',width:r*2+'px',height:r*2+'px',clipPath:cut?'inset(0 0 '+cut+'px)':''});
+}
 function sunlight(t){
  if(!sky)return;
  const dt=Math.min(.05,sunlight.last?(t-sunlight.last)/1000:.016);sunlight.last=t;
  if(coast){hour+=coast*dt;coast*=Math.exp(-dt*3.2);if(Math.abs(coast)<.02)coast=0}
  if(!sky.moving&&Math.abs(hour-sky.shift)>.0005)sky.turn(reduced.matches||Math.abs(hour-sky.shift)<.004?hour:lerp(sky.shift,hour,1-Math.exp(-dt*12)));
  const gliding=sky.moving;sky.step(t);if(gliding)hour=sky.shift;
+ if(rest!==null&&!drag&&!vx&&t-turned>1800&&!sky.moving){const s=sky.shift;sky.glide(s,rest,1200+Math.min(1800,Math.abs(s-rest)*160),soften);rest=null}
+ reachOrb(dt);
  const minute=Math.floor(sky.now/6e4);
  if(minute!==lastMinute){lastMinute=minute;clock();dial?.classList.toggle('away',Math.abs(sky.shift)>.02&&!sky.moving)}
  window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
@@ -450,7 +510,7 @@ function tick(t){
  movedOnce=true;lastForm=form;lastProgress=p;
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
  const m=still?1:swift((t-changed)/1300),s=still?0:t*.00014;
- if(!drag){dx+=vx;vx*=.937;if(p>.12){dx*=.88;dy*=.88}}
+ if(!drag){dx+=vx;if(vx)turnDay(vx);vx*=.937;if(Math.abs(vx)<.0004)vx=0;if(p>.12){dx*=.88;dy*=.88}}
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(mobile?.65:.465,.535,o);
  let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
