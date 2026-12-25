@@ -12,8 +12,9 @@ button:active,.links a:active{scale:.94}
 button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
-main{height:1000svh}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;transition:--hot .7s var(--glide)}
+/* The last page can be reached with a phone's toolbar shown or hidden. */
+main{height:1000svh;height:calc(900svh + 100lvh)}
+.stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
 /* Each project colours the whole page: light spreads from behind the frame and falls off towards the text.
    light.js draws it; this still gradient shows without WebGL2. */
@@ -22,6 +23,8 @@ main{height:1000svh}
  color-mix(in oklab,var(--tone) 13%,#10100f)}
 /* Fine grain keeps the dark gradient from showing bands. */
 .tint::after{content:"";position:absolute;inset:0;opacity:.07;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* On a phone the light settles into one even colour at the top and the bottom, where the browser's bars carry it on. */
+@media(max-aspect-ratio: 9/10){.tint::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(var(--high,transparent),transparent 9svh),linear-gradient(0deg,var(--low,transparent),transparent 7svh)}}
 .eclipse{background:#10100f;clip-path:circle(0 at 70% 48%)}
 header,nav,.brand,.base,.scroll,.dial,.caption,.controls,.links,.film{display:flex;align-items:center;justify-content:space-between}
 header{position:absolute;inset:0 var(--g) auto;height:10svh;border-bottom:1px solid #8886;z-index:6}
@@ -125,6 +128,11 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 #seek{position:absolute;opacity:0;pointer-events:none;left:50%;bottom:0;width:1px}
 .viewer:has(#seek:focus-visible){outline:2px solid var(--hot);outline-offset:4px;border-radius:12px}
 .controls{gap:.7em}
+.arrow{display:inline-block;width:.78em;height:.78em;fill:none;stroke:currentColor;stroke-width:2;vertical-align:-.04em}
+.scroll .arrow,.dial .arrow,.caption .arrow{display:block;margin:auto;width:.86em;height:.86em;stroke-width:1.5}
+/* Carries the page's colour to the browser's bars, see paintEdges in work.js. Clipped to its missing text, it paints nothing. */
+.edge{position:fixed;z-index:2147483647;left:0;right:0;top:0;height:14px;pointer-events:none;background:#f4f3ed;background-clip:text;-webkit-background-clip:text}
+.edge+.edge{top:auto;bottom:0}
 .controls svg{width:20px;height:20px;display:block;margin:auto;fill:currentColor}
 .controls .line{fill:none;stroke:currentColor;stroke-width:2}
 .controls path{transform-origin:center;transition:opacity .35s var(--glide),transform .45s var(--glide)}

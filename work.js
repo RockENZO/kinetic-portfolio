@@ -168,7 +168,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'&&!e.target.matches('a,button')){e.preventDefault();toggle()}
 });
 const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':'GSAP React crash course','rockenzo':'GitHub profile','apple-website-replica':'Apple website replica','Feed-the-world-web-app':'Feed the world web app'};
-$('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ↗</a>`).join('');
+$('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ${$('.github svg')?.outerHTML||''}</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
 $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
@@ -201,7 +201,7 @@ function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
   if(touching||travel||dive||reduced.matches||document.fullscreenElement){origin=null;return}
-  const v=scrollY/height;
+  const v=Math.min(9,scrollY/height);
   let to=Math.round(v);
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
    to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
@@ -261,7 +261,10 @@ function layout(p,mobile){
  $('.tint').style.opacity=showing;
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
- paintPage(motion.brand<.5?demos[index]:null,night>.65?showing>.5?dusk(demos[index][6]):'#10100f':'#f4f3ed');
+ paintPage(motion.brand<.5?demos[index]:null);
+ // The dark page opens as a circle, so it reaches the bottom and the top of the window at different moments.
+ const reach=night*1.22*Math.max(width,height)/height,centre=mobile?.63:.47;
+ edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -322,15 +325,36 @@ function drawMouth(dt,still){
  shade.addColorStop(0,'rgba(255,218,130,.75)');shade.addColorStop(.4,'rgba(255,160,70,.15)');shade.addColorStop(.68,'rgba(90,18,0,0)');shade.addColorStop(1,'rgba(70,12,0,.42)');
  c.fillStyle=shade;c.fill();
 }
-// Buttons, outlines and the progress line share the colour of the tube, and the browser's own bar joins in.
+// Buttons, outlines and the progress line share the colour of the tube.
 let painted='';
-const dusk=hex=>'#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*.16+13).toString(16).padStart(2,'0')).join('');
-function paintPage(demo,bar){
+function paintPage(demo){
  const hot=demo?demo[7]:'';
- if(painted===hot+bar)return;
- painted=hot+bar;
+ if(painted===hot)return;
+ painted=hot;
  if(hot)stage.style.setProperty('--hot',hot);else stage.style.removeProperty('--hot');
- $('meta[name=theme-color]')?.setAttribute('content',bar);
+}
+// The browser's own bars continue the page. Older browsers read the theme colour. Since iOS 26 Safari looks at what is fixed to
+// the top and bottom of the window instead, and it keeps the first colour it finds on anything as large as the stage. So two
+// strips that paint nothing carry the colours, and the body shows the lower one where the stage ends above Safari's toolbar.
+const CREAM=[244,243,237],NIGHT=[16,16,15],mix3=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t));
+const dusk=(hex,k)=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)*k+14);
+const edge={want:[CREAM,CREAM],now:[CREAM,CREAM],shown:[],fresh:true};
+function paintEdges(dt,still){
+ const strips=all('.edge');if(strips.length<2)return;
+ let moving=false;
+ edge.now=edge.now.map((now,i)=>{
+  const want=(dive&&motion.edge||edge.want)[i],next=still?want:mix3(now,want,1-Math.exp(-dt*(dive?24:11)));
+  if(want.every((v,k)=>Math.abs(v-next[k])<.6))return want;
+  moving=true;return next;
+ });
+ edge.now.forEach((c,i)=>{
+  const css='rgb('+c.map(Math.round)+')';
+  if(edge.shown[i]===css)return;
+  edge.shown[i]=css;edge.fresh=false;strips[i].style.backgroundColor=css;stage.style.setProperty(i?'--low':'--high',css);
+  if(i)document.body.style.backgroundColor=css;else $('meta[name=theme-color]')?.setAttribute('content',css);
+ });
+ // Safari may not look again once the page is still. A strip that has just arrived makes it look.
+ if(!moving&&!edge.fresh){edge.fresh=true;for(const strip of strips)strip.replaceWith(strip.cloneNode())}
 }
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.
@@ -353,7 +377,7 @@ function tick(t){
   scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
- const target=scrollY/height;
+ const target=Math.min(9,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
  speed=lerp(speed,(progress-was)/dt,.5);
  const p=still?Math.round(progress):progress;
@@ -372,6 +396,7 @@ function tick(t){
  if(now<motion.played)lit=t;
  motion.played=now;
  if(p>8.45&&!dive)drawMouth(dt,still);
+ paintEdges(dt,still);
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
  movedOnce=true;lastForm=form;lastProgress=p;
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
@@ -420,5 +445,5 @@ addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduce
 select(0);measure();tick(performance.now());
 addEventListener('load',()=>{
  setTimeout(()=>stage.classList.remove('opening'),2600);
- setTimeout(()=>(window.requestIdleCallback||setTimeout)(wake),2200);
+ setTimeout(()=>window.requestIdleCallback?requestIdleCallback(wake,{timeout:1500}):wake(),2200);
 });

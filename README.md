@@ -27,6 +27,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
 - `sculpture.js`: the tube, its forms, the opening, the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).
 - `light.js`: the light behind each demo.
+- `paintEdges` in work.js: the colours that carry the page on behind the browser's own bars. iPhone Safari reads them from the two `.edge` strips.
 - `warp.js`: the wormhole, and the streaks of light on the way into the first project. It is fetched after the first screen, lowers its resolution where frames take too long, and gives way to plain scrolling if that is not enough. If you change what `work.js` and `warp.js` expect from each other, raise `LINK` in both.
 - `soft.js`: the give of the tube, simulated as 48 points tied to their neighbours, and everything it shoves. It is also fetched after the first screen, and does no work until the pointer touches the tube.
 
