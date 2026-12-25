@@ -188,6 +188,7 @@ void main(){
  else c.rgb=c.rgb*look.x+c.a*look.y*mix(vec3(1.),edge,.45);
  fragColor=c*look.z;
 }`;
+const WALL=[85,220]; // how bright the tunnel is at the top and the bottom of the window, of 255
 const ATLAS=2048,LAYERS=7;
 const paper=document.createElement('canvas'),pen=paper.getContext('2d',{willReadFrequently:false});
 let sheet,sheetAt,queue=[],painted=false,cursor={x:0,y:0,row:0};
@@ -241,7 +242,7 @@ function paint(el,home,ink){
     pen.rotate(turn/57.29578);pen.fillStyle=ink||s.color;pen.fillRect(a('x'),a('y'),a('width'),a('height'));
    }else{
     const line=new Path2D(shape.getAttribute('d'));
-    if(look.fill==='none'){pen.strokeStyle=ink||s.color;pen.lineWidth=2;pen.stroke(line)}else{pen.fillStyle=ink||s.color;pen.fill(line)}
+    if(look.fill==='none'){pen.strokeStyle=ink||s.color;pen.lineWidth=parseFloat(look.strokeWidth)||2;pen.stroke(line)}else{pen.fillStyle=ink||s.color;pen.fill(line)}
    }
    pen.restore();
   }
@@ -633,6 +634,9 @@ window.warp=(dt,x,y,mobile)=>{
  const over=cam>END-.36;
  canvas.style.display=over||now<.02?'none':'block';
  if(!over)draw(cam,mouth,pace);
+ // The browser's bars take the colour of the wall that is flying past.
+ const tints=dive.tint.length/3,at=clamp((cam-.7)/(END-1))*(tints-1),i=Math.min(tints-2,at|0),out=ease((cam-END+3.4)/2.6);
+ motion.edge=over?null:!shown||swapped?WALL.map(far=>[0,1,2].map(c=>lerp(Math.min(255,lerp(dive.tint[i*3+c],dive.tint[i*3+3+c],ease((at-i-.3)/.4))*far),CREAM[c],out))):null;
  art.classList.remove('framing');
  art.style.opacity=shown?swapped?ease((now-SWAP-.12)/.3):1:0;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
