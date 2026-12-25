@@ -1,6 +1,6 @@
 # Rock Wang — Kinetic portfolio
 
-[![The ribbed sculpture, the flight through light into the projects, and the wormhole back to the top](docs/preview.webp)](https://rockenzo.github.io/kinetic-portfolio/)
+[![The ribbed sculpture, a day over Adelaide turning into night, the flight through light into the projects, and the wormhole back to the top](docs/preview.webp)](https://rockenzo.github.io/kinetic-portfolio/)
 
 **[Open the live site](https://rockenzo.github.io/kinetic-portfolio/)**
 
