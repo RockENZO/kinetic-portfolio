@@ -63,6 +63,7 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
 .holdable .stage{cursor:grab}
+.holding a,.holding button{pointer-events:none}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 x-bit{display:inline-block}
 .dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}

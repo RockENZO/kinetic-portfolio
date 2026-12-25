@@ -70,6 +70,7 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
 .holdable .stage{cursor:grab}
+.holding a,.holding button{pointer-events:none}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 x-bit{display:inline-block}
 .dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
@@ -341,7 +342,7 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=49e0542f');if(!motion.soft)fetchLate('soft.js?v=f39c425f')}
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=2dad1066');if(!motion.soft)fetchLate('soft.js?v=437f5e30')}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -722,7 +723,7 @@ uniform float flow,wire,fill;
 uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
 uniform float bent;
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
-out vec3 n; out vec3 pos; out float rib; out float along;
+out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
  float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
@@ -759,19 +760,27 @@ vec4 path(float t){
  vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
  return vec4(p,u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
+float ribs(float t){
+ float r=t*160.+flow;
+ for(int i=0;i<3;i++)if(pluck[i].z!=0.){
+  float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
+  r-=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d)*sign(x);
+ }
+ return r;
+}
 float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
  vec4 m=path(t);
- vec3 tangent=normalize(path(t+.002).xyz-path(t-.002).xyz);
+ vec3 ahead=path(t+.002).xyz,behind=path(t-.002).xyz,run=ahead-behind,tangent=normalize(run);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
  // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
- rib=t*160.+flow;along=uv.x;crest=0.;
+ rib=ribs(t);along=uv.x;crest=0.;
  for(int i=0;i<3;i++)if(pluck[i].z!=0.){
   float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
   float push=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d);
-  rib-=push*sign(x);crest+=abs(push)*.028; // the squeezed ribs catch a little more light
+  crest+=abs(push)*.028; // the squeezed ribs catch a little more light
  }
  // Opening: a thin wire traces the form, then the tube fills out behind it.
  float grown=1.;
@@ -783,6 +792,10 @@ void main(){
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
+ // The slope of each rib's flank, worked out exactly, so light runs over it without steps.
+ float pace=length(run)/.004,bend=dot(normalDir,ahead-2.*m.xyz+behind)/(.000004*pace*pace);
+ float rise=-grown*m.w*.095*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
+ slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
  gl_Position=projectionMatrix*vec4(pos,1.);
  // A new colour runs round the tube rib by rib, in the same order as the change of form.
  float turn=(floor(t*25.464791+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);
@@ -805,9 +818,9 @@ uniform float framed,played,fine;
 uniform vec2 lamp;
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
-in vec3 n; in vec3 pos; in float rib; in float along;
+in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along;
 void main(){
- vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
+ vec3 face=normalize(slant);
  vec3 N=normalize(n);
  vec3 l=normalize(vec3(-.55+.75*lamp.x,.88+.4*lamp.y,.52));
  float f=dot(N,l)*.5+.5;
@@ -846,7 +859,7 @@ function mixed(i){
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
-let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0,spread=1;
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 function compile(){
  program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -881,9 +894,12 @@ function build(){
  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
  return true;
 }
-function resolution(){
+// A pulled tube can reach anywhere, so while it is out of shape the drawing covers the whole window.
+function resolution(whole){
+ if(whole){const k=Math.min(2,Math.sqrt(3.7e6/width/height));return [Math.round(width*k),Math.round(height*k)]}
  // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
- return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48*(motion.soft?.wide||1)));
+ const side=Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
+ return [side,side];
 }
 function frame(t){
  requestAnimationFrame(frame);
@@ -895,7 +911,7 @@ function frame(t){
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,soft=m.soft,wide=soft?.wide||1,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,whole=!!(soft?.wide&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
@@ -905,12 +921,18 @@ function frame(t){
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
+ const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
  if(state===drawn)return;
  drawn=state;last=t;
- if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
- // A pulled tube reaches beyond its square, so the square grows with it and the tube keeps its size.
- if(wide!==spread){spread=wide;const s=1/3.92/wide;gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);canvas.style.transform=wide>1?'scale('+wide+')':''}
+ if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
+ if(whole||spread){
+  // In the window's own measures: the box sits inside .art, which is scaled about its middle.
+  const box=Math.min(width,height),k=m.size/box,[x,y]=whole?m.at:[0,0],s=1/3.92;
+  Object.assign(canvas.style,whole?{position:'absolute',left:box/2-x/k+'px',top:box/2-y/k+'px',width:width/k+'px',height:height/k+'px'}:{position:'',left:'',top:'',width:'',height:''});
+  const X=whole?m.size*s/width:s,Y=whole?m.size*s/height:s;
+  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[X,0,0,0,0,Y,0,0,0,0,-2/49.9,0,whole?2*x/width-1:0,whole?1-2*y/height:0,-50.1/49.9,1]);
+  spread=whole;
+ }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
@@ -938,7 +960,7 @@ function start(){
  if(!gl){art.classList.add('still');return}
  prepare();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;spread=1;drawn='';prepare()});
+ canvas.addEventListener('webglcontextrestored',()=>{side='';spread=false;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
 // The page paints its text first.

@@ -70,6 +70,7 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
 .holdable .stage{cursor:grab}
+.holding a,.holding button{pointer-events:none}
 .holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 x-bit{display:inline-block}
 .dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
@@ -722,7 +723,7 @@ uniform float flow,wire,fill;
 uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
 uniform float bent;
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
-out vec3 n; out vec3 pos; out float rib; out float along;
+out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
  float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
@@ -759,19 +760,27 @@ vec4 path(float t){
  vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
  return vec4(p,u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
+float ribs(float t){
+ float r=t*160.+flow;
+ for(int i=0;i<3;i++)if(pluck[i].z!=0.){
+  float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
+  r-=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d)*sign(x);
+ }
+ return r;
+}
 float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
  vec4 m=path(t);
- vec3 tangent=normalize(path(t+.002).xyz-path(t-.002).xyz);
+ vec3 ahead=path(t+.002).xyz,behind=path(t-.002).xyz,run=ahead-behind,tangent=normalize(run);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
  // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
- rib=t*160.+flow;along=uv.x;crest=0.;
+ rib=ribs(t);along=uv.x;crest=0.;
  for(int i=0;i<3;i++)if(pluck[i].z!=0.){
   float x=mod(t-pluck[i].x+3.1415927,6.2831853)-3.1415927,d=abs(x);
   float push=pluck[i].z*exp(-pow((d-pluck[i].y)/.36,2.))*smoothstep(0.,.75,d)*smoothstep(3.1415927,2.6,d);
-  rib-=push*sign(x);crest+=abs(push)*.028; // the squeezed ribs catch a little more light
+  crest+=abs(push)*.028; // the squeezed ribs catch a little more light
  }
  // Opening: a thin wire traces the form, then the tube fills out behind it.
  float grown=1.;
@@ -783,6 +792,10 @@ void main(){
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
+ // The slope of each rib's flank, worked out exactly, so light runs over it without steps.
+ float pace=length(run)/.004,bend=dot(normalDir,ahead-2.*m.xyz+behind)/(.000004*pace*pace);
+ float rise=-grown*m.w*.095*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
+ slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
  gl_Position=projectionMatrix*vec4(pos,1.);
  // A new colour runs round the tube rib by rib, in the same order as the change of form.
  float turn=(floor(t*25.464791+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);
@@ -805,9 +818,9 @@ uniform float framed,played,fine;
 uniform vec2 lamp;
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
-in vec3 n; in vec3 pos; in float rib; in float along;
+in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along;
 void main(){
- vec3 face=normalize(cross(dFdx(pos),dFdy(pos)));
+ vec3 face=normalize(slant);
  vec3 N=normalize(n);
  vec3 l=normalize(vec3(-.55+.75*lamp.x,.88+.4*lamp.y,.52));
  float f=dot(N,l)*.5+.5;
@@ -846,7 +859,7 @@ function mixed(i){
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
-let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0,spread=1;
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 function compile(){
  program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -881,9 +894,12 @@ function build(){
  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
  return true;
 }
-function resolution(){
+// A pulled tube can reach anywhere, so while it is out of shape the drawing covers the whole window.
+function resolution(whole){
+ if(whole){const k=Math.min(2,Math.sqrt(3.7e6/width/height));return [Math.round(width*k),Math.round(height*k)]}
  // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
- return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48*(motion.soft?.wide||1)));
+ const side=Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
+ return [side,side];
 }
 function frame(t){
  requestAnimationFrame(frame);
@@ -895,7 +911,7 @@ function frame(t){
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,soft=m.soft,wide=soft?.wide||1,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,whole=!!(soft?.wide&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
@@ -905,12 +921,18 @@ function frame(t){
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
+ const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
  if(state===drawn)return;
  drawn=state;last=t;
- if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
- // A pulled tube reaches beyond its square, so the square grows with it and the tube keeps its size.
- if(wide!==spread){spread=wide;const s=1/3.92/wide;gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);canvas.style.transform=wide>1?'scale('+wide+')':''}
+ if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
+ if(whole||spread){
+  // In the window's own measures: the box sits inside .art, which is scaled about its middle.
+  const box=Math.min(width,height),k=m.size/box,[x,y]=whole?m.at:[0,0],s=1/3.92;
+  Object.assign(canvas.style,whole?{position:'absolute',left:box/2-x/k+'px',top:box/2-y/k+'px',width:width/k+'px',height:height/k+'px'}:{position:'',left:'',top:'',width:'',height:''});
+  const X=whole?m.size*s/width:s,Y=whole?m.size*s/height:s;
+  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[X,0,0,0,0,Y,0,0,0,0,-2/49.9,0,whole?2*x/width-1:0,whole?1-2*y/height:0,-50.1/49.9,1]);
+  spread=whole;
+ }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
@@ -938,7 +960,7 @@ function start(){
  if(!gl){art.classList.add('still');return}
  prepare();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;spread=1;drawn='';prepare()});
+ canvas.addEventListener('webglcontextrestored',()=>{side='';spread=false;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
 // The page paints its text first.
@@ -1713,7 +1735,7 @@ window.warp=(dt,x,y,mobile)=>{
  art.style.opacity=shown?swapped?ease((now-SWAP-.12)/.3):1:0;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{size,rx,ry,rz,show:shown,demo:false,busy:true});
+ Object.assign(motion,{size,rx,ry,rz,at:[x*width,y*height],show:shown,demo:false,busy:true});
  $('.meter').style.transform='scaleX('+dive.from/9*(1-smooth((now-.2)/(STOP-.2)))+')';
  move(cam);
  if(now>BURST+.3&&set.live&&set.pieces.every(p=>p.done)||now>BURST+2.2){ground.style.opacity='';finish(mobile)}
@@ -1728,8 +1750,8 @@ if(typeof LINK==='undefined'||LINK!==1||reduced.matches)return;
 const N=48,STEP=1/240,TAU=Math.PI*2;
 const d=new Float32Array(N*3),v=new Float32Array(N*3),f=new Float32Array(N*3),rest=new Float32Array(N*3),seen=new Float32Array(N*3);
 const points=new Float32Array(N*4);
-let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=1,over=false,px=0,py=0,pt=0,thick=.8;
-motion.soft={points,wide:1,rev:0};
+let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=false,over=false,px=0,py=0,pt=0,thick=.8;
+motion.soft={points,wide:false,rev:0};
 const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92;
 // The forms, as the vertex shader draws them.
 function curve(t,k){
@@ -1831,6 +1853,18 @@ function step(target){
  }
  for(let k=0;k<N*3;k++){v[k]+=f[k]*h;d[k]+=v[k]*h}
 }
+// The shadow on the floor belongs to the tube as it is now, not to the form it will return to.
+function shadow(){
+ if(progress>.5||dive)return;
+ let a=9,b=-9,A=9,B=-9,low=9,floor=9;
+ for(let i=0;i<N;i++){
+  const k=i*3,p=toView(rest[k],rest[k+1],rest[k+2]),q=toView(d[k],d[k+1],d[k+2]);
+  a=Math.min(a,p[0]);b=Math.max(b,p[0]);floor=Math.min(floor,p[1]);A=Math.min(A,p[0]+q[0]);B=Math.max(B,p[0]+q[0]);low=Math.min(low,p[1]+q[1]);
+ }
+ const span=(B-A+2*thick)/(b-a+2*thick),lifted=Math.max(0,low-floor);
+ ground.style.translate=((A+B-a-b)/2/unit()).toFixed(1)+'px';ground.style.scale=span.toFixed(3)+' '+(1+lifted*.25).toFixed(3);
+ ground.style.opacity=Math.min(1,1/Math.sqrt(span)/(1+lifted*.6)).toFixed(3);
+}
 function run(now){
  const dt=Math.min(.04,(now-before)/1000);before=now;
  if(!awakeFor)return;
@@ -1855,9 +1889,10 @@ function run(now){
   const a=i*3;points[i*4]=d[a];points[i*4+1]=d[a+1];points[i*4+2]=d[a+2];
   most=Math.max(most,Math.abs(d[a]),Math.abs(d[a+1]),Math.abs(d[a+2]));fast=Math.max(fast,Math.abs(v[a]),Math.abs(v[a+1]),Math.abs(v[a+2]));
  }
- // The canvas grows while the tube reaches out of its square.
- if(hold&&hold.pull>.25||most>.45)wide=1.75;else if(most<.12)wide=1;
- if(!hold&&most<.002&&fast<.02&&Math.abs(turnX)+Math.abs(turnY)<.01&&!shoved){d.fill(0);v.fill(0);points.fill(0);awakeFor=0;wide=1}
+ // The drawing covers the window while the tube may reach out of its square.
+ if(hold&&hold.pull>.1||most>.3)wide=true;else if(most<.08)wide=false;
+ shadow();
+ if(!hold&&most<.002&&fast<.02&&Math.abs(turnX)+Math.abs(turnY)<.01&&!shoved){d.fill(0);v.fill(0);points.fill(0);awakeFor=0;wide=false;ground.style.translate=ground.style.scale=ground.style.opacity=''}
  motion.soft.on=awakeFor>0;motion.soft.wide=wide;motion.soft.rev++;
  if(awakeFor)requestAnimationFrame(run);
 }
@@ -1865,10 +1900,10 @@ function run(now){
 // Everything around the tube stands in the same space. Titles are cut into letters and texts into words when the tube first
 // reaches them, buttons and cards move whole, and all of it is put back once it has settled.
 let scene=null,shoved=false;
-const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
+const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
 function cut([texts,whole]){
  const bits=[],undo=[];
- const add=(el,r,scale,row,tall,own)=>bits.push({el,scale,row,own,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});
+ const add=(el,r,scale,row,tall,own,big)=>bits.push({el,scale,row,own,big,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});
  texts.forEach((css,words)=>all(css).forEach(line=>{
   const walk=document.createTreeWalker(line,NodeFilter.SHOW_TEXT),found=[];
   while(walk.nextNode())if(walk.currentNode.data.trim())found.push(walk.currentNode);
@@ -1881,7 +1916,7 @@ function cut([texts,whole]){
    made.forEach((el,i)=>{
     if(!el)return;
     if(!words){const shift=(rects[i].left-el.getBoundingClientRect().left)/scale;if(Math.abs(shift)>.01)el.style.marginLeft=shift+'px'}
-    add(el,rects[i],scale,css+Math.round(rects[i].top),words?.5:.36);
+    add(el,rects[i],scale,css+Math.round(rects[i].top),words?.5:.36,false,!words);
    });
   }
  }));
@@ -1917,6 +1952,19 @@ function shove(dt){
    const gap=(o.dx-b.dx)*s;fx+=(gap<0?1900:60)*(o.dx-b.dx)+(gap<0?14*(o.vx-b.vx):0);fy+=60*(o.dy-b.dy);
   }
   const X=b.x+b.dx,Y=b.y+b.dy;
+  // Big letters that are knocked out of line push the smaller things around them, so no text ends up underneath.
+  if(!b.big)for(const o of bits){
+   if(!o.big)break;
+   if(Math.abs(o.dx)+Math.abs(o.dy)<1)continue;
+   const ex=X-o.x-o.dx,ey=Y-o.y-o.dy,cx=b.w+o.w+4-Math.abs(ex),cy=b.h+o.h+4-Math.abs(ey);
+   if(cx>0&&cy>0)if(cy<cx*1.6)fy+=Math.sign(ey)*cy*900;else fx+=Math.sign(ex)*cx*900;
+  }
+  // Words of neighbouring lines keep the distance they were set with.
+  if(!b.big&&!b.own)for(const o of bits){
+   if(o.big||o.own||o.row===b.row)continue;
+   const rows=b.y-o.y,ex=X-o.x-o.dx,ey=(Y-o.y-o.dy)*Math.sign(rows),need=Math.min(Math.abs(rows),b.h+o.h);
+   if(Math.abs(ex)<b.w+o.w&&ey<need)fy+=Math.sign(rows)*Math.min(need,need-ey)*700;
+  }
   for(const [x,y,w] of near){
    const qx=Math.max(X-b.w,Math.min(X+b.w,x)),qy=Math.max(Y-b.h,Math.min(Y+b.h,y));let nx=qx-x,ny=qy-y,gap=Math.hypot(nx,ny);
    if(gap>=radius)continue;
