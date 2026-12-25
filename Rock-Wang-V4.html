@@ -66,6 +66,9 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
+.holdable .stage{cursor:grab}
+.holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+x-bit{display:inline-block}
 .dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
 .dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
 #shape{min-width:13ch;text-align:center}
@@ -78,7 +81,7 @@ canvas{width:100%;height:100%;opacity:0}
 canvas.warp{opacity:1}
 .sheets{z-index:7;display:none}
 .leaping .about,.leaping .work{z-index:4}
-.leaping h1 span{clip-path:none}
+.leaping h1 span,.loose h1 span{clip-path:none}
 .leaping .info h2 span{overflow:visible}
 x-bit,.leaping small{display:inline-block}
 .leaping header,.leaping .base{transition:border-color .45s var(--glide)}
@@ -284,14 +287,16 @@ grab.onpointermove=e=>{
  if(!drag)return;
  const x=e.clientX-drag.x,y=e.clientY-drag.y;
  drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
+ if(motion.held)return; // the tube itself is being pulled, see soft.js
  dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
 };
 grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
 grab.onpointercancel=()=>drag=null;
+grab.onpointerenter=()=>{if(document.readyState==='complete')wake()};
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let dive=null; // the way back to the top, see warp.js
-const LINK=1; // raise this here and in warp.js when the two change together, so a cached older half is ignored
+const LINK=1; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -324,8 +329,10 @@ function wake(){
  awake=true;
  for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
  if(index>=0)dress();
- // The two flights through light come last. Until they are here, or if they never arrive, the page simply scrolls.
- if(!window.warp&&!reduced.matches){const s=document.createElement('script');s.src='warp.js';document.body.append(s)}
+ // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
+ // simply scrolls and the sculpture simply turns.
+ const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js')}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -649,7 +656,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){
@@ -678,6 +685,8 @@ uniform vec3 paint[25]; // five colours, each as shadow, body, lift, shine and r
 uniform float wave[3];
 uniform vec3 pluck[3]; // where the tube was tugged, how far the wave has gone, how strong it still is
 uniform float flow,wire,fill;
+uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
+uniform float bent;
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
 out vec3 n; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
@@ -704,12 +713,17 @@ vec4 curve(float t,float k){
  return vec4(2.86*c,2.86*s,.08*cos(8.*t),.54);
 }
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
+vec3 pulled(float t){
+ float u=fract(t/6.2831853)*48.,q=fract(u),r=1.-q;int i=int(u);
+ return (soft[(i+47)%48].xyz*r*r*r+soft[i%48].xyz*(3.*q*q*q-6.*q*q+4.)+soft[(i+1)%48].xyz*(3.*r*r*r-6.*r*r+4.)+soft[(i+2)%48].xyz*q*q*q)/6.;
+}
 vec4 path(float t){
  // A change of form travels round the tube instead of happening everywhere at once.
  // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
  float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
  vec4 u=form(t,a),v=form(t,b);
- return vec4(mix(u.xyz,v.xyz,m),u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
+ vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
+ return vec4(p,u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
 float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
@@ -788,7 +802,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','soft','bent'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -798,7 +812,7 @@ function mixed(i){
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
-let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0;
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0,spread=1;
 function compile(){
  program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -835,7 +849,7 @@ function build(){
 }
 function resolution(){
  // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
- return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
+ return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48*(motion.soft?.wide||1)));
 }
 function frame(t){
  requestAnimationFrame(frame);
@@ -847,7 +861,7 @@ function frame(t){
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,wide=soft?.wide||1,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
@@ -857,10 +871,13 @@ function frame(t){
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz].join();
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
+ // A pulled tube reaches beyond its square, so the square grows with it and the tube keeps its size.
+ if(wide!==spread){spread=wide;const s=1/3.92/wide;gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);canvas.style.transform=wide>1?'scale('+wide+')':''}
+ gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
@@ -887,7 +904,7 @@ function start(){
  if(!gl){art.classList.add('still');return}
  prepare();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;spread=1;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
 // The page paints its text first.
@@ -1663,6 +1680,225 @@ window.warp=(dt,x,y,mobile)=>{
  move(cam);
  if(now>BURST+.3&&set.live&&set.pieces.every(p=>p.done)||now>BURST+2.2){ground.style.opacity='';finish(mobile)}
 };
+})();
+</script>
+<script>(()=>{
+if(typeof LINK==='undefined'||LINK!==1||reduced.matches)return;
+// The sculpture can be held. Points along the tube are tied to their neighbours and to the form they belong to, so a pull in
+// one place draws the rest along, strands push each other aside, and letting go sends the tube ringing back into shape.
+// The same tube shoves the big letters it runs into. All of it sleeps, at no cost, until a pointer touches the tube.
+const N=48,STEP=1/240,TAU=Math.PI*2;
+const d=new Float32Array(N*3),v=new Float32Array(N*3),f=new Float32Array(N*3),rest=new Float32Array(N*3),seen=new Float32Array(N*3);
+const points=new Float32Array(N*4);
+let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=1,over=false,px=0,py=0,pt=0,thick=.8;
+motion.soft={points,wide:1,rev:0};
+const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92;
+// The forms, as the vertex shader draws them.
+function curve(t,k){
+ const c=Math.cos(t),s=Math.sin(t);
+ if(k===0){const r=1.88+.86*Math.cos(3*t);return [r*Math.cos(2*t)-.22,r*Math.sin(2*t),.98*Math.sin(3*t),.77]}
+ if(k===1)return [2.84*c,1.66*Math.sin(2*t),1.27*s,.81];
+ if(k===2){const r=2.04+.75*Math.cos(5*t);return [r*c,r*s,1.05*Math.sin(5*t),.68]}
+ if(k===3)return [2.22*c,2.22*s,1.57*Math.sin(3*t),.86];
+ return [2.86*c,2.86*s,.08*Math.cos(8*t),.54];
+}
+function place(t){
+ const {a,b,mix}=motion,late=.25*(.5-.5*Math.cos(t-.8)),m=ease(mix*1.25-late),u=curve(t,a>4?b:a),w=curve(t,b);
+ return [lerp(u[0],w[0],m),lerp(u[1],w[1],m),lerp(u[2],w[2],m),u[3]*(w[3]/u[3])**ease(mix)];
+}
+let R=[1,0,0,0,1,0,0,0,1];
+function pose(){
+ const {rx,ry,rz}=motion,a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),s=Math.sin(ry),e=Math.cos(rz),g=Math.sin(rz);
+ R=[c*e,a*g+b*e*s,b*g-a*e*s,-c*g,a*e-b*g*s,b*e+a*g*s,s,-b*c,a*c];
+ for(let i=0;i<N;i++){const q=place(i/N*TAU);rest[i*3]=q[0];rest[i*3+1]=q[1];rest[i*3+2]=q[2];thick=q[3]}
+}
+const toView=(x,y,z)=>[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];
+const toForm=(x,y,z)=>[R[0]*x+R[1]*y+R[2]*z,R[3]*x+R[4]*y+R[5]*z,R[6]*x+R[7]*y+R[8]*z];
+// The displacement between the points is a smooth curve, the same one the shader draws.
+function weights(u){
+ const i=Math.floor(u),q=u-i,r=1-q;
+ return [[(i-1+N)%N,r*r*r/6],[i%N,(3*q*q*q-6*q*q+4)/6],[(i+1)%N,(3*r*r*r-6*r*r+4)/6],[(i+2)%N,q*q*q/6]];
+}
+function blend(list,u){let x=0,y=0,z=0;for(const [i,w] of weights(u)){x+=list[i*3]*w;y+=list[i*3+1]*w;z+=list[i*3+2]*w}return [x,y,z]}
+const unit=()=>7.84/motion.size,view=(x,y)=>[(x-motion.at[0])*unit(),(motion.at[1]-y)*unit()];
+// The strand nearest to the eye under the pointer.
+function find(x,y,reach){
+ if(calm()||!motion.at)return null;
+ const [X,Y]=view(x,y);
+ if(Math.hypot(X,Y)>7)return null;
+ pose();
+ let best=null;
+ for(let j=0;j<N*4;j++){
+  const u=j/4,q=place(u/N*TAU),e=blend(d,u),p=toView(q[0]+e[0],q[1]+e[1],q[2]+e[2]),gap=Math.hypot(p[0]-X,p[1]-Y);
+  if(gap<q[3]*reach&&(!best||p[2]-gap*.5>best.z-best.gap*.5))best={u,z:p[2],gap,dx:p[0]-X,dy:p[1]-Y};
+ }
+ return best;
+}
+const wakeUp=()=>{if(!awakeFor){before=performance.now();spare=0;requestAnimationFrame(run)}awakeFor=1};
+const control='a,button,input,dialog,.film,.strip';
+addEventListener('pointerdown',e=>{
+ if(e.button||hold||e.target.closest?.(control)&&e.target.id!=='grab')return;
+ const at=find(e.clientX,e.clientY,e.pointerType==='mouse'?1.12:1.5);
+ if(!at)return;
+ hold={id:e.pointerId,u:at.u,dx:at.dx,dy:at.dy,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,pull:0};
+ motion.held=true;document.documentElement.classList.add('holding');wakeUp();
+});
+addEventListener('mousedown',e=>{if(hold&&e.target.id!=='grab')e.preventDefault()});
+addEventListener('pointermove',e=>{
+ if(hold){if(e.pointerId===hold.id){hold.x=e.clientX;hold.y=e.clientY}return}
+ if(e.pointerType!=='mouse'||e.buttons)return;
+ // A mouse passing over the tube strokes it.
+ const now=performance.now(),gap=Math.max(.004,(now-pt)/1000),mx=e.clientX-px,my=e.clientY-py;
+ px=e.clientX;py=e.clientY;pt=now;
+ const at=e.target.closest?.(control)&&e.target.id!=='grab'?null:find(px,py,1.12);
+ if(!!at!==over){over=!!at;document.documentElement.classList.toggle('holdable',over)}
+ if(!at||gap>.12)return;
+ const k=unit()*.18/gap,speed=Math.hypot(mx,my)*k,cap=speed>4.6?4.6/speed:1;
+ if(speed<.25)return;
+ const push=toForm(mx*k*cap,-my*k*cap,0);
+ for(let j=-3;j<=3;j++){const i=(Math.round(at.u)+j+N)%N,w=Math.exp(-j*j/4);for(let c=0;c<3;c++)v[i*3+c]+=push[c]*w}
+ wakeUp();
+},{passive:true});
+function release(e){
+ if(!hold||e&&e.pointerId!==hold.id)return;
+ // The ribs carry the tug on round the tube.
+ if(hold.pull>.35)pluck(hold.u/N*TAU,Math.min(40,10+hold.pull*12));
+ hold=null;motion.held=false;document.documentElement.classList.remove('holding');
+}
+for(const type of ['pointerup','pointercancel'])addEventListener(type,release);
+addEventListener('blur',()=>release());
+
+// Tension passes a pull along, stiffness keeps the bend round, and a weak spring remembers the form.
+const TENSION=4300,BEND=3600,HOME=112,DRAG=2.9,INNER=34;
+function step(target){
+ const h=STEP;
+ for(let i=0;i<N;i++)for(let c=0;c<3;c++){
+  const o=k=>d[((i+k+N)%N)*3+c],at=i*3+c,near=o(1)+o(-1)-2*o(0);
+  f[at]=TENSION*near-BEND*(o(2)+o(-2)-4*(o(1)+o(-1))+6*o(0))-HOME*o(0)-DRAG*v[at]+INNER*(v[((i+1)%N)*3+c]+v[((i-1+N)%N)*3+c]-2*v[at]);
+ }
+ // Strands cannot pass through each other. Where the form itself brings them closer, that distance is the limit.
+ for(let i=0;i<N;i++)for(let j=i+5;j<N;j++){
+  if(i+N-j<5)continue;
+  const a=i*3,b=j*3,rx=rest[a]-rest[b],ry=rest[a+1]-rest[b+1],rz=rest[a+2]-rest[b+2];
+  const x=rx+d[a]-d[b],y=ry+d[a+1]-d[b+1],z=rz+d[a+2]-d[b+2],l=x*x+y*y+z*z,full=thick*2.1;
+  if(l>=full*full)continue;
+  const limit=Math.min(full,Math.sqrt(rx*rx+ry*ry+rz*rz)*.98),far=Math.sqrt(l)||.001;
+  if(far>=limit)continue;
+  const k=2600*(limit-far)/far;
+  f[a]+=x*k;f[a+1]+=y*k;f[a+2]+=z*k;f[b]-=x*k;f[b+1]-=y*k;f[b+2]-=z*k;
+ }
+ if(target){
+  const e=blend(d,hold.u),s=blend(v,hold.u),q=hold.home,p=toView(q[0]+e[0],q[1]+e[1],q[2]+e[2]),g=toForm(target[0]-p[0],target[1]-p[1],0);
+  for(const [i,w] of weights(hold.u))for(let c=0;c<3;c++)f[i*3+c]+=w*(12000*g[c]-150*s[c]);
+ }
+ for(let k=0;k<N*3;k++){v[k]+=f[k]*h;d[k]+=v[k]*h}
+}
+function run(now){
+ const dt=Math.min(.04,(now-before)/1000);before=now;
+ if(!awakeFor)return;
+ if(calm()){if(hold)release();for(let k=0;k<N*3;k++){d[k]*=.8;v[k]*=.6}}
+ else{
+  pose();
+  let target=null;
+  if(hold){
+   // Like rubber, it gives less the further it is pulled.
+   const q=hold.home=place(hold.u/N*TAU),o=toView(q[0],q[1],q[2]),[X,Y]=view(hold.x,hold.y);
+   let x=X+hold.dx-o[0],y=Y+hold.dy-o[1];const far=Math.hypot(x,y)||.001,most=motion.reach||4.6,k=most*Math.tanh(far/most)/far;
+   x*=k;y*=k;hold.pull=far*k;target=[o[0]+x,o[1]+y];
+   // The pull also turns the whole body, as it would turn anything hung in the air.
+   if(progress<.12){const z=Math.max(-2,Math.min(2.4,o[2]));turnX+=x*z*2.1*dt;turnY-=y*z*1.3*dt}
+  }
+  for(spare+=dt;spare>=STEP;spare-=STEP)step(target);
+ }
+ const slow=Math.exp(-dt*(hold?3.4:1.7));turnX*=slow;turnY*=slow;dx+=turnX*dt;dy+=turnY*dt;
+ shove(dt);
+ let most=0,fast=0;
+ for(let i=0;i<N;i++){
+  const a=i*3;points[i*4]=d[a];points[i*4+1]=d[a+1];points[i*4+2]=d[a+2];
+  most=Math.max(most,Math.abs(d[a]),Math.abs(d[a+1]),Math.abs(d[a+2]));fast=Math.max(fast,Math.abs(v[a]),Math.abs(v[a+1]),Math.abs(v[a+2]));
+ }
+ // The canvas grows while the tube reaches out of its square.
+ if(hold&&hold.pull>.25||most>.45)wide=1.75;else if(most<.12)wide=1;
+ if(!hold&&most<.002&&fast<.02&&Math.abs(turnX)+Math.abs(turnY)<.01&&!shoved){d.fill(0);v.fill(0);points.fill(0);awakeFor=0;wide=1}
+ motion.soft.on=awakeFor>0;motion.soft.wide=wide;motion.soft.rev++;
+ if(awakeFor)requestAnimationFrame(run);
+}
+
+// Everything around the tube stands in the same space. Titles are cut into letters and texts into words when the tube first
+// reaches them, buttons and cards move whole, and all of it is put back once it has settled.
+let scene=null,shoved=false;
+const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
+function cut([texts,whole]){
+ const bits=[],undo=[];
+ const add=(el,r,scale,row,tall,own)=>bits.push({el,scale,row,own,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});
+ texts.forEach((css,words)=>all(css).forEach(line=>{
+  const walk=document.createTreeWalker(line,NodeFilter.SHOW_TEXT),found=[];
+  while(walk.nextNode())if(walk.currentNode.data.trim())found.push(walk.currentNode);
+  const scale=line.getBoundingClientRect().width/line.offsetWidth||1;
+  for(const text of found){
+   const parts=words?text.data.split(/(\s+)/).filter(Boolean):[...text.data],range=document.createRange();let at=0;
+   const rects=parts.map(part=>{range.setStart(text,at);range.setEnd(text,at+=part.length);return range.getBoundingClientRect()});
+   const box=document.createElement('x-text'),made=parts.map(part=>{if(!part.trim()){box.append(part);return null}const b=document.createElement('x-bit');b.textContent=part;box.append(b);return b});
+   text.replaceWith(box);undo.push(()=>box.replaceWith(text));
+   made.forEach((el,i)=>{
+    if(!el)return;
+    if(!words){const shift=(rects[i].left-el.getBoundingClientRect().left)/scale;if(Math.abs(shift)>.01)el.style.marginLeft=shift+'px'}
+    add(el,rects[i],scale,css+Math.round(rects[i].top),words?.5:.36);
+   });
+  }
+ }));
+ for(const el of all(whole)){
+  const {transition}=el.style;el.style.transition='none';add(el,el.getBoundingClientRect(),1,null,.5,true);
+  undo.push(()=>{el.style.translate=el.style.rotate='';el.style.transition=transition});
+ }
+ scene={bits,undo,page:Math.round(progress)};stage.classList.add('loose');
+}
+function mend(){scene?.undo.forEach(back=>back());scene=null;shoved=false;stage.classList.remove('loose')}
+function shove(dt){
+ if(scene&&(Math.abs(progress-scene.page)>.02||dive)){mend();return}
+ if(Math.abs(progress-Math.round(progress))>.01||calm())return;
+ const k=1/unit(),[ox,oy]=motion.at,near=[];
+ for(let i=0;i<N;i++){
+  const a=i*3,far=Math.hypot(d[a],d[a+1],d[a+2]);if(far<.3)continue;
+  const p=toView(rest[a]+d[a],rest[a+1]+d[a+1],rest[a+2]+d[a+2]);
+  near.push([ox+p[0]*k,oy-p[1]*k,ease((far-.3)/.7)]);
+ }
+ const radius=thick*k*1.1;
+ if(!scene){
+  if(!near.length)return;
+  const list=cast(),spots=all([...list[0],list[1]].join()).map(el=>el.getBoundingClientRect());
+  if(!near.some(([x,y])=>spots.some(s=>x>s.left-radius&&x<s.right+radius&&y>s.top-radius&&y<s.bottom+radius)))return;
+  cut(list);
+ }
+ const bits=scene.bits;let moving=0;
+ for(let n=0,steps=Math.max(1,Math.round(dt*240)),h=dt/steps;n<steps;n++)bits.forEach((b,j)=>{
+  let fx=-150*b.dx-11*b.vx,fy=-150*b.dy-11*b.vy,fa=-170*b.a-10*b.va;
+  // Letters and words of one line lean on each other, so a shove runs along it instead of piling them up.
+  if(b.row)for(const s of [-1,1]){
+   const o=bits[j+s];if(o?.row!==b.row)continue;
+   const gap=(o.dx-b.dx)*s;fx+=(gap<0?1900:60)*(o.dx-b.dx)+(gap<0?14*(o.vx-b.vx):0);fy+=60*(o.dy-b.dy);
+  }
+  const X=b.x+b.dx,Y=b.y+b.dy;
+  for(const [x,y,w] of near){
+   const qx=Math.max(X-b.w,Math.min(X+b.w,x)),qy=Math.max(Y-b.h,Math.min(Y+b.h,y));let nx=qx-x,ny=qy-y,gap=Math.hypot(nx,ny);
+   if(gap>=radius)continue;
+   if(gap<1){nx=X-x;ny=Y-y;gap=Math.hypot(nx,ny)||1;nx/=gap;ny/=gap;gap=0}else{nx/=gap;ny/=gap}
+   const push=520*w*(radius-gap);
+   fx+=nx*push;fy+=ny*push;fa+=((qx-X)*ny-(qy-Y)*nx)*push/(b.w*b.w+b.h*b.h)*.45;
+  }
+  b.vx+=fx*h;b.vy+=fy*h;b.va+=fa*h;b.dx+=b.vx*h;b.dy+=b.vy*h;b.a=Math.max(-.7,Math.min(.7,b.a+b.va*h));
+ });
+ for(const b of bits){
+  const size=Math.max(Math.abs(b.dx),Math.abs(b.dy),Math.abs(b.vx)*.05,Math.abs(b.vy)*.05,Math.abs(b.a)*60);
+  moving=Math.max(moving,size);
+  if(size<.01&&!b.moved)continue;
+  b.moved=true;const go=`${(b.dx/b.scale).toFixed(2)}px${b.own?' ':','}${b.dy.toFixed(2)}px`,turn=b.a.toFixed(4)+'rad';
+  if(b.own){b.el.style.translate=go;b.el.style.rotate=turn}else b.el.style.transform=`translate(${go}) rotate(${turn})`;
+ }
+ shoved=moving>.15||near.length>0;
+ if(!shoved)mend();
+}
+addEventListener('resize',()=>{release();mend()});
 })();
 </script>
 </body></html>

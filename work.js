@@ -40,14 +40,16 @@ grab.onpointermove=e=>{
  if(!drag)return;
  const x=e.clientX-drag.x,y=e.clientY-drag.y;
  drag.dist+=Math.hypot(x,y);drag.x=e.clientX;drag.y=e.clientY;
+ if(motion.held)return; // the tube itself is being pulled, see soft.js
  dx+=x*.011;dy+=y*.011;vx=Math.max(-.12,Math.min(.12,x*.009));motion.rev++;
 };
 grab.onpointerup=()=>{if(drag&&drag.dist<6)morph(1);else if(Math.abs(vx)>.02)pluck(vx>0?0:3.14,28);drag=null};
 grab.onpointercancel=()=>drag=null;
+grab.onpointerenter=()=>{if(document.readyState==='complete')wake()};
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let dive=null; // the way back to the top, see warp.js
-const LINK=1; // raise this here and in warp.js when the two change together, so a cached older half is ignored
+const LINK=1; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -80,8 +82,10 @@ function wake(){
  awake=true;
  for(const img of all('img[data-src]')){img.src=img.dataset.src;img.removeAttribute('data-src')}
  if(index>=0)dress();
- // The two flights through light come last. Until they are here, or if they never arrive, the page simply scrolls.
- if(!window.warp&&!reduced.matches){const s=document.createElement('script');s.src='warp.js';document.body.append(s)}
+ // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
+ // simply scrolls and the sculpture simply turns.
+ const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js')}
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -405,7 +409,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],busy:!!drag||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){
