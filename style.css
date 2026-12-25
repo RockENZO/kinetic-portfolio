@@ -59,6 +59,9 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,#43211240,transparent 70%);filter:blur(7px)}
 #grab{position:absolute;inset:0 0 6%;width:100%;touch-action:pan-y;cursor:grab}
 #grab:active{cursor:grabbing}
+.holdable .stage{cursor:grab}
+.holding,.holding *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+x-bit{display:inline-block}
 .dial{position:absolute;bottom:-1.5%;left:50%;translate:-50%;white-space:nowrap;gap:1vw}
 .dial button,.selector button:not(.strip button){font:22px Arial;width:40px;height:40px}
 #shape{min-width:13ch;text-align:center}
@@ -71,7 +74,7 @@ canvas{width:100%;height:100%;opacity:0}
 canvas.warp{opacity:1}
 .sheets{z-index:7;display:none}
 .leaping .about,.leaping .work{z-index:4}
-.leaping h1 span{clip-path:none}
+.leaping h1 span,.loose h1 span{clip-path:none}
 .leaping .info h2 span{overflow:visible}
 x-bit,.leaping small{display:inline-block}
 .leaping header,.leaping .base{transition:border-color .45s var(--glide)}

@@ -13,6 +13,8 @@ uniform vec3 paint[25]; // five colours, each as shadow, body, lift, shine and r
 uniform float wave[3];
 uniform vec3 pluck[3]; // where the tube was tugged, how far the wave has gone, how strong it still is
 uniform float flow,wire,fill;
+uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
+uniform float bent;
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
 out vec3 n; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
@@ -39,12 +41,17 @@ vec4 curve(float t,float k){
  return vec4(2.86*c,2.86*s,.08*cos(8.*t),.54);
 }
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
+vec3 pulled(float t){
+ float u=fract(t/6.2831853)*48.,q=fract(u),r=1.-q;int i=int(u);
+ return (soft[(i+47)%48].xyz*r*r*r+soft[i%48].xyz*(3.*q*q*q-6.*q*q+4.)+soft[(i+1)%48].xyz*(3.*r*r*r-6.*r*r+4.)+soft[(i+2)%48].xyz*q*q*q)/6.;
+}
 vec4 path(float t){
  // A change of form travels round the tube instead of happening everywhere at once.
  // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
  float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
  vec4 u=form(t,a),v=form(t,b);
- return vec4(mix(u.xyz,v.xyz,m),u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
+ vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
+ return vec4(p,u.w*pow(v.w/u.w,smoothstep(0.,1.,blend)));
 }
 float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
@@ -123,7 +130,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','soft','bent'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -133,7 +140,7 @@ function mixed(i){
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
-let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0;
+let gl,uniforms,count,program,ready=false,last=-100,drawn='',side=0,opened=0,spread=1;
 function compile(){
  program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -170,7 +177,7 @@ function build(){
 }
 function resolution(){
  // The demo frame is sized in screen pixels; the big sculpture is supersampled a little.
- return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48));
+ return Math.min(1900,Math.round(motion.demo?motion.size*Math.min(2,Math.max(1.5,devicePixelRatio)):Math.min(innerHeight,innerWidth)*1.48*(motion.soft?.wide||1)));
 }
 function frame(t){
  requestAnimationFrame(frame);
@@ -182,7 +189,7 @@ function frame(t){
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,wide=soft?.wide||1,size=resolution(),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
@@ -192,10 +199,13 @@ function frame(t){
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz].join();
+ const state=[size,m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,m.rx,ry,m.rz,soft?.rev].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(size!==side){side=canvas.width=canvas.height=size;gl.viewport(0,0,size,size)}
+ // A pulled tube reaches beyond its square, so the square grows with it and the tube keeps its size.
+ if(wide!==spread){spread=wide;const s=1/3.92/wide;gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);canvas.style.transform=wide>1?'scale('+wide+')':''}
+ gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
@@ -222,7 +232,7 @@ function start(){
  if(!gl){art.classList.add('still');return}
  prepare();
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();motion.ready=ready=false});
- canvas.addEventListener('webglcontextrestored',()=>{side=0;drawn='';prepare()});
+ canvas.addEventListener('webglcontextrestored',()=>{side=0;spread=1;drawn='';prepare()});
  requestAnimationFrame(frame);
 }
 // The page paints its text first.

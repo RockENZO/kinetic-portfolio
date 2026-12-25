@@ -13,12 +13,12 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 ## Interaction
 
 - The mouse carries a small light. The ribs near it brighten, the shadow falls away from it and the glow behind each project leans towards it. On a phone the light follows the finger and moves by itself on the first page.
-- Drag the sculpture to spin it. Click it or use its arrows to change form.
+- Pull the tube and it bends, stretches and turns, and it rings back into shape when you let go. It pushes the titles, buttons and cards it runs into. This works on the first page, on Selected Work and on About. Drag beside the tube to only spin it. Click it or use its arrows to change form.
 - Scroll through the ring, pick a thumbnail or use Work to enter the projects.
 - The lit part of a frame shows how far the recording has played. Drag along the frame to seek.
 - Switch projects with the arrow keys. Space toggles playback when the page has focus.
 - Back to top, and the logo from any project, turn the sculpture into a wormhole. Every letter, button and picture bends like a soft sheet as it is pulled in, circles in the tunnel, and is thrown out at the other end, where it finds its place on the first page. Scrolling or pressing a key speeds it up.
-- The browser’s reduced motion setting disables autoplay, smooth scrolling, the moving light and continuous rotation.
+- The browser’s reduced motion setting disables autoplay, smooth scrolling, the moving light and continuous rotation. The tube then only spins.
 
 ## Editing
 
@@ -28,6 +28,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `sculpture.js`: the tube, its forms, the opening, the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).
 - `light.js`: the light behind each demo.
 - `warp.js`: the wormhole, and the streaks of light on the way into the first project. It is fetched after the first screen, lowers its resolution where frames take too long, and gives way to plain scrolling if that is not enough. If you change what `work.js` and `warp.js` expect from each other, raise `LINK` in both.
+- `soft.js`: the give of the tube, simulated as 48 points tied to their neighbours, and everything it shoves. It is also fetched after the first screen, and does no work until the pointer touches the tube.
 
 Every recording in `media` needs an MP4, a WebP still with the same name, a 512 px copy in `media/thumbs` and a 176 px copy in `media/thumbs/mini`. The first screen loads only the 176 px copies. The rest follows when the visitor starts to move or the page has settled.
 
