@@ -396,9 +396,29 @@ function turnDay(angle){
  if(rest===null){rest=sky.moving?0:hour;hour=sky.shift;sky.turn(hour);coast=0}
  hour-=angle*24/6.28319;turned=performance.now();
 }
-// The sun, and after dark the moon, can be taken by hand and drawn along its path. Both lean towards a pointer that comes near.
-const orb=$('.orb'),pull={x:0,y:0,grown:1,to:[0,0,1],held:null};
-const body=()=>!sky||dive||progress>.12&&progress<8.9?null:sky.high>-2.4?{at:sky.sun,r:Math.min(width,height)*.115}:sky.moon?{at:sky.moon,r:Math.min(width,height)*.042}:null;
+// The sun, and after dark the moon, can be taken by hand. It goes wherever the hand goes, and the hour follows from where it is:
+// over the top is noon, below the horizon is night, once round is a day. Let go, and it glides to its real place for that hour.
+// Both lean towards a pointer that comes near.
+const orb=$('.orb'),pull={x:0,y:0,vx:0,vy:0,grown:1,to:[0,0,1],held:null,moon:false};
+const inView=()=>sky&&!dive&&(progress<.12||progress>8.9);
+const body=()=>!inView()?null:sky.high>-2.4?{at:sky.sun,r:Math.min(width,height)*.115}:sky.moon?{at:sky.moon,r:Math.min(width,height)*.042,moon:true}:null;
+const pivot=()=>[width*.5,height*((progress>5?1:.89)-.3)],around=(x,y)=>{const [a,b]=pivot();return Math.atan2(y-b,x-a)};
+const nearer=v=>v-6.28319*Math.round(v/6.28319);
+// How far round its loop the body is at each moment of the day, starting from now.
+function loop(moon){
+ const half=moon?12.42:12,list=[],at=h=>{const t=sky.days(sky.now+h*36e5),[x,y]=sky.place(...(moon?sky.moonAt(t):sky.sunAt(t)));return around(x*width,y*height)};
+ let last=at(-half),sum=0;
+ for(let i=-72;i<=72;i++){const h=i/72*half,a=at(h);sum+=nearer(a-last);last=a;list.push([h,sum])}
+ const zero=list[72][1],way=Math.sign(sum);let top=-9;
+ return {half,way,list:list.map(([h,a])=>[h,top=Math.max(top+1e-6,(a-zero)*way)])};
+}
+function hoursAt({half,way,list},angle){
+ let a=angle*way,days=0;const first=list[0][1],full=6.28319;
+ while(a<first){a+=full;days--}while(a>=first+full){a-=full;days++}
+ let k=1;while(k<list.length-1&&list[k][1]<a)k++;
+ const [h,p]=list[k-1],[g,q]=list[k];
+ return lerp(h,g,clamp((a-p)/(q-p)))+days*half*2;
+}
 if(orb&&sky){
  addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse'||pull.held)return;
@@ -407,50 +427,71 @@ if(orb&&sky){
   pull.to=[x*lean,y*lean,1+.1*k];
  },{passive:true});
  orb.onpointerdown=e=>{
-  if(e.button||motion.soft?.find(e.clientX,e.clientY,1.12))return; // the tube hangs in front of it
+  const b=body();
+  if(!b||e.button||motion.soft?.find(e.clientX,e.clientY,1.12))return; // the tube hangs in front of it
   wake();orb.setPointerCapture(e.pointerId);document.documentElement.classList.add('orbiting');
-  if(rest!==null||sky.moving){rest=null;hour=sky.shift;sky.turn(hour)}
-  coast=0;pull.held={x:e.clientX,y:e.clientY,far:0,v:0,t:e.timeStamp,moon:sky.high<=-2.4,way:null};pull.to=[0,0,1.12];
- };
- // Its path at this moment, in pixels an hour. Below the horizon it keeps the last one, so a hand can go on through the night.
- const path=h=>{
-  const now=[-.1,.1].map(d=>{const t=sky.days(sky.now+d*36e5),[high,way]=h.moon?sky.moonAt(t):sky.overhead(...sky.equator(sky.sunLong(t)),t);return [...sky.place(high,way),high]});
-  const way=[(now[1][0]-now[0][0])*width/.2,(now[1][1]-now[0][1])*height/.2],pace=Math.hypot(...way);
-  if(!h.way||now[0][3]>-3&&pace<width*.6)h.way=way;
-  return h.way;
+  if(rest!==null||sky.moving){rest=null;sky.turn(sky.shift)}
+  hour=sky.shift;coast=0;
+  if(pull.moon!==!!b.moon)pull.x=pull.y=pull.vx=pull.vy=0;
+  const x=b.at[0]*width+pull.x,y=b.at[1]*height+pull.y;sky.carried=!!b.moon;
+  pull.held={far:0,px:e.clientX,py:e.clientY,gapX:x-e.clientX,gapY:y-e.clientY,x,y,toX:x,toY:y,angle:around(b.at[0]*width,b.at[1]*height),turned:0,from:hour,loop:loop(b.moon)};
+  pull.moon=!!b.moon;pull.to=[0,0,1.12];
  };
  orb.onpointermove=e=>{
   const h=pull.held;if(!h)return;
-  const x=e.clientX-h.x,y=e.clientY-h.y,gap=Math.max(4,e.timeStamp-h.t);h.x=e.clientX;h.y=e.clientY;h.t=e.timeStamp;h.far+=Math.hypot(x,y);
-  if(h.far<5)return;
-  const [a,b]=path(h),step=Math.max(-1.5,Math.min(1.5,(x*a+y*b)/Math.max(1600,a*a+b*b)));
-  hour+=step;h.v=lerp(h.v,step/gap*1000,.4);
+  h.far+=Math.hypot(e.clientX-h.px,e.clientY-h.py);h.px=e.clientX;h.py=e.clientY;
+  if(h.far>=5){h.toX=h.px+h.gapX;h.toY=h.py+h.gapY}
  };
  const drop=e=>{
   const h=pull.held;if(!h)return;
-  pull.held=null;pull.to=[0,0,1];document.documentElement.classList.remove('orbiting');
-  if(e.type==='pointercancel')return;
-  if(h.far>=5){if(e.timeStamp-h.t<90)coast=Math.max(-9,Math.min(9,h.v));return}
+  pull.held=null;pull.to=[0,0,1];sky.carried=false;document.documentElement.classList.remove('orbiting');
+  if(e.type==='pointercancel'||h.far>=5)return;
   if(!sky.live)present();else if(!reduced.matches){hour=0;sky.glide(0,24,11000,soften)}
  };
  orb.onpointerup=orb.onpointercancel=drop;
 }
+// The hand's part of the motion. It runs before the hour is painted.
+function followHand(dt){
+ const h=pull.held;if(!h||h.far<5)return;
+ if(!inView()){pull.held=null;sky.carried=false;pull.to=[0,0,1];document.documentElement.classList.remove('orbiting');return}
+ // A little weight, but never behind the hand.
+ const k=reduced.matches?1:1-Math.exp(-dt*30),x=lerp(h.x,h.toX,k),y=lerp(h.y,h.toY,k);
+ pull.vx=lerp(pull.vx,(x-h.x)/dt,.4);pull.vy=lerp(pull.vy,(y-h.y)/dt,.4);h.x=x;h.y=y;
+ // Close to the middle the direction means little, so the hour waits until the hand has passed.
+ const [a,b]=pivot();if(Math.hypot(x-a,y-b)<Math.min(width,height)*.07)return;
+ const now=around(x,y);h.turned+=nearer(now-h.angle);h.angle=now;
+ hour=h.from+hoursAt(h.loop,h.turned);
+}
 let bent='';
 function reachOrb(dt){
  if(!orb)return;
- const b=body();
- const k=reduced.matches?1:1-Math.exp(-dt*9);pull.x=lerp(pull.x,pull.to[0],k);pull.y=lerp(pull.y,pull.to[1],k);pull.grown=lerp(pull.grown,pull.to[2],k);
- const now=[b?b.at.map(v=>v.toFixed(4)):'',b?.r,pull.x.toFixed(1),pull.y.toFixed(1),pull.grown.toFixed(3)].join();
+ const b=body(),h=pull.held;
+ if(!h&&b&&pull.moon!==!!b.moon&&Math.abs(pull.x)+Math.abs(pull.y)<2){pull.moon=!!b.moon;pull.x=pull.y=pull.vx=pull.vy=0}
+ const real=pull.moon?sky.moon:sky.sun;
+ if(h){if(h.far>=5&&real){pull.x=h.x-real[0]*width;pull.y=h.y-real[1]*height}}
+ else if(reduced.matches){pull.x=pull.y=0}
+ else for(let n=0;n<4;n++){ // back to its path on a soft spring, with the speed the hand gave it
+  const d=dt/4;pull.vx+=((pull.to[0]-pull.x)*95-pull.vx*15)*d;pull.vy+=((pull.to[1]-pull.y)*95-pull.vy*15)*d;pull.x+=pull.vx*d;pull.y+=pull.vy*d;
+ }
+ pull.grown=reduced.matches?1:lerp(pull.grown,pull.to[2],1-Math.exp(-dt*9));
+ const now=[b?b.at.map(v=>v.toFixed(4)):'',b?.r,pull.moon,!!h,pull.x.toFixed(1),pull.y.toFixed(1),pull.grown.toFixed(3)].join();
  if(now===bent)return;bent=now;
- const s=$('.sky')?.style;s?.setProperty('--lean-x',pull.x.toFixed(1)+'px');s?.setProperty('--lean-y',pull.y.toFixed(1)+'px');s?.setProperty('--swell',pull.grown.toFixed(3));
- orb.style.display=b||pull.held?'block':'none';if(!b)return;
- const r=Math.max(30,b.r*1.1),floor=height*(progress>5?1:width/height<=.9?.91:.89),cut=pull.held?0:Math.max(0,b.at[1]*height+r-floor);
+ const free=h||Math.abs(pull.x)+Math.abs(pull.y)>20;
+ [$('.sun'),$('.moon')].forEach((el,i)=>{
+  if(!el)return;const mine=!!i===pull.moon;
+  el.style.setProperty('--lean-x',(mine?pull.x:0).toFixed(1)+'px');el.style.setProperty('--lean-y',(mine?pull.y:0).toFixed(1)+'px');el.style.setProperty('--swell',mine?pull.grown.toFixed(3):1);
+ });
+ // The glow round the sun goes along when the sun is carried off.
+ const s=$('.sky')?.style;s?.setProperty('--free-x',(free&&!pull.moon?pull.x:0).toFixed(1)+'px');s?.setProperty('--free-y',(free&&!pull.moon?pull.y:0).toFixed(1)+'px');
+ orb.style.display=b||h?'block':'none';if(!b||h)return;
+ const r=Math.max(30,b.r*1.1),floor=height*(progress>5?1:width/height<=.9?.91:.89),cut=Math.max(0,b.at[1]*height+r-floor);
  Object.assign(orb.style,{left:b.at[0]*width+'px',top:b.at[1]*height+'px',width:r*2+'px',height:r*2+'px',clipPath:cut?'inset(0 0 '+cut+'px)':''});
 }
 function sunlight(t){
  if(!sky)return;
  const dt=Math.min(.05,sunlight.last?(t-sunlight.last)/1000:.016);sunlight.last=t;
  if(coast){hour+=coast*dt;coast*=Math.exp(-dt*3.2);if(Math.abs(coast)<.02)coast=0}
+ followHand(dt);
  if(!sky.moving&&Math.abs(hour-sky.shift)>.0005)sky.turn(reduced.matches||Math.abs(hour-sky.shift)<.004?hour:lerp(sky.shift,hour,1-Math.exp(-dt*12)));
  const gliding=sky.moving;sky.step(t);if(gliding)hour=sky.shift;
  if(rest!==null&&!drag&&!vx&&t-turned>1800&&!sky.moving){const s=sky.shift;sky.glide(s,rest,1200+Math.min(1800,Math.abs(s-rest)*160),soften);rest=null}

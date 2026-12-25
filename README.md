@@ -13,7 +13,7 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 ## Interaction
 
 - The first page and About stand in Adelaide's own light. The sun's real position at this minute sets the colour of the page, the side the tube is lit from and the length of its shadow. After sunset the tube glows from inside, under the stars and the moon phase that are really over the city: looking north from the first page, south from About.
-- Turning the sculpture turns the sky with it: once round is one day, and it finds its own way back to now. The sun and the moon lean towards a pointer that comes near and can be dragged along their path. Click the sun to watch a whole day pass.
+- Turning the sculpture turns the sky with it: once round is one day, and it finds its own way back to now. The sun and the moon lean towards a pointer that comes near and can be carried anywhere by hand: over the top is noon, below the horizon is night, and when let go they glide back to their real place for that hour. Click the sun to watch a whole day pass.
 - The clock in the header can be dragged as well. Click it to return to now, or, from now, to watch a whole day pass. The arrow keys work too, and Escape returns to now.
 - The mouse carries a small light. The ribs near it brighten, the shadow falls away from it and the glow behind each project leans towards it. On a phone the light follows the finger and moves by itself on the first page.
 - Pull the tube and it bends, stretches and turns, and it rings back into shape when you let go. It pushes the titles, buttons and cards it runs into. This works on the first page, on Selected Work and on About. Drag beside the tube to only spin it. Click it or use its arrows to change form.

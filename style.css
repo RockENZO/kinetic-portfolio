@@ -18,7 +18,7 @@ main{height:1000svh;height:calc(900svh + 100lvh)}
 .sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
 /* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
 .sky{background:
- radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100%) calc(var(--sun-y,0)*100%),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
+ radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100% + var(--free-x,0px)) calc(var(--sun-y,0)*100% + var(--free-y,0px)),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
  radial-gradient(46vmax 42vmax at var(--lamp,72% 47%),rgb(252 80 11/calc(var(--night,0)*.2)),rgb(252 80 11/calc(var(--night,0)*.07)) 45%,transparent),
  linear-gradient(var(--sky,var(--bg)),var(--bg) 52%,var(--low-sky,var(--bg)))}
 .sky::after{content:"";position:absolute;inset:0;opacity:calc(var(--grain,0)*.06);background:var(--noise)}
@@ -27,7 +27,7 @@ main{height:1000svh;height:calc(900svh + 100lvh)}
 .sun,.moon{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
 .moon{opacity:1}
 .sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);background:var(--sun);animation:breathe 3.6s ease-in-out infinite alternate}
-.moon canvas{position:absolute;opacity:1;visibility:hidden;translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
+.moon canvas{position:absolute;opacity:0;transition:opacity .6s var(--glide);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
 @keyframes breathe{to{transform:scale(1.045)}}
 /* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
 .orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}

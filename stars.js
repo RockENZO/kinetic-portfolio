@@ -16,10 +16,11 @@ for(let i=0;i<packed.length;i+=6){
 const TILT=35;
 let drawn='';
 window.stars=(heading,show)=>{
- const dark=sky.high<-3&&show,key=dark?sky.rev+'|'+heading:'';
+ // A moon that is being carried stays in the hand, by day as well.
+ const dark=(sky.high<-3||sky.carried)&&show,key=dark?sky.rev+'|'+heading+sky.carried:'';
  if(key===drawn)return;
  drawn=key;canvas.style.visibility=dark?'visible':'hidden';
- if(!dark){face.style.visibility='hidden';sky.moon=null;return}
+ if(!dark){face.style.opacity=0;sky.moon=null;return}
  const q=Math.min(2,devicePixelRatio||1),w=Math.round(width*q),h=Math.round(height*q),d=sky.days(sky.now);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}else pen.clearRect(0,0,w,h);
  const tall=width/height<=.9,ground=(heading?1:tall?.91:.89)*h,scale=Math.max(w/2.5,h/2.2),middle=ground-scale*2*Math.tan(TILT/2*RAD),base=Math.max(.62,Math.min(w,h)/q/1250)*q;
@@ -37,16 +38,16 @@ window.stars=(heading,show)=>{
 // The moon has a small canvas of its own, so it can lean towards a hand without the sky being drawn again.
 function moon(d,q,heading){
  const m=134.963+13.064993*d,long=218.316+13.176396*d+6.289*sin(m),flat=5.128*sin(93.272+13.22935*d);
- const [high,way]=sky.overhead(...sky.equator(long,flat),d),turn=((way-heading)%360+540)%360-180,up=high>-4&&Math.abs(turn)<100;
- face.style.visibility=up?'visible':'hidden';sky.moon=null;if(!up)return;
+ const [high,way]=sky.overhead(...sky.equator(long,flat),d),turn=((way-heading)%360+540)%360-180,up=sky.carried||high>-4&&Math.abs(turn)<100;
+ face.style.opacity=up?1:0;sky.moon=null;if(!up)return;
  const [x,y]=sky.place(high,way),r=Math.min(width,height)*.042*q,side=Math.ceil(r*12),c=face.getContext('2d');
- if(high>0)sky.moon=[x,y];
+ if(high>0||sky.carried)sky.moon=[x,y];
  Object.assign(face.style,{left:x*100+'%',top:y*100+'%',width:side/q+'px',height:side/q+'px'});
  if(face.width!==side)face.width=face.height=side;else c.clearRect(0,0,side,side);
  // How much of it is lit, and on which side: always the one facing the sun, even when the sun is below the horizon.
  const sun=sky.sunLong(d),[sh,sw]=sky.overhead(...sky.equator(sun),d),lit=(1-cos(long-sun)*cos(flat))/2;
  const lean=Math.atan2(cos(sh)*sin(sw-way),cos(high)*sin(sh)-sin(high)*cos(sh)*cos(sw-way));
- c.save();c.globalAlpha=Math.min(1,(-sky.high-3)/5);c.translate(side/2,side/2);
+ c.save();c.globalAlpha=Math.max(sky.carried?.85:0,Math.min(1,(-sky.high-3)/5));c.translate(side/2,side/2);
  const halo=c.createRadialGradient(0,0,r*.9,0,0,r*6);
  halo.addColorStop(0,'rgba(222,226,255,'+.2*lit+')');halo.addColorStop(.35,'rgba(200,206,255,'+.06*lit+')');halo.addColorStop(1,'rgba(200,206,255,0)');
  c.fillStyle=halo;c.fillRect(-side/2,-side/2,side,side);

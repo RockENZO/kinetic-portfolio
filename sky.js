@@ -35,10 +35,10 @@ const CREAM=[244,243,237],INK=[22,22,19];
 let shift=0,move=null,heading=0,shown='';
 // The moon, to about a third of a degree.
 const moonAt=d=>{const m=134.963+13.064993*d;return overhead(...equator(218.316+13.176396*d+6.289*sin(m),5.128*sin(93.272+13.22935*d)),d)};
-const sky=window.sky={days,moonAt,overhead,equator,sunLong,edge:[CREAM,CREAM],ink:INK,night:0,light:[0,1],warm:[1,1,1],rev:0,
+const sky=window.sky={days,moonAt,overhead,equator,sunLong,sunAt:d=>overhead(...equator(sunLong(d)),d),edge:[CREAM,CREAM],ink:INK,night:0,light:[0,1],warm:[1,1,1],rev:0,
  get now(){return Date.now()+shift*36e5},get shift(){return shift},get live(){return Math.abs(shift)<.004&&!move},get moving(){return !!move},
  // Where a height and direction land on the page, as parts of its width and height. The line above the footer is the horizon.
- place(high,way){let x=((way-heading)%360+540)%360-180;x=Math.max(-90,Math.min(90,x));return [.5+.41*sin(x),(heading?1:innerWidth/innerHeight<=.9?.91:.89)-(high>0?.726*(1-Math.exp(-high/30)):high*.0242),sin(x)]},
+ place(high,way){const x=way-heading;return [.5+.41*sin(x),(heading?1:innerWidth/innerHeight<=.9?.91:.89)-(high>0?.726*(1-Math.exp(-high/30)):high*.0242),sin(x)]},
  turn(hours){shift=hours;move=null},
  glide(from,to,ms,curve){move={from,to,ms,curve,start:0};shift=from},
  face(way){if(heading!==way){heading=way;sky.paint()}},
