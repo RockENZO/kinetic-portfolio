@@ -641,7 +641,7 @@ window.warp=(dt,x,y,mobile)=>{
  art.style.opacity=shown?swapped?ease((now-SWAP-.12)/.3):1:0;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- Object.assign(motion,{size,rx,ry,rz,show:shown,demo:false,busy:true});
+ Object.assign(motion,{size,rx,ry,rz,at:[x*width,y*height],show:shown,demo:false,busy:true});
  $('.meter').style.transform='scaleX('+dive.from/9*(1-smooth((now-.2)/(STOP-.2)))+')';
  move(cam);
  if(now>BURST+.3&&set.live&&set.pieces.every(p=>p.done)||now>BURST+2.2){ground.style.opacity='';finish(mobile)}
