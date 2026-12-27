@@ -1468,19 +1468,19 @@ function use(kind,q){
 // Where frames take too long the picture gets coarser step by step. The page only goes back to plain scrolling where even the
 // coarsest picture stutters badly. A phone that saves power shows 30 frames a second everywhere: that is its own rhythm, not a
 // sign of a slow one, so frames are held against the rhythm the page has while no effect is running.
-let grade=1,slow=0,weak=false,last=0,beat=1/60,best=1,calm=0;
-function gap(){const t=performance.now(),g=(t-last)/1000;last=t;return g}
-function listen(){
- const g=gap();if(g>.2||g<=0)return;
- best=Math.min(best,g);if(++calm===30){beat=Math.min(.036,best);best=1;calm=0}
-}
-function watch(){
- const g=gap();if(g>.4)return; // the page was away
+let grade=1,slow=0,weak=false,last=0,beat=1/60,best=1,calm=0,busy=false,drew=false;
+// Runs with every frame the browser shows, also where the page stands still, so a pause in scrolling never looks like a stutter.
+// The time up to this frame is what the frame before it cost.
+(function frame(t){
+ requestAnimationFrame(frame);
+ const g=(t-last)/1000,worked=drew;last=t;drew=busy;busy=false;
+ if(!(g>0&&g<.4))return; // the page was away
+ if(!worked){best=Math.min(best,g);if(++calm===30){beat=Math.min(.036,best);best=1;calm=0}return}
  const coarsest=grade<=.46;
  slow=Math.max(0,slow+(g>(coarsest?.075:Math.max(.027,beat*1.5))?1:-.5));
  if(slow<7)return;
  slow=0;if(coarsest)weak=true;else grade*=.8;
-}
+})(performance.now());
 const sharp=()=>grade*Math.min(1,1500/Math.max(width,height))*Math.min(1.5,Math.max(1,devicePixelRatio));
 function prepare(){
  if(gl||gl===null)return;
@@ -1933,13 +1933,11 @@ addEventListener('resize',()=>{if(dive&&(width!==dive.wide||height!==dive.tall))
 // Runs while the ring comes closer. Everything follows the page, so it plays backwards on the way out.
 let shown='';
 window.enter=(p,mobile,dt)=>{
- if(p<1||p>2)listen();
  const on=p>1.03&&p<1.985&&ready&&!weak&&index>=0;
  if(!on){if(shown){shown='';canvas.style.display='none'}return}
  const state=[p.toFixed(4),width,height,index].join();
  if(state===shown)return;
- if(shown)watch();else gap();
- shown=state;canvas.style.display='block';
+ busy=true;shown=state;canvas.style.display='block';
  const q=sharp(),k=ease((p-1.35)/.5),unit=Math.min(width,height);
  use(lines,q);
  gl.uniform2f(uniforms.focus,lerp(width*.5,place.x,k)*q,lerp(height*.535,place.y,k)*q);gl.uniform1f(uniforms.unit,unit);
@@ -1967,7 +1965,7 @@ window.leap=()=>{
 };
 // Runs after the page has worked out where the sculpture would be, and takes it from there.
 window.warp=(dt,x,y,mobile)=>{
- watch();rate=lerp(rate,rush,1-Math.exp(-dt*9));now+=dt*rate;
+ busy=true;rate=lerp(rate,rush,1-Math.exp(-dt*9));now+=dt*rate;
  if(now>=SWAP&&!swapped)swap(mobile);
  const trip=v=>(END+1)*smooth((v-GO)/(STOP-GO)),cam=trip(now),pace=(trip(now+.008)-trip(now-.008));
  const hold=(mobile?.98*width:.86*Math.min(width,height));dive.zoom=.3648*hold;
