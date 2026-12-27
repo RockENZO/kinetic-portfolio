@@ -1465,12 +1465,21 @@ function use(kind,q){
  gl.viewport(0,0,w,h);
  gl.uniform2f(uniforms.size,w,h);gl.uniform1f(uniforms.scale,q);
 }
-// Where frames take too long the picture gets coarser step by step. If that is not enough, the page goes back to plain scrolling.
-let grade=1,slow=0,weak=false;
-function watch(dt){
- slow=Math.max(0,slow+(dt>.027?1:-.5));
+// Where frames take too long the picture gets coarser step by step. The page only goes back to plain scrolling where even the
+// coarsest picture stutters badly. A phone that saves power shows 30 frames a second everywhere: that is its own rhythm, not a
+// sign of a slow one, so frames are held against the rhythm the page has while no effect is running.
+let grade=1,slow=0,weak=false,last=0,beat=1/60,best=1,calm=0;
+function gap(){const t=performance.now(),g=(t-last)/1000;last=t;return g}
+function listen(){
+ const g=gap();if(g>.2||g<=0)return;
+ best=Math.min(best,g);if(++calm===30){beat=Math.min(.036,best);best=1;calm=0}
+}
+function watch(){
+ const g=gap();if(g>.4)return; // the page was away
+ const coarsest=grade<=.46;
+ slow=Math.max(0,slow+(g>(coarsest?.075:Math.max(.027,beat*1.5))?1:-.5));
  if(slow<7)return;
- slow=0;if(grade>.46)grade*=.8;else weak=true;
+ slow=0;if(coarsest)weak=true;else grade*=.8;
 }
 const sharp=()=>grade*Math.min(1,1500/Math.max(width,height))*Math.min(1.5,Math.max(1,devicePixelRatio));
 function prepare(){
@@ -1915,19 +1924,21 @@ const impatient=e=>{if(e.cancelable&&e.type!=='pointerdown')e.preventDefault();i
 const signals=['wheel','touchmove','keydown','pointerdown'];
 function finish(mobile){
  if(!swapped)swap(mobile);
- clear();discard(old);discard(set);old=null;set={pieces:[]};dive=null;shown='';canvas.style.display=film.style.display='none';
+ clear();discard(old);discard(set);old=null;set={pieces:[]};dive=null;shown='';if(scrollY>1)scrollTo(0,0);canvas.style.display=film.style.display='none';
  stage.classList.remove('leaping','landing');stage.inert=false;dirty=true;
  for(const type of signals)removeEventListener(type,impatient);
 }
-addEventListener('resize',()=>{if(dive)finish(width/height<=.9)});
+// A phone's toolbar coming or going is no reason to stop: only a page that really changed its size is.
+addEventListener('resize',()=>{if(dive&&(width!==dive.wide||height!==dive.tall))finish(width/height<=.9)});
 // Runs while the ring comes closer. Everything follows the page, so it plays backwards on the way out.
 let shown='';
 window.enter=(p,mobile,dt)=>{
+ if(p<1||p>2)listen();
  const on=p>1.03&&p<1.985&&ready&&!weak&&index>=0;
  if(!on){if(shown){shown='';canvas.style.display='none'}return}
  const state=[p.toFixed(4),width,height,index].join();
  if(state===shown)return;
- if(shown)watch(dt);
+ if(shown)watch();else gap();
  shown=state;canvas.style.display='block';
  const q=sharp(),k=ease((p-1.35)/.5),unit=Math.min(width,height);
  use(lines,q);
@@ -1947,7 +1958,7 @@ window.leap=()=>{
  const near=progress>8.4?7:index+1,orange=[.99,.33,.05];
  // From here back through every project to the first page.
  const past=demos.slice(0,near).reverse().map(d=>rgb(d[7]));
- dive={from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
+ dive={wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
  leaving();
  stage.classList.add('leaping');stage.inert=true;
  for(const type of signals)addEventListener(type,impatient,{passive:false});
@@ -1956,7 +1967,7 @@ window.leap=()=>{
 };
 // Runs after the page has worked out where the sculpture would be, and takes it from there.
 window.warp=(dt,x,y,mobile)=>{
- watch(dt);rate=lerp(rate,rush,1-Math.exp(-dt*9));now+=dt*rate;
+ watch();rate=lerp(rate,rush,1-Math.exp(-dt*9));now+=dt*rate;
  if(now>=SWAP&&!swapped)swap(mobile);
  const trip=v=>(END+1)*smooth((v-GO)/(STOP-GO)),cam=trip(now),pace=(trip(now+.008)-trip(now-.008));
  const hold=(mobile?.98*width:.86*Math.min(width,height));dive.zoom=.3648*hold;
