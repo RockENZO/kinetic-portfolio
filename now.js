@@ -8,7 +8,7 @@ const ARROW='<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="
 look.textContent=`
 .now a,.now button{pointer-events:auto}
 .feeds{border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent)}
-.feeds button{position:relative;display:grid;grid-template-columns:6.3em 1fr auto;align-items:center;column-gap:1.1vw;width:100%;padding:1.75svh 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);text-align:left;font-size:clamp(13px,1.08vw,22px);letter-spacing:-.02em;transition:opacity .5s var(--glide),color .35s var(--glide)}
+.feeds :is(button,.credit){position:relative;display:grid;grid-template-columns:6.3em 1fr auto;align-items:center;column-gap:1.1vw;width:100%;padding:1.75svh 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);text-align:left;font-size:clamp(13px,1.08vw,22px);letter-spacing:-.02em;transition:opacity .5s var(--glide),color .35s var(--glide)}
 .feeds button:active{scale:none}
 .feeds button::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:2px;background:var(--hot);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--glide)}
 .feeds button[aria-pressed=true]:not(.missing)::before{transform:none}
@@ -16,6 +16,10 @@ look.textContent=`
 .feeds em,.feeds span{font-style:normal;grid-column:2;line-height:1.35}
 .feeds em{font-weight:600;align-self:end;white-space:nowrap}.feeds span{opacity:.62;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feeds span:empty{display:none}
+/* Open-Meteo asks for a link beside its numbers. It reads on from the wind, as part of the row. */
+.feeds>div{display:grid}.feeds>div>*{grid-area:1/1}.feeds .credit{pointer-events:none;border-color:transparent}
+.credit :is(b,em,s){visibility:hidden}.credit s{text-decoration:none}.credit u{text-decoration:none;pointer-events:auto;cursor:pointer}
+.credit:is(:hover,:focus-visible) u{text-decoration:underline;text-underline-offset:.2em}.leaping .credit,.missing+.credit{visibility:hidden}
 .feeds svg{grid-area:1/3/3/4;width:clamp(96px,9.6vw,200px);color:var(--hot)}
 .feeds .on{fill:currentColor}.feeds .off{fill:var(--ink);opacity:.16}
 .feeds .missing{cursor:default}.feeds .missing b,.feeds .missing em{opacity:.5}.feeds .missing svg{opacity:0}
@@ -30,19 +34,19 @@ look.textContent=`
 .wheel{display:none;opacity:1;max-width:none;position:absolute;left:50%;top:50%;translate:-50% -50%;width:var(--ring);height:var(--ring)}
 .still.charted{visibility:hidden}.still.charted~.reading .wheel{display:block}
 @media(max-aspect-ratio:9/10){
-.feeds button{grid-template-columns:5em 1fr auto;padding:.95svh 0;column-gap:3vw;font-size:clamp(11px,1.62svh,17px)}
+.feeds :is(button,.credit){grid-template-columns:5em 1fr auto;padding:.95svh 0;column-gap:3vw;font-size:clamp(11px,1.62svh,17px)}
 .feeds b{font-size:clamp(20px,3.5svh,40px)}
 .feeds svg{width:21vw}
 .origin{margin-top:1.2svh;font-size:10px}
 }
 @media(max-height:620px) and (min-aspect-ratio:9/10){
-.feeds button{padding:1svh 0;font-size:11px}
+.feeds :is(button,.credit){padding:1svh 0;font-size:11px}
 .origin{margin-top:1.2svh}
 }
 `;document.head.append(look);
-NOW.insertAdjacentHTML('beforeend',`<div class="feeds">${[['tokens','AI tokens'],['github','GitHub'],['weather','Weather']].map(([key,name])=>`<button data-feed="${key}" data-name="${name}" aria-pressed="false" disabled><b>–</b><em>${name}</em><span></span><svg viewBox="0 0 120 20" aria-hidden="true"><path class="off" d=""/><path class="on" d=""/></svg></button>`).join('')}</div><div class="origin"><a href="https://tokens.ci/u/RockENZO" target="_blank" rel="noopener">tokens.ci ${ARROW}</a><a href="https://github.com/RockENZO" target="_blank" rel="noopener">GitHub ${ARROW}</a><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo ${ARROW}</a></div>`);
+NOW.insertAdjacentHTML('beforeend',`<div class="feeds">${[['tokens','AI tokens'],['github','GitHub'],['weather','Weather']].map(([key,name])=>`<button data-feed="${key}" data-name="${name}" aria-pressed="false" disabled><b>–</b><em>${name}</em><span></span><svg viewBox="0 0 120 20" aria-hidden="true"><path class="off" d=""/><path class="on" d=""/></svg></button>`).map((row,i)=>i<2?row:`<div>${row}<a class="credit" href="https://open-meteo.com/" target="_blank" rel="noopener"><b>–</b><em>-</em><span><s></s><u>Open-Meteo</u></span></a></div>`).join('')}</div><div class="origin"><a href="https://tokens.ci/u/RockENZO" target="_blank" rel="noopener">tokens.ci ${ARROW}</a><a href="https://github.com/RockENZO" target="_blank" rel="noopener">GitHub ${ARROW}</a></div>`);
 $('.reading').innerHTML='<canvas class="wheel" aria-hidden="true"></canvas><small></small><strong></strong><em></em><input type="range" id="rib" min="0" max="159" value="159" aria-label="Day on the ring">';
-rows.push(...all('.feeds>button,.origin'));
+rows.push(...all('.feeds>*,.origin'));
 const N=160,ZONE='Australia/Adelaide',USER='RockENZO',DAY=864e5;
 const reading=$('.reading'),slider=$('#rib'),[when,amount,what]=['small','strong','em'].map(s=>reading.querySelector(s));
 const get=url=>fetch(url).then(r=>r.ok?r.json():Promise.reject(new Error(r.status)));
@@ -80,7 +84,7 @@ const feeds={
   const now=d.current,upTo=d.hourly.time.filter(t=>t<=now.time).length,list=d.hourly.time.slice(0,upTo).map((t,i)=>({v:d.hourly.temperature_2m[i],label:hourOf.format(t*1000)})).slice(-N);
   list[N-1]={v:now.temperature_2m,label:'Now'};
   const all=list.map(x=>x.v),low=Math.min(...all),high=Math.max(...all);
-  return {list,levels:list.map(x=>.06+.94*((x.v-low)/(high-low||1))**1.3),big:now.temperature_2m,line:'Adelaide, '+(skies.find(([code])=>now.weather_code<=code)||skies[3])[1],note:'Wind '+Math.round(now.wind_speed_10m)+' km/h'};
+  return {list,levels:list.map(x=>.06+.94*((x.v-low)/(high-low||1))**1.3),big:now.temperature_2m,line:'Adelaide, '+(skies.find(([code])=>now.weather_code<=code)||skies[3])[1],note:'Wind '+Math.round(now.wind_speed_10m)+' km/h, '};
  }}
 };
 // Thirty columns of dots, five high: the latest end of the same data, small.
@@ -102,6 +106,7 @@ function fill(name){
  r.querySelector('b').textContent=d?f.show(d.big):'–';
  r.querySelector('em').textContent=d?d.line:f.failed?r.dataset.name+': no answer right now':r.dataset.name;
  r.querySelector('span').textContent=d?d.note:'';
+ if(name==='weather')NOW.querySelector('.credit s').textContent=d?d.note:'';
  if(d)dots(r.querySelector('svg'),d.levels);
 }
 function choose(name){

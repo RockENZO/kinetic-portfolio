@@ -348,7 +348,7 @@ function discard(group){if(group?.cells){sheet.deleteBuffer(group.cells);if(grou
 const top=()=>all('.brand,.clock,nav>*');
 function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
-  ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds b,.feeds em,.feeds span,.feeds svg,.origin>*,.reading>small,.reading>strong,.reading>em')]
+  ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
   :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
