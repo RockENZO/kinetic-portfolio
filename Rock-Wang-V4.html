@@ -20,10 +20,10 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 /* The last page can be reached with a phone's toolbar shown or hidden. */
-main{height:1000svh;height:calc(900svh + 100lvh)}
+main{height:1100svh;height:calc(1000svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .stage.ours{touch-action:pinch-zoom}
-.sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+.sky,.eclipse,.home,.portal,.work,.now,.about{position:absolute;inset:0}
 /* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
 .sky{background:
  radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100% + var(--free-x,0px)) calc(var(--sun-y,0)*100% + var(--free-y,0px)),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
@@ -40,7 +40,7 @@ main{height:1000svh;height:calc(900svh + 100lvh)}
 /* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
 .orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}
 .orbiting,.orbiting *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
-.about{z-index:2;pointer-events:none}
+.now,.about{z-index:2;pointer-events:none}
 .about a,.about button,.about p{pointer-events:auto}
 
 .stars{position:absolute;inset:0;visibility:hidden;opacity:1}
@@ -67,7 +67,7 @@ sup{font:10px monospace;color:var(--mark,var(--hot))}
 .clock time{transition:color .45s var(--glide)}
 .clock.away time{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
-.name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
+.name,.now,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
 h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
 h1{margin-block:3.4svh}
 h1 span{display:block;transform-origin:left;scale:1.12 1}
@@ -87,7 +87,8 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .opening .ground,.opening header{--from:0}
 .role{font-size:clamp(17px,1.7vw,42px);letter-spacing:-.045em}
 .laboratory{position:absolute;left:48%;right:var(--g);top:15%;bottom:16%}
-.cross{position:absolute;font:18px monospace}
+.cross{position:absolute;font:18px monospace;transition:rotate .7s var(--glide),scale .7s var(--glide),color .4s var(--glide)}
+.air{position:absolute;inset:0;opacity:1;width:100%;height:100%;visibility:hidden;clip-path:inset(10svh 0 var(--ground))}
 .cross:nth-child(3),.cross:nth-child(5){right:0}
 .cross:nth-child(n+4){bottom:0}
 .ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,var(--floor,#432112),transparent 70%);opacity:.25;filter:blur(7px)}
@@ -108,7 +109,7 @@ canvas{width:100%;height:100%;opacity:0}
 .warp{position:absolute;inset:0;pointer-events:none}
 canvas.warp{opacity:1}
 .sheets{z-index:7;display:none}
-.leaping .about,.leaping .work{z-index:4}
+.leaping .now,.leaping .reading,.leaping .about,.leaping .work{z-index:4}
 .leaping h1 span,.loose h1 span{clip-path:none}
 .leaping .info h2 span{overflow:visible}
 x-bit,.leaping small{display:inline-block}
@@ -178,6 +179,11 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .about h2{font-size:min(15vw,28svh);margin:4svh 0}
 .about h2 span{color:var(--hot)}
 .about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
+/* Now: live numbers. The ring in the middle is the sculpture itself; the lists are plain lines, like the rest of the page. */
+.now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
+.now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
+.now h2 span{color:var(--hot)}
+.reading{position:absolute;z-index:2;translate:-50% -50%;width:calc(var(--ring)*.5);display:grid;justify-items:center;text-align:center;pointer-events:none;visibility:hidden}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
 .return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
 .return canvas{width:3.5em;height:3.5em;opacity:1}
@@ -219,6 +225,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .links{margin-top:2svh;font-size:13px}
 .strip{gap:1.5vw}
 .strip button{height:6svh}
+.now{width:auto;right:var(--g);top:12.5%;translate:none}
+.now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
+nav a[href="#now"]{display:none}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:2.6svh}
@@ -227,6 +236,8 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 header{height:12svh}
 .brand{font-size:18px}
 .role,.links,nav,#detail,.return{font-size:12px}
+.now h2{font-size:17svh;margin:1.2svh 0}
+.now{top:55%}
 .about h2{margin:2svh 0}
 .about p{font-size:16px}
 .return{margin-top:2.5svh}
@@ -322,7 +333,7 @@ sky.paint();
 <div class="sky"><canvas class="stars" aria-hidden="true"></canvas><div class="sun"></div><div class="moon"><canvas aria-hidden="true"></canvas></div></div><div class="eclipse"></div><div class="tint"></div>
 <header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-2" y="-19" width="4" height="38"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(22.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(45)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(67.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(90)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(112.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(135)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(157.5)"/></svg>RockENZO</a>
 <button class="clock" aria-label="Time of day in Adelaide. Use the arrow keys to move through the day"><span>Adelaide, AU &nbsp; </span><time></time></button>
-<nav><a href="#work">Work <sup>07</sup></a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></nav></header>
+<nav><a href="#work">Work <sup>07</sup></a><a href="#now">Now</a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></nav></header>
 <section class="home">
 <div class="name"><small><i></i> Software developer</small><h1><span><b>ROCK</b></span><span><b>WANG</b></span></h1>
 <div class="role">Creative coding, web &amp; applied AI.</div></div>
@@ -343,6 +354,8 @@ sky.paint();
 </div>
 <div class="selector"><div class="caption"><div><button id="prev" aria-label="Previous project"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8h-11M7 3.5L2.5 8 7 12.5"/></svg></button><span id="position"></span><button id="next" aria-label="Next project"><svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h11M9 3.5L13.5 8 9 12.5"/></svg></button></div><div class="controls"><button id="play" aria-label="Play"><svg viewBox="0 0 24 24"><path class="go" d="M8 5.2v13.6L19 12z"/><path class="stop" d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg></button><output>00:00</output><button aria-label="Fullscreen" id="full"><svg viewBox="0 0 24 24"><path class="line" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div><div class="strip"></div></div>
 </section>
+<section class="now"><small><i></i> Now / Live</small><h2>NOW<span>.</span></h2></section>
+<div class="reading empty"></div>
 <section class="about"><small><i></i> About / Rock Wang</small><h2>HELLO<span>.</span></h2><p>I’m Rock, a software developer based in Adelaide. I build interactive web experiences, computer vision tools and AI agents.</p>
 <div class="links"><a href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a><button id="more">All repositories +</button></div>
 <a href="#home" class="return"><canvas aria-hidden="true"></canvas>Back to top</a></section>
@@ -402,7 +415,8 @@ grab.onpointerenter=()=>{if(document.readyState==='complete')wake()};
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let dive=null; // the way back to the top, see warp.js
-const LINK=1; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
+const LINK=2; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
+const NOW=$('.now'),LAST=NOW?10:9; // About is the last page; a page cached before Now existed goes on without it
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -411,7 +425,7 @@ function spring(from,to,w){
 }
 function goTo(p){
  origin=null;
- p=Math.max(0,Math.min(9,p));
+ p=Math.max(0,Math.min(LAST,p));
  if(dive||p===0&&progress>1.5&&window.leap?.())return;
  if(reduced.matches){scrollTo(0,p*height);return}
  spring(progress,p,4.4);
@@ -429,6 +443,16 @@ for(const strip of all('.film,.strip,.satellites')){
   b.onclick=()=>go(i);strip.append(b);
  });
 }
+// Adelaide's weather: the last seven days, now and tomorrow. The sky and the Now page share one answer for a quarter of an hour.
+let asked=null;
+function report(){
+ if(!asked||Date.now()-asked.at>8.9e5){
+  const mine=asked={at:Date.now()};
+  mine.answer=fetch('https://api.open-meteo.com/v1/forecast?latitude=-34.93&longitude=138.6&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&past_days=7&forecast_days=2&timeformat=unixtime&timezone=Australia%2FAdelaide')
+   .then(r=>r.ok?r.json():Promise.reject(new Error(r.status))).catch(e=>{if(asked===mine)asked=null;throw e});
+ }
+ return asked.answer;
+}
 let awake=false;
 // Fetches what the pages below need: when the visitor starts to move, or once the first screen has settled.
 function wake(){
@@ -440,6 +464,8 @@ function wake(){
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
  if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js');if(sky&&!window.stars)fetchLate('stars.js')}
+ if(sky&&!window.air)fetchLate('air.js');
+ if(NOW&&!window.today)fetchLate('now.js');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -525,8 +551,9 @@ const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':
 $('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ${$('.github svg')?.outerHTML||''}</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
 $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
-all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
+all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#about':LAST}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
+const reading=$('.reading'),rows=NOW?[...NOW.children].flatMap(el=>el.matches('.feeds')?[...el.children]:el):[];
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
 const sequence=[3,2,1,0,3,1,2];
 // Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
@@ -555,10 +582,10 @@ function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
   if(touching||travel||dive||reduced.matches||document.fullscreenElement){origin=null;return}
-  const v=Math.min(9,scrollY/height);
+  const v=Math.min(LAST,scrollY/height);
   let to=Math.round(v);
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
-   to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
+   to=Math.min(LAST,Math.max(0,to+Math.sign(v-origin)));
   }
   origin=heading=null;
   if(Math.abs(to-v)>.012)spring(v,to,Math.abs(to-v)>.3?5.5:8);
@@ -571,7 +598,7 @@ for(const event of ['touchend','touchcancel'])addEventListener(event,()=>{touchi
 // A flick turns one page, however hard it is, and leaves at the speed of the hand. Flicks in a row add up.
 const free=target=>!reduced.matches&&!dive&&!document.fullscreenElement&&!target.closest?.('dialog,input,.orb,.clock');
 const resting=()=>{const to=travel?travel.to:heading;return to!==null&&Math.abs(to-progress)<1.2?to:Math.round(progress)};
-const onward=(v,base,dir)=>Math.min(9,Math.max(0,Math.abs(v-base)<1.25?base+dir:dir>0?Math.floor(v)+1:Math.ceil(v)-1));
+const onward=(v,base,dir)=>Math.min(LAST,Math.max(0,Math.abs(v-base)<1.25?base+dir:dir>0?Math.floor(v)+1:Math.ceil(v)-1));
 const REACH=1.5; // a comfortable stroke of the thumb covers a whole page
 let hand=null,ours=false,pointer=0;
 addEventListener('pointerdown',e=>pointer=e.pointerId,{passive:true});
@@ -593,7 +620,7 @@ function stroke(e){
   e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:pointer,pointerType:'touch'}));
  }
  e.preventDefault();
- hand.v=Math.min(9,Math.max(0,hand.at+(hand.y-y)/height*REACH));
+ hand.v=Math.min(LAST,Math.max(0,hand.at+(hand.y-y)/height*REACH));
  hand.trail=[...hand.trail.filter(([t])=>e.timeStamp-t<110),[e.timeStamp,y]];
  scrollTo(0,hand.v*height);
 }
@@ -642,7 +669,7 @@ addEventListener('wheel',e=>{
   return;
  }
  travel=null;origin=roll.base;
- roll.v=Math.min(9,Math.max(0,roll.v+d/height));
+ roll.v=Math.min(LAST,Math.max(0,roll.v+d/height));
  roll.trail=[...roll.trail.filter(([at])=>t-at<80),[t,d]];
  const pace=roll.trail.reduce((sum,[,part])=>sum+part,0)/80;
  if(Math.abs(pace)>1.5&&Math.abs(roll.v-roll.at)>.05){
@@ -665,7 +692,7 @@ function layout(p,mobile){
  sky?.face(p>5?180:0);$('.sky')?.classList.toggle('south',p>5);stage.style.setProperty('--home',1-ease(p/.3));stage.style.setProperty('--reach',p<.2?'auto':'none');
  $('header').style.color=night>.65?'var(--paper,var(--bg))':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
- $('.meter').style.transform='scaleX('+p/9+')';
+ $('.meter').style.transform='scaleX('+p/LAST+')';
  show(home,1-ease((p-.1)/.45));
  nodes.forEach((node,i)=>node.style.transform='translateX('+(-55*ease((p-.035*i)/.6))+'vw)');
  $('.base').style.transform='translateY('+open*125+'%)';
@@ -710,7 +737,7 @@ function layout(p,mobile){
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
- aim.next=p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
+ aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
  const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
  aim.turn=ease((part-.12)/.76)*Math.PI*2;
  // A title leaves upward and the next one follows from below, or the other way round when going back.
@@ -723,8 +750,14 @@ function layout(p,mobile){
  const k=ease((Math.abs(local)-.18-j*.027)/(.31-j*.027));
  el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
  });
- show(about,ease((p-8.48)/.45));
- about.style.transform='translateX('+((1-out)*-32)+'vw)';
+ show(about,ease((p-LAST+.52)/.45));
+ about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
+ if(NOW){
+  // On the way past, to About or back, the ring turns by without its numbers.
+  const past=hop&&travel.from!==9&&travel.to!==9,here=past?0:ease((p-8.48)/.45)*(1-ease((p-9.08)/.36));
+  show(NOW,here);show(reading,past?0:ease((p-8.7)/.26)*(1-ease((p-9.06)/.26)));motion.chart=past?0:ease((p-8.42)/.5)*(1-ease((p-9.04)/.5));
+  rows.forEach((el,i)=>{const k=1-ease((p-8.44-i*.045)/.42),off=ease((p-9.03-i*.02)/.4);el.style.transform='translate('+(-off*18)+'vw,'+k*46+'px)'});
+ }
 }
 // The button back to the top is the mouth of the wormhole in small: the same ribs under the same light, turning slowly.
 // Under a pointer or the keyboard it opens, turns faster and draws the arrow up through it.
@@ -957,7 +990,7 @@ function tick(t){
   scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
- const target=Math.min(9,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
+ const target=Math.min(LAST,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*(hand?.on?36:16)));
  speed=lerp(speed,(progress-was)/dt,.5);
  if(ours!==(!still&&progress>.5)&&!hand)takeOver(!ours);
@@ -982,7 +1015,9 @@ function tick(t){
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
  if(now<motion.played)lit=t;
  motion.played=now;
- if(p>8.45&&!dive)drawMouth(dt,still);
+ if(p>LAST-.55&&!dive)drawMouth(dt,still);
+ if(NOW&&p>7.6)window.today?.(p>7.9?1:0,t);
+ window.air?.(t,p);
  paintEdges(dt,still);
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
  movedOnce=true;lastForm=form;lastProgress=p;
@@ -994,7 +1029,7 @@ function tick(t){
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
  let rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
- let tilt=1-o;
+ let tilt=1-o,lie=0;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
   const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
@@ -1009,19 +1044,24 @@ function tick(t){
   screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
   if(motion.shut<.06||p<1.62)motion.next=aim.next;
   a=5;b=motion.next;mix=motion.shut;
-  tilt=end;rot=end*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);
-  x=lerp(place.x/width,mobile?.55:.735,end);y=lerp(place.y/height,mobile?.747:.505,end);
-  size=lerp(place.canvas,mobile?Math.min(.88*width,.43*height):Math.min(.5*width,.8*height),end);
-  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(mix*1.6);motion.framed=(1-ease(mix*2.5))*(still?1:swift((t-lit)/900));
+  // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
+  const wound=NOW?ease((p-9.1)/.8):1,open=1-wound;
+  if(NOW&&end===1)motion.next=4;
+  b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
+  tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
+  x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,mobile?lerp(.735,.747,wound):lerp(.53,.505,wound),end);
+  size=lerp(place.canvas,mobile?Math.min(lerp(1.02,.88,wound)*width,lerp(.5,.43,wound)*height):Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),end);
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(motion.shut*1.6);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
  }else{size*=1+fly*3.5;Object.assign(motion,{framed:0,fine:0,fit:1})}
- const loose=p>1.55?ease(mix):0,spin=p>1.55?motion.turn:0;
+ const loose=p>1.55?ease(motion.shut):0,spin=p>1.55?motion.turn:0;
  art.classList.toggle('framing',p>1.55&&end<.5);
  art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){
@@ -1045,7 +1085,7 @@ precision highp float;
 in vec2 uv;
 uniform mat4 modelViewMatrix,projectionMatrix;
 uniform mat3 normalMatrix;
-uniform float a,b,blend,pulse,fit,fine;
+uniform float a,b,blend,pulse,fit,fine,level;
 uniform vec4 box; // demo frame: half width, half height, corner radius, tube radius
 uniform float brand;
 uniform vec3 paint[25]; // five colours, each as shadow, body, lift, shine and rim: base, up to three newer ones, and the orange
@@ -1054,7 +1094,9 @@ uniform vec3 pluck[3]; // where the tube was tugged, how far the wave has gone, 
 uniform float flow,wire,fill;
 uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
 uniform float bent;
-flat out vec3 shadow,body,lift,shine,rim; flat out float crest; // worked out once per vertex, not per pixel
+uniform vec4 days[40]; // one value for each of the 160 ribs, see now.js
+uniform vec3 chart; // how much the ribs show them, which rib is picked and how brightly
+flat out vec3 shadow,body,lift,shine,rim; flat out float crest; flat out vec2 heat; // worked out once per vertex, not per pixel
 out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
@@ -1077,7 +1119,8 @@ vec4 curve(float t,float k){
  if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
  if(k<2.5) return vec4((2.04+.75*cos(5.*t))*vec2(c,s),1.05*sin(5.*t),.68);
  if(k<3.5) return vec4(2.22*c,2.22*s,1.57*sin(3.*t),.86);
- return vec4(2.86*c,2.86*s,.08*cos(8.*t),.54);
+ // The ring sways a little in depth. Where it leans, its ribs close up and the outline looks thinner, so on Now it lies level.
+ return vec4(2.86*c,2.86*s,.08*cos(8.*t)*(1.-level),.54);
 }
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
 vec3 pulled(float t){
@@ -1129,6 +1172,11 @@ void main(){
  float rise=-grown*m.w*.095*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
  slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
  gl_Position=projectionMatrix*vec4(pos,1.);
+ heat=vec2(1.,0.);
+ if(chart.x>0.){
+  float k=mod(floor(t*25.464791+.5),160.),d=abs(mod(k-chart.y+80.,160.)-80.);int i=int(k);
+  heat=vec2(days[i/4][i%4],chart.z*exp(-d*d*.55));
+ }
  // A new colour runs round the tube rib by rib, in the same order as the change of form.
  float turn=(floor(t*25.464791+.5)*6.2831853)/160.,order=.5-.5*cos(turn-.8);
  int from=brand>=1.?20:0; // At rest there is only one colour to look up.
@@ -1147,11 +1195,12 @@ const fragment=`#version 300 es
 precision highp float;
 out vec4 fragColor;
 uniform float framed,played,fine;
+uniform vec3 chart;
 uniform vec2 lamp;
 uniform vec4 sun; // where the daylight comes from, how far night has fallen, and how much of all this reaches the tube here
 uniform vec3 warm; // the colour of that light
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
-flat in vec3 shadow,body,lift,shine,rim; flat in float crest;
+flat in vec3 shadow,body,lift,shine,rim; flat in float crest; flat in vec2 heat;
 in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along;
 void main(){
  vec3 face=normalize(slant);
@@ -1173,6 +1222,16 @@ void main(){
  float inside=sun.z*sun.w,fold=1.-groove;
  col+=inside*(body*(.38+1.*fold*fold)+shine*.5*pow(fold,4.))*(.3+.7*abs(N.z))*(.5+.6*glow);
 
+ // On Now each rib is as bright as its day. A day with nothing in it is left in the page's own ink.
+ if(chart.x>0.){
+  float v=heat.x,some=smoothstep(0.,.04,v);
+  vec3 ash=dot(col,vec3(.42,.5,.08))*vec3(.4,.39,.37)+vec3(.035,.034,.032)*(1.+1.6*inside)*(.4+groove);
+  vec3 ember=col*(.62+.5*v)+body*(.05+.27*v*v)*groove;
+  vec3 told=mix(ash,ember,some*(.42+.58*sqrt(v)));
+  told+=(body*.55+shine*.3)*heat.y*(.35+.65*groove);
+  col=mix(col,told,chart.x);
+ }
+
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
  float left=smoothstep(-.012,.006,fract(.25-along)-played);
  col=mix(col,col*(.5+.16*body/max(body.r,max(body.g,body.b))),left*framed);
@@ -1188,7 +1247,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
@@ -1259,9 +1318,10 @@ function frame(t){
  const since=opened===1?9999:t-opened,wire=swift(since/1300),fill=since>2300?1:swift((since-260)/2040)*.9999;
  if(since>2900)opened=1;
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
+ const days=m.days,chart=days&&!dive?(m.chart||0)*days.on:0;
  const sky=window.sky,by=sky?m.day??1:0;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev].join();
+ const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
@@ -1274,10 +1334,11 @@ function frame(t){
   spread=whole;
  }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
+ gl.uniform3f(uniforms.chart,chart,days?.pick||0,days?.lit||0);if(chart)gl.uniform4fv(uniforms.days,days.levels);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
- gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
+ gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.level,m.level||0);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
  gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
  gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);gl.uniform4fv(uniforms.sun,by?[...sky.light,sky.night,by]:[0,0,0,0]);gl.uniform3fv(uniforms.warm,sky?.warm||[1,1,1]);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
@@ -1435,7 +1496,7 @@ function start(){
 <script>(()=>{
 // Back to top is a wormhole. The sculpture opens into its ring, everything on the page is drawn through it, the camera
 // follows along a ribbed tunnel past the colours of all projects, and the first page assembles itself on the other side.
-if(LINK!==1)return;
+if(LINK!==2)return;
 const canvas=document.createElement('canvas');canvas.className='warp';canvas.ariaHidden='true';
 const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
@@ -1781,7 +1842,9 @@ function clear(){
 function discard(group){if(group?.cells){sheet.deleteBuffer(group.cells);if(group.texture)sheet.deleteTexture(group.texture)}}
 const top=()=>all('.brand,.clock,nav>*');
 function leaving(){
- const list=progress>8.4
+ const list=NOW&&progress>8.4&&progress<9.5
+  ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
+  :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
  collect([...top(),...list]);
@@ -2092,7 +2155,7 @@ window.warp=(dt,x,y,mobile)=>{
 })();
 </script>
 <script>(()=>{
-if(typeof LINK==='undefined'||LINK!==1||reduced.matches)return;
+if(typeof LINK==='undefined'||LINK!==2||reduced.matches)return;
 // The sculpture can be held. Points along the tube are tied to their neighbours and to the form they belong to, so a pull in
 // one place draws the rest along, strands push each other aside, and letting go sends the tube ringing back into shape.
 // The same tube shoves the big letters it runs into. All of it sleeps, at no cost, until a pointer touches the tube.
@@ -2249,7 +2312,7 @@ function run(now){
 // Everything around the tube stands in the same space. Titles are cut into letters and texts into words when the tube first
 // reaches them, buttons and cards move whole, and all of it is put back once it has settled.
 let scene=null,shoved=false;
-const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
+const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:progress<LAST-.5?[['.now h2'],'.now small,.feeds>*,.origin>*,.reading>small,.reading>strong,.reading>em']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
 function cut([texts,whole]){
  const bits=[],undo=[];
  const add=(el,r,scale,row,tall,own,big)=>bits.push({el,scale,row,own,big,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});
@@ -2395,6 +2458,327 @@ function moon(d,q,heading){
  c.ellipse(0,0,r,Math.abs(1-2*lit)*r,0,0,Math.PI,lit<.5);c.fill();
  c.restore();
 }
+})();
+</script>
+<script>(()=>{
+// Adelaide's weather in Adelaide's sky: clouds of plain lines that cross the sun, rain, and the wind that moves them, for the hour the
+// page shows. The International Space Station is up there too: as a bright point whenever it really passes over the city at night,
+// and for anyone who finds the crosses round the sculpture. Drawn only where the sky is in view and there is something in it.
+if(typeof LINK==='undefined'||LINK!==2||!sky)return;
+const canvas=document.createElement('canvas'),pen=canvas.getContext('2d'),RAD=Math.PI/180;
+canvas.className='air';$('.sky').append(canvas);
+const look=document.createElement('style');look.textContent=`.station{position:absolute;left:0;top:0;z-index:3;opacity:0;pointer-events:none;white-space:nowrap;font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;letter-spacing:.035em}
+.cross.near{rotate:90deg;scale:1.35}.cross.calling{rotate:450deg;color:var(--hot)}`;document.head.append(look);
+const label=document.createElement('div');label.className='station';stage.append(label); // stays in front of the sculpture
+let hours=null,cover=0,rain=0,wind=0,fetched=0,empty=true,last=0,drift=0;
+const seed=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+function load(){
+ fetched=Date.now();
+ report().then(d=>{hours=d;hours.at=Date.now()},()=>{});
+}
+// What the sky holds at the hour the page stands in. The present is measured, other hours are the record or the forecast.
+function weather(){
+ if(!hours)return null;
+ const h=hours.hourly,c=hours.current,to=(speed,from)=>-Math.sin(from*RAD)*speed; // how fast the air moves towards the east
+ if(Math.abs(sky.shift)<.02)return [c.cloud_cover/100,c.precipitation*4,to(c.wind_speed_10m,c.wind_direction_10m)];
+ const at=(sky.now/1000-h.time[0])/3600,i=Math.floor(at),k=at-i;
+ if(i<0||i+1>=h.time.length)return null;
+ const mix=list=>lerp(list[i],list[i+1],k);
+ return [mix(h.cloud_cover)/100,mix(h.precipitation),lerp(to(h.wind_speed_10m[i],h.wind_direction_10m[i]),to(h.wind_speed_10m[i+1],h.wind_direction_10m[i+1]),k)];
+}
+// A cloud is a few round heaps on a flat base, drawn the way an engraver would: only level lines, as close together as ribs.
+const CLOUDS=Array.from({length:11},(_,i)=>({x:(i*.618+.13)%1,y:.2+.36*seed(i+3),size:.6+.75*seed(i+9),pace:.65+.6*seed(i+21),
+ heaps:[[0,.2],[-.34-.1*seed(i+5),.12+.05*seed(i+6)],[.3+.1*seed(i+7),.13+.06*seed(i+8)],[.62+.08*seed(i+15),.08],[-.68,.07]]}));
+function clouds(t,south){
+ const side=Math.min(width,height),pitch=Math.max(5,side*.0098),wide=Math.max(width*.13,side*.21),span=width+wide*3.4,[top]=sky.edge;
+ pen.lineWidth=pitch*.46;pen.lineCap='round';
+ pen.strokeStyle='rgb('+top.map((v,i)=>Math.round(lerp(v,sky.ink[i],sky.night>.5?.2:.17)))+')';
+ pen.beginPath();
+ CLOUDS.forEach((c,i)=>{
+  const grown=ease(cover*CLOUDS.length-i);if(!grown)return;
+  const x=((c.x*span+(south?-1:1)*drift*c.pace*c.size)%span+span)%span-wide*1.7,y=c.y*height,big=wide*c.size;
+  // The lines grow out of their middle, one after the other from the base, and never lie quite still.
+  for(let k=0;k*pitch<big*.62;k++){
+   const h=(k+.5)*pitch/big;let a=1,b=-1;
+   for(const [m,r] of c.heaps){const up=h/1.9,w=r*r-up*up*(r>.15?.42:.8);if(w>0){const half=Math.sqrt(w)*1.65;a=Math.min(a,m-half);b=Math.max(b,m+half)}}
+   if(b<=a)break;
+   const line=ease(grown*1.7-k*.045),mid=(a+b)/2,half=(b-a)/2*line,sway=.028*Math.sin(t*.0005+k*.9+i*2);
+   if(half<.02)continue;
+   pen.moveTo(x+(mid-half+sway)*big,y-k*pitch);pen.lineTo(x+(mid+half+sway*.6)*big,y-k*pitch);
+  }
+ });
+ pen.stroke();
+}
+function drops(t,south){
+ const n=Math.round(Math.min(170,26+rain*46)*Math.min(1,rain*5)*Math.min(1,.45+width/1800)),slant=Math.max(-.5,Math.min(.5,wind/55))*(south?-1:1);
+ pen.strokeStyle='rgb('+sky.ink+')';pen.lineWidth=1.2;pen.globalAlpha=sky.night>.5?.3:.24;
+ pen.beginPath();
+ for(let i=0;i<n;i++){
+  const near=.55+.45*seed(i+50),long=height*.045*near,y=((seed(i)+t*.00085*near)%1)*(height+long*2)-long,x=((seed(i+400)*1.3+slant*y/width*1)%1.3+1.3)%1.3*width-width*.15;
+  pen.moveTo(x,y);pen.lineTo(x-slant*long,y-long);
+ }
+ pen.stroke();pen.globalAlpha=1;
+}
+// The station. Its place over the ground becomes a height and a direction seen from Adelaide.
+const station={at:-1e9,from:null,to:null,flight:null,busy:false};
+const locate=()=>fetch('https://api.wheretheiss.at/v1/satellites/25544').then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+ const a=-34.93*RAD,b=d.latitude*RAD,l=(d.longitude-138.6)*RAD,c=Math.acos(Math.sin(a)*Math.sin(b)+Math.cos(a)*Math.cos(b)*Math.cos(l)),r=6371/(6371+d.altitude);
+ return {high:Math.atan2(Math.cos(c)-r,Math.sin(c))/RAD,way:Math.atan2(Math.sin(l)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(l))/RAD,far:Math.sqrt(6371**2+(6371+d.altitude)**2-2*6371*(6371+d.altitude)*Math.cos(c)),lit:d.visibility==='daylight',t:performance.now()};
+});
+function follow(t){
+ // Asked once a minute on a dark sky, and every four seconds while it is overhead.
+ if(sky.night<.4||Math.abs(sky.shift)>.02||document.hidden){station.to=null;return}
+ if(station.busy||t-station.at<(station.to?.high>0?4000:60000))return;
+ station.at=t;station.busy=true;
+ locate().then(p=>{station.from=station.to&&p.t-station.to.t<12000?station.to:null;station.to=p},()=>{}).then(()=>station.busy=false);
+}
+function dot(x,y,r,glow){
+ pen.fillStyle=sky.night>.5?'#fff':'#fc500b';pen.beginPath();pen.arc(x,y,r,0,7);pen.fill();
+ if(glow){pen.globalAlpha=.16;pen.beginPath();pen.arc(x,y,r*3.4,0,7);pen.fill();pen.globalAlpha=1}
+}
+function overhead(t,south){
+ const {from,to}=station;if(!from||!to||to.high<4||!to.lit)return false;
+ // Drawn one question behind, so it glides between two known places.
+ const k=clamp((t-to.t)/4000),turn=((to.way-from.way+540)%360)-180,way=from.way+turn*k,high=lerp(from.high,to.high,k),side=((way-(south?180:0)+540)%360)-180;
+ if(Math.abs(side)>88||high<4)return false;
+ const [x,y]=sky.place(high,way);dot(x*width,y*height,Math.max(2,Math.min(width,height)*.0032),true);
+ return true;
+}
+function flight(t){
+ const f=station.flight;if(!f)return false;
+ const u=(t-f.start)/7600;if(u>=1){station.flight=null;label.style.opacity=0;return false}
+ const small=width/height<=.9,spot=v=>[lerp(-.04,1.04,v)*width,(lerp(.34,small?.105:.135,Math.sin(Math.PI*clamp(v*.9+.08))**.8))*height],v=u+.055*Math.sin(u*6.28319);
+ pen.lineWidth=1;pen.strokeStyle=sky.night>.5?'#fff':'#fc500b';
+ for(let i=0;i<24;i++){pen.globalAlpha=.55*(1-i/24)**2;pen.beginPath();pen.moveTo(...spot(v-i*.009));pen.lineTo(...spot(v-(i+1)*.009));pen.stroke()}
+ pen.globalAlpha=1;
+ const [x,y]=spot(v);dot(x,y,Math.max(2.6,Math.min(width,height)*.0042),true);
+ const wide=label.offsetWidth,left=x+18+wide>width-14;
+ label.style.transform=`translate(${(left?x-18-wide:x+18).toFixed(1)}px,${(y+10).toFixed(1)}px)`;label.style.opacity=ease(u*9)*(1-ease((u-.88)*9));
+ return true;
+}
+// The four crosses round the sculpture turn when a pointer comes close. A press calls the station by.
+const crosses=all('.cross'),cross=e=>progress<.08&&!dive&&!e.target.closest?.('a,button:not(#grab),dialog')?crosses.find(c=>{const r=c.getBoundingClientRect();return Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<(e.pointerType==='mouse'?20:26)}):null;
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons&&progress<.08){const at=cross(e);for(const c of crosses)c.classList.toggle('near',c===at);grab.style.cursor=at?'pointer':''}},{passive:true});
+addEventListener('pointerdown',e=>{
+ const at=cross(e);if(!at)return;
+ e.stopPropagation(); // the sculpture behind it stays as it is
+ if(station.flight||station.called)return;
+ station.called=true;at.classList.add('calling');
+ locate().then(p=>{label.textContent='ISS, '+Math.round(p.far).toLocaleString('en-AU')+' km away';station.flight={start:performance.now()}},()=>{}).then(()=>{station.called=false;setTimeout(()=>at.classList.remove('calling'),600)});
+},true);
+window.air=(t,p)=>{
+ const view=p<1||p>8.2;
+ if(!view||dive){if(!empty&&!dive){empty=true;station.flight=null;label.style.opacity=0;canvas.style.visibility='hidden'}return}
+ if(Date.now()-fetched>9e5&&!document.hidden)load();
+ if(t-last<30)return;
+ const dt=Math.min(.1,(t-last)/1000),still=reduced.matches,k=still?1:1-Math.exp(-dt*2.2),w=weather()||[0,0,0],south=p>5;last=t;
+ cover=lerp(cover,w[0]<.04?0:w[0],k);rain=lerp(rain,w[1]<.05?0:w[1],k);wind=lerp(wind,w[2],k);
+ if(!still){drift+=dt*(wind+Math.sign(wind||1)*2)*.55*Math.max(.6,width/1440);follow(t)}
+ const some=cover>.02||rain>.02||station.flight||station.to?.high>0;
+ if(!some){if(!empty){empty=true;canvas.style.visibility='hidden'}return}
+ const key=still?[cover,rain,sky.rev,width,height].join():'';if(still&&key===canvas.key&&!empty)return;canvas.key=key;
+ const q=Math.min(1.75,devicePixelRatio||1),W=Math.round(width*q),H=Math.round(height*q);
+ if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
+ canvas.style.opacity=1-.6*(motion.chart||0); // Now has its own things to say
+ pen.setTransform(q,0,0,q,0,0);pen.clearRect(0,0,width,height);
+ if(empty){empty=false;canvas.style.visibility='visible'}
+ if(sky.night>.5)overhead(t,south);
+ if(cover>.02)clouds(still?0:t,south);
+ if(rain>.02)drops(still?400:t,south);
+ flight(t);
+};
+})();
+</script>
+<script>(()=>{
+// Now: live numbers in the sculpture's own hand. The tube lies open as a ring of 160 ribs, and each rib is one day of tokens, one
+// day on GitHub or one hour of Adelaide's weather. Everything is fetched in the visitor's browser from public addresses without
+// a key, and only when the visitor comes near this page.
+if(typeof LINK==='undefined'||LINK!==2||!NOW)return;
+// The page itself carries only the title. The rest, looks included, arrives here, after the first screen.
+const ARROW='<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg>',look=document.createElement('style');
+look.textContent=`
+.now a,.now button{pointer-events:auto}
+.feeds{border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent)}
+.feeds :is(button,.credit){position:relative;display:grid;grid-template-columns:6.3em 1fr auto;align-items:center;column-gap:1.1vw;width:100%;padding:1.75svh 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);text-align:left;font-size:clamp(13px,1.08vw,22px);letter-spacing:-.02em;transition:opacity .5s var(--glide),color .35s var(--glide)}
+.feeds button:active{scale:none}
+.feeds button::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:2px;background:var(--hot);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--glide)}
+.feeds button[aria-pressed=true]:not(.missing)::before{transform:none}
+.feeds b{grid-row:span 2;font:400 clamp(26px,min(2.9vw,5svh),62px)/1 Anton,Impact,sans-serif;letter-spacing:-.01em}
+.feeds em,.feeds span{font-style:normal;grid-column:2;line-height:1.35}
+.feeds em{font-weight:600;align-self:end;white-space:nowrap}.feeds span{opacity:.62;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feeds span:empty{display:none}
+/* Open-Meteo asks for a link beside its numbers. It reads on from the wind, as part of the row. */
+.feeds>div{display:grid}.feeds>div>*{grid-area:1/1}.feeds .credit{pointer-events:none;border-color:transparent}
+.credit :is(b,em,s){visibility:hidden}.credit s{text-decoration:none}.credit u{text-decoration:none;pointer-events:auto;cursor:pointer}
+.credit:is(:hover,:focus-visible) u{text-decoration:underline;text-underline-offset:.2em}.leaping .credit,.missing+.credit{visibility:hidden}
+.feeds svg{grid-area:1/3/3/4;width:clamp(96px,9.6vw,200px);color:var(--hot)}
+.feeds .on{fill:currentColor}.feeds .off{fill:var(--ink);opacity:.16}
+.feeds .missing{cursor:default}.feeds .missing b,.feeds .missing em{opacity:.5}.feeds .missing svg{opacity:0}
+.leaping .feeds,.leaping .feeds button{border-color:transparent}.leaping .feeds button::before{transform:scaleX(0)!important}
+.origin{display:flex;gap:1.6em;margin-top:2.4svh;font:600 clamp(11px,.84vw,17px) 'Courier New',monospace;letter-spacing:.02em}
+.reading strong{font:400 calc(var(--ring)*.155)/1.06 Anton,Impact,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.reading em{font:600 clamp(12px,1.1vw,22px) Arial,Helvetica,sans-serif;letter-spacing:-.03em}
+.reading.empty>:not(canvas){opacity:0}
+.reading small,.reading strong,.reading em{transition:opacity .6s var(--glide)}
+#rib{position:absolute;opacity:0;width:60%;bottom:0}
+.reading:has(#rib:focus-visible) strong{outline:2px solid var(--hot);outline-offset:6px;border-radius:8px}
+.wheel{display:none;opacity:1;max-width:none;position:absolute;left:50%;top:50%;translate:-50% -50%;width:var(--ring);height:var(--ring)}
+.still.charted{visibility:hidden}.still.charted~.reading .wheel{display:block}
+@media(max-aspect-ratio:9/10){
+.feeds :is(button,.credit){grid-template-columns:5em 1fr auto;padding:.95svh 0;column-gap:3vw;font-size:clamp(11px,1.62svh,17px)}
+.feeds b{font-size:clamp(20px,3.5svh,40px)}
+.feeds svg{width:21vw}
+.origin{margin-top:1.2svh;font-size:10px}
+}
+@media(max-height:620px) and (min-aspect-ratio:9/10){
+.feeds :is(button,.credit){padding:1svh 0;font-size:11px}
+.origin{margin-top:1.2svh}
+}
+`;document.head.append(look);
+NOW.insertAdjacentHTML('beforeend',`<div class="feeds">${[['tokens','AI tokens'],['github','GitHub'],['weather','Weather']].map(([key,name])=>`<button data-feed="${key}" data-name="${name}" aria-pressed="false" disabled><b>–</b><em>${name}</em><span></span><svg viewBox="0 0 120 20" aria-hidden="true"><path class="off" d=""/><path class="on" d=""/></svg></button>`).map((row,i)=>i<2?row:`<div>${row}<a class="credit" href="https://open-meteo.com/" target="_blank" rel="noopener"><b>–</b><em>-</em><span><s></s><u>Open-Meteo</u></span></a></div>`).join('')}</div><div class="origin"><a href="https://tokens.ci/u/RockENZO" target="_blank" rel="noopener">tokens.ci ${ARROW}</a><a href="https://github.com/RockENZO" target="_blank" rel="noopener">GitHub ${ARROW}</a></div>`);
+$('.reading').innerHTML='<canvas class="wheel" aria-hidden="true"></canvas><small></small><strong></strong><em></em><input type="range" id="rib" min="0" max="159" value="159" aria-label="Day on the ring">';
+rows.push(...all('.feeds>*,.origin'));
+const N=160,ZONE='Australia/Adelaide',USER='RockENZO',DAY=864e5;
+const reading=$('.reading'),slider=$('#rib'),[when,amount,what]=['small','strong','em'].map(s=>reading.querySelector(s));
+const get=url=>fetch(url).then(r=>r.ok?r.json():Promise.reject(new Error(r.status)));
+const day=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'UTC'}),month=new Intl.DateTimeFormat('en-AU',{month:'long',timeZone:'UTC'});
+const hourOf=new Intl.DateTimeFormat('en-AU',{weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:ZONE});
+const sum=list=>list.reduce((a,b)=>a+b,0);
+function short(v){for(const [size,mark] of [[1e9,'B'],[1e6,'M'],[1e3,'K']])if(v>=size)return (v/size).toFixed(v/size<100?1:0)+mark;return String(Math.round(v))}
+const whole=v=>Math.round(v).toLocaleString('en-AU'),degrees=v=>v.toFixed(1)+'°';
+function ago(date){
+ const m=Math.max(0,(Date.now()-new Date(date))/6e4);
+ return m<1?'just now':m<60?Math.floor(m)+' min ago':m<1440?Math.floor(m/60)+' h ago':m<2880?'yesterday':Math.floor(m/1440)+' days ago';
+}
+// The last 160 days up to the last one known. A day the source leaves out had nothing in it.
+function days(list,value,end=list.at(-1).date){
+ const known=new Map(list.map(d=>[d.date,value(d)])),last=Date.parse(end);
+ return Array.from({length:N},(_,i)=>{const date=new Date(last-(N-1-i)*DAY);return {v:known.get(date.toISOString().slice(0,10))||0,label:day.format(date)}});
+}
+// The square root keeps a quiet day visible next to a record.
+const height2=list=>{const top=Math.max(1,...list.map(d=>d.v));return list.map(d=>Math.sqrt(d.v/top))};
+const skies=[[0,'clear sky'],[1,'mostly clear'],[2,'partly cloudy'],[3,'overcast'],[48,'fog'],[57,'drizzle'],[67,'rain'],[77,'snow'],[82,'showers'],[86,'snow'],[99,'thunderstorms']];
+const feeds={
+ tokens:{unit:'tokens',show:short,async load(){
+  const base='https://tokens.ci/api/v1/users/'+USER,d=await get(base+'/daily');
+  const list=days(d.daily,x=>x.tokens,d.dateRange.end);
+  return {list,levels:height2(list),big:sum(list.slice(-7).map(x=>x.v)),line:'AI tokens, 7 days',note:short(sum(d.daily.map(x=>x.tokens)))+' since '+month.format(new Date(d.dateRange.start))};
+ }},
+ github:{unit:'contributions',show:whole,async load(){
+  // GitHub itself only tells the time of the last push without a key. The page is complete without it.
+  const [d,repos]=await Promise.all([get('https://github-contributions-api.jogruber.de/v4/'+USER+'?y=last'),get('https://api.github.com/users/'+USER+'/repos?sort=pushed&per_page=1').catch(()=>[])]);
+  const list=days(d.contributions,x=>x.count),last=repos[0];
+  return {list,levels:height2(list),big:d.total?.lastYear??sum(d.contributions.map(x=>x.count)),line:'GitHub, past year',note:last?'Last push '+ago(last.pushed_at)+', '+last.name:''};
+ }},
+ weather:{unit:'in Adelaide',show:degrees,async load(){
+  const d=await report();
+  const now=d.current,upTo=d.hourly.time.filter(t=>t<=now.time).length,list=d.hourly.time.slice(0,upTo).map((t,i)=>({v:d.hourly.temperature_2m[i],label:hourOf.format(t*1000)})).slice(-N);
+  list[N-1]={v:now.temperature_2m,label:'Now'};
+  const all=list.map(x=>x.v),low=Math.min(...all),high=Math.max(...all);
+  return {list,levels:list.map(x=>.06+.94*((x.v-low)/(high-low||1))**1.3),big:now.temperature_2m,line:'Adelaide, '+(skies.find(([code])=>now.weather_code<=code)||skies[3])[1],note:'Wind '+Math.round(now.wind_speed_10m)+' km/h, '};
+ }}
+};
+// Thirty columns of dots, five high: the latest end of the same data, small.
+function dots(svg,levels){
+ const on=[],off=[];
+ const part=levels.slice(-30),top=Math.max(.001,...part);
+ part.forEach((l,x)=>{const v=l/top,n=v>0?Math.max(1,Math.round(v*5)):0;for(let y=0;y<5;y++)(y<n?on:off).push(`M${x*4+.7} ${18-y*4}a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0`)});
+ const [a,b]=svg.children;a.setAttribute('d',off.join(''));b.setAttribute('d',on.join(''));
+}
+let active='tokens',pick=-1,loaded=0,shownValue=0,shownFor='',tween=null,wave=0,dim=true;
+const from=new Float32Array(N),goal=new Float32Array(N),cur=new Float32Array(N);
+// Time runs clockwise from the top. The shader counts its ribs the other way, from the right.
+const slot=i=>(39-i+N*2)%N;
+motion.days={levels:new Float32Array(N),pick:0,lit:0,on:0,rev:0};
+const row=name=>NOW.querySelector(`[data-feed=${name}]`);
+function fill(name){
+ const f=feeds[name],r=row(name),d=f.data;
+ r.classList.toggle('missing',!d);r.disabled=!d;
+ r.querySelector('b').textContent=d?f.show(d.big):'–';
+ r.querySelector('em').textContent=d?d.line:f.failed?r.dataset.name+': no answer right now':r.dataset.name;
+ r.querySelector('span').textContent=d?d.note:'';
+ if(name==='weather')NOW.querySelector('.credit s').textContent=d?d.note:'';
+ if(d)dots(r.querySelector('svg'),d.levels);
+}
+function choose(name){
+ active=name;pick=-1;
+ for(const r of all('[data-feed]'))r.setAttribute('aria-pressed',r.dataset.feed===name);
+ const d=feeds[name].data;
+ from.set(cur);if(d)goal.set(d.levels);else goal.fill(0);
+ wave=performance.now();motion.days.stale=true;dim=!d;say(true);
+ if(d)pluck(1.5708,22);
+}
+function say(roll){
+ const f=feeds[active],d=f.data;reading.classList.toggle('empty',!d);if(!d)return;
+ const i=pick<0?N-1:pick,{v,label}=d.list[i];
+ when.textContent=label;what.textContent=f.unit;
+ if(+slider.value!==i)slider.value=i;
+ slider.setAttribute('aria-valuetext',label+', '+f.show(v)+' '+f.unit);
+ if(roll&&!reduced.matches){tween={start:performance.now(),a:shownFor===active?shownValue:0,b:v};shownFor=active}
+ else{tween=null;shownValue=v;shownFor=active;amount.textContent=f.show(v)}
+}
+function load(){
+ if(Date.now()-loaded<3e5)return;
+ loaded=Date.now();
+ for(const name in feeds){
+  const f=feeds[name];
+  f.load().then(d=>{f.data=d;f.failed=false},()=>{f.failed=!f.data}).then(()=>{
+   fill(name);
+   // If the chosen source does not answer, the first one that did fills the ring, whatever order they come in.
+   const spare=!feeds[active].data&&feeds[active].failed&&Object.keys(feeds).find(k=>feeds[k].data);
+   if(spare)choose(spare);else if(name===active)choose(name);
+   dirty=true;
+  });
+ }
+}
+for(const r of all('[data-feed]'))r.onclick=()=>{if(feeds[r.dataset.feed].data)choose(r.dataset.feed)};
+// The rib under the pointer. The hole is the reading's own room, so a pointer there leaves it alone.
+function rib(e){
+ if(dive||!motion.at||Math.abs(progress-9)>.2)return -1;
+ const x=e.clientX-motion.at[0],y=e.clientY-motion.at[1],far=Math.hypot(x,y)/motion.size*7.84;
+ return far<1.9||far>4?-1:Math.floor(((Math.atan2(x,-y)/6.28319+1)%1)*N);
+}
+function point(e){
+ const i=e.target.closest?.('a,.feeds button')?-1:rib(e);
+ if(i===pick||e.pointerType!=='mouse'&&i<0)return;
+ pick=i;say(i<0);
+}
+addEventListener('pointermove',point,{passive:true});addEventListener('pointerdown',point,{passive:true});
+slider.oninput=()=>{pick=+slider.value;say()};slider.onblur=()=>{pick=-1;say(true)};
+// Without WebGL the ring is drawn flat, with the same ribs.
+const flat=$('.wheel'),brush=flat.getContext('2d');let painted='';
+function drawFlat(){
+ const side=flat.offsetWidth,q=Math.min(2,devicePixelRatio),px=Math.round(side*q),key=[px,motion.days.rev,motion.days.pick,sky?.rev].join();
+ if(!px||key===painted)return;
+ painted=key;flat.width=flat.height=px;brush.translate(px/2,px/2);brush.lineCap='round';brush.lineWidth=px*.009;
+ const ink=getComputedStyle(NOW).color;
+ for(let i=0;i<N;i++){
+  const v=cur[i],a=(i+1)/N*6.28319,x=Math.sin(a),y=-Math.cos(a);
+  brush.strokeStyle=v>0?'#fc500b':ink;brush.globalAlpha=v>0?.3+.7*v:.22;
+  brush.beginPath();brush.moveTo(x*px*.3,y*px*.3);brush.lineTo(x*px*.42,y*px*.42);brush.stroke();
+ }
+}
+// Called with every frame while this page is in reach.
+window.today=(near,t)=>{
+ if(near>.01)load();else if(progress<8&&pick>=0)pick=-1;
+ const m=motion.days,age=reduced.matches?1e4:t-wave;
+ if(age<1500||m.stale){
+  m.stale=age<1500;
+  for(let i=0;i<N;i++){cur[i]=lerp(from[i],goal[i],swift((age-i*3.6)/760));m.levels[slot(i)]=cur[i]}
+  m.rev++;
+ }
+ // Until there is something to show the ring stays as orange as ever.
+ m.on=reduced.matches?+!dim:lerp(m.on,+!dim,.07);if(m.on<.002)m.on=0;
+ const i=pick<0?N-1:pick;
+ m.pick=slot(i);m.lit=dim?0:pick<0?.55+(reduced.matches?0:.3*Math.sin(t*.0032)):1;
+ if(tween){
+  const k=swift((t-tween.start)/780);shownValue=lerp(tween.a,tween.b,k);
+  amount.textContent=feeds[active].show(shownValue);if(k>=1)tween=null;
+ }
+ if(art.classList.contains('still'))drawFlat();
+};
+for(const name in feeds)fill(name);
+choose(active);dirty=true;
 })();
 </script>
 </body></html>
