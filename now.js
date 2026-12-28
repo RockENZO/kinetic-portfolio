@@ -170,7 +170,7 @@ function point(e){
  pick=i;touched=i<0?0:performance.now();say(i<0);
 }
 addEventListener('pointermove',point,{passive:true});addEventListener('pointerdown',point,{passive:true});
-slider.oninput=()=>{pick=+slider.value;say()};slider.onblur=()=>{pick=-1;say(true)};
+slider.oninput=()=>{pick=+slider.value;touched=0;say()};slider.onblur=()=>{pick=-1;say(true)};
 // Without WebGL the ring is drawn flat, with the same ribs.
 const flat=$('.wheel'),brush=flat.getContext('2d');let painted='';
 function drawFlat(){
