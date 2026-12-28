@@ -15,6 +15,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset
 /* The last page can be reached with a phone's toolbar shown or hidden. */
 main{height:1000svh;height:calc(900svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
+.stage.ours{touch-action:pinch-zoom}
 .sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
 /* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
 .sky{background:

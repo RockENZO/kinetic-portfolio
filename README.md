@@ -18,6 +18,7 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 - The mouse carries a small light. The ribs near it brighten, the shadow falls away from it and the glow behind each project leans towards it. On a phone the light follows the finger and moves by itself on the first page.
 - Pull the tube and it bends, stretches and turns, and it rings back into shape when you let go. It pushes the titles, buttons and cards it runs into. This works on the first page, on Selected Work and on About. Drag beside the tube to only spin it. Click it or use its arrows to change form.
 - Scroll through the ring, pick a thumbnail or use Work to enter the projects.
+- Drag slowly on a phone or trackpad and the projects change shape under your hand, forwards or backwards. One flick, or one click of a mouse wheel, turns exactly one page.
 - The lit part of a frame shows how far the recording has played. Drag along the frame to seek.
 - Switch projects with the arrow keys. Space toggles playback when the page has focus.
 - Back to top, and the logo from any project, turn the sculpture into a wormhole. Every letter, button and picture bends like a soft sheet as it is pulled in, circles in the tunnel, and is thrown out at the other end, where it finds its place on the first page. Scrolling or pressing a key speeds it up.

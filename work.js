@@ -55,7 +55,7 @@ let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
  const d=from-to,limit=w*Math.abs(d)*.9;
- travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
+ heading=null;travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
 }
 function goTo(p){
  origin=null;
@@ -65,7 +65,8 @@ function goTo(p){
  spring(progress,p,4.4);
 }
 function go(i){goTo(2+(i+7)%7)}
-for(const type of ['wheel','touchstart','keydown','pointerdown'])addEventListener(type,()=>travel=null,{passive:true});
+let heading=null; // where the page was going when a hand stopped it
+for(const type of ['touchstart','keydown','pointerdown'])addEventListener(type,()=>{if(travel)heading=travel.to;travel=null},{passive:true});
 for(const strip of all('.film,.strip,.satellites')){
  demos.forEach(([title,,,file],i)=>{
   const b=document.createElement('button');b.title=title;b.setAttribute('aria-label','Watch '+title);
@@ -198,7 +199,6 @@ const ground=$('.ground');
 let sunny=-1;
 let away=false;
 let previous=-1,dirty=true,settle,touching=false,origin=null;
-addEventListener('wheel',()=>{if(origin===null)origin=scrollY/height},{passive:true});
 function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
@@ -208,13 +208,94 @@ function settleLater(){
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
    to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
   }
-  origin=null;
+  origin=heading=null;
   if(Math.abs(to-v)>.012)spring(v,to,Math.abs(to-v)>.3?5.5:8);
  },200);
 }
 addEventListener('scroll',settleLater,{passive:true});
 addEventListener('touchstart',()=>touching=true,{passive:true});
 for(const event of ['touchend','touchcancel'])addEventListener(event,()=>{touching=false;settleLater()},{passive:true});
+// Turning pages by hand. A slow drag moves the page exactly as far as the hand does and can stop, turn round or go on at any point.
+// A flick turns one page, however hard it is, and leaves at the speed of the hand. Flicks in a row add up.
+const free=target=>!reduced.matches&&!dive&&!document.fullscreenElement&&!target.closest?.('dialog,input,.orb,.clock');
+const resting=()=>{const to=travel?travel.to:heading;return to!==null&&Math.abs(to-progress)<1.2?to:Math.round(progress)};
+const onward=(v,base,dir)=>Math.min(9,Math.max(0,Math.abs(v-base)<1.25?base+dir:dir>0?Math.floor(v)+1:Math.ceil(v)-1));
+const REACH=1.5; // a comfortable stroke of the thumb covers a whole page
+let hand=null,ours=false,pointer=0;
+addEventListener('pointerdown',e=>pointer=e.pointerId,{passive:true});
+addEventListener('touchstart',e=>{
+ if(e.touches.length>1){if(hand?.on)letGo();hand=null;return}
+ if(!ours||!free(e.target))return;
+ const {clientX:x,clientY:y}=e.touches[0];
+ hand={x,y,at:progress,v:progress,base:resting(),on:null,trail:[]};
+},{passive:true});
+function stroke(e){
+ if(!hand||hand.on===false)return;
+ const {clientX:x,clientY:y}=e.touches[0];
+ if(hand.on===null){
+  if(Math.hypot(x-hand.x,y-hand.y)<8)return;
+  hand.on=e.cancelable&&Math.abs(y-hand.y)>Math.abs(x-hand.x);
+  if(!hand.on)return;
+  hand.y=y;
+  // The browser would do this when it starts to scroll: whatever the finger landed on lets go of it.
+  e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:pointer,pointerType:'touch'}));
+ }
+ e.preventDefault();
+ hand.v=Math.min(9,Math.max(0,hand.at+(hand.y-y)/height*REACH));
+ hand.trail=[...hand.trail.filter(([t])=>e.timeStamp-t<110),[e.timeStamp,y]];
+ scrollTo(0,hand.v*height);
+}
+function letGo(e){
+ const {at,v,base,on,trail}=hand;hand=null;
+ if(!on){if(on===null&&heading!==null&&!dive)spring(progress,base,5.5);return}
+ const [t0,y0]=trail[0],[t1,y1]=trail.at(-1),pace=e&&e.type==='touchend'&&e.timeStamp-t1<70&&t1>t0?(y0-y1)/(t1-t0):0,moved=v-at,dir=Math.sign(pace);
+ let to=Math.round(v);
+ if(Math.abs(pace)>.2)to=dir===Math.sign(moved)?onward(v,base,dir):base;
+ else if(Math.abs(moved)>.13&&Math.abs(v-base)<1.25)to=onward(v,base,Math.sign(moved));
+ speed=pace*1000/height*REACH;
+ spring(progress,to,Math.abs(pace)>.2?6:5.5);
+}
+for(const type of ['touchend','touchcancel'])addEventListener(type,e=>{if(hand)letGo(e)},{passive:true});
+// The first page keeps the browser's own scrolling on touch, so that a phone can fold its toolbar away.
+function takeOver(on){
+ ours=on;stage.classList.toggle('ours',on);
+ (on?addEventListener:removeEventListener)('touchmove',stroke,{passive:false});
+}
+// The same for a wheel or trackpad. One click of a wheel turns a page. A trackpad moves the page freely until it is flicked, and
+// what the flick sends after it is ignored until the fingers push again.
+let roll=null;
+addEventListener('wheel',e=>{
+ if(e.ctrlKey||e.shiftKey||dive||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ if(!free(e.target)||!e.cancelable){if(travel)heading=travel.to;travel=null;if(origin===null)origin=scrollY/height;return}
+ e.preventDefault();
+ const d=e.deltaY*(e.deltaMode===1?34:e.deltaMode===2?height:1),size=Math.abs(d),dir=Math.sign(d),t=e.timeStamp;
+ if(!d)return;
+ let fresh=!roll||t-roll.t>160;
+ if(!fresh&&roll.done){
+  if((size>roll.push*1.8+6||dir!==roll.dir&&size>4)&&Math.abs(progress-roll.to)<.4)fresh=true;
+  else{roll.push+=(size-roll.push)*.3;roll.t=t;return}
+ }
+ if(fresh){
+  if(travel&&size<3)return;
+  roll={at:progress,v:progress,base:resting(),click:e.deltaMode===1||size>=60,trail:[],done:false};
+ }
+ roll.t=t;
+ if(roll.click){
+  if(travel&&Math.abs(travel.to-progress)>.35&&dir===Math.sign(travel.to-progress))return;
+  const to=onward(progress,resting(),dir);
+  if(!travel||to!==travel.to)spring(progress,to,5.5);
+  return;
+ }
+ travel=null;origin=roll.base;
+ roll.v=Math.min(9,Math.max(0,roll.v+d/height));
+ roll.trail=[...roll.trail.filter(([at])=>t-at<80),[t,d]];
+ const pace=roll.trail.reduce((sum,[,part])=>sum+part,0)/80;
+ if(Math.abs(pace)>1.5&&Math.abs(roll.v-roll.at)>.05){
+  const to=onward(roll.v,roll.base,dir);
+  Object.assign(roll,{done:true,to,dir,push:size});
+  speed=pace*1000/height;spring(progress,to,5.5);
+ }else scrollTo(0,roll.v*height);
+},{passive:false});
 function show(el,a){
  el.style.visibility=a>.001?'visible':'hidden';el.style.opacity=a;
  el.inert=a<.35;
@@ -522,8 +603,9 @@ function tick(t){
  }
  const still=reduced.matches,mobile=width/height<=.9;
  const target=Math.min(9,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
- progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*16));
+ progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*(hand?.on?36:16)));
  speed=lerp(speed,(progress-was)/dt,.5);
+ if(ours!==(!still&&progress>.5)&&!hand)takeOver(!ours);
  const p=still?Math.round(progress):progress;
  if(touch&&!finger){
   const roam=p<1?1-p:0;
