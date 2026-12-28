@@ -579,7 +579,7 @@ addEventListener('touchstart',e=>{
  if(e.touches.length>1){if(hand?.on)letGo();hand=null;return}
  if(!ours||!free(e.target))return;
  const {clientX:x,clientY:y}=e.touches[0];
- hand={x,y,at:progress,v:progress,base:resting(),on:null,trail:[]};
+ hand={x,y,at:progress,v:progress,base:resting(),on:null,trail:[[e.timeStamp,y]]};
 },{passive:true});
 function stroke(e){
  if(!hand||hand.on===false)return;
@@ -588,7 +588,7 @@ function stroke(e){
   if(Math.hypot(x-hand.x,y-hand.y)<8)return;
   hand.on=e.cancelable&&Math.abs(y-hand.y)>Math.abs(x-hand.x);
   if(!hand.on)return;
-  hand.y=y;
+  hand.y+=Math.sign(y-hand.y)*8; // no jump by what it took to tell a drag from a press
   // The browser would do this when it starts to scroll: whatever the finger landed on lets go of it.
   e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:pointer,pointerType:'touch'}));
  }
@@ -629,10 +629,13 @@ addEventListener('wheel',e=>{
  }
  if(fresh){
   if(travel&&size<3)return;
-  roll={at:progress,v:progress,base:resting(),click:e.deltaMode===1||size>=60,trail:[],done:false};
+  roll={at:progress,v:progress,base:resting(),click:e.deltaMode===1||size>=60,size,trail:[],done:false};
  }
  roll.t=t;
  if(roll.click){
+  // A wheel repeats the same step. A hard flick on a trackpad can start just as big, but then it fades.
+  const same=e.deltaMode===1||Math.abs(size/roll.size-Math.round(size/roll.size))<.02;
+  if(!same&&travel){Object.assign(roll,{done:true,to:travel.to,dir,push:size});return}
   if(travel&&Math.abs(travel.to-progress)>.35&&dir===Math.sign(travel.to-progress))return;
   const to=onward(progress,resting(),dir);
   if(!travel||to!==travel.to)spring(progress,to,5.5);
