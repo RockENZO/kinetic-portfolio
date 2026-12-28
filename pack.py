@@ -15,7 +15,7 @@ def page(style,before=''):
   s=s.replace(tag,before+'<script>'+P(f).read_text().replace('</script','<\\/script')+'</script>');before=''
  return s
 # These stay outside: they are fetched after the first screen, under addresses that change with their content.
-late={f:P(f).read_text() for f in ['warp.js','soft.js','stars.js']}
+late={f:P(f).read_text() for f in ['warp.js','soft.js','stars.js','air.js','now.js']}
 site=page(style)
 for f,text in late.items():
  assert "fetchLate('"+f+"')" in site

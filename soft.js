@@ -1,5 +1,5 @@
 (()=>{
-if(typeof LINK==='undefined'||LINK!==1||reduced.matches)return;
+if(typeof LINK==='undefined'||LINK!==2||reduced.matches)return;
 // The sculpture can be held. Points along the tube are tied to their neighbours and to the form they belong to, so a pull in
 // one place draws the rest along, strands push each other aside, and letting go sends the tube ringing back into shape.
 // The same tube shoves the big letters it runs into. All of it sleeps, at no cost, until a pointer touches the tube.
@@ -156,7 +156,7 @@ function run(now){
 // Everything around the tube stands in the same space. Titles are cut into letters and texts into words when the tube first
 // reaches them, buttons and cards move whole, and all of it is put back once it has settled.
 let scene=null,shoved=false;
-const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
+const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:progress<LAST-.5?[['.now h2'],'.now small,.feeds>*,.origin>*,.reading>small,.reading>strong,.reading>em']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
 function cut([texts,whole]){
  const bits=[],undo=[];
  const add=(el,r,scale,row,tall,own,big)=>bits.push({el,scale,row,own,big,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});

@@ -50,7 +50,8 @@ grab.onpointerenter=()=>{if(document.readyState==='complete')wake()};
 grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let dive=null; // the way back to the top, see warp.js
-const LINK=1; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
+const LINK=2; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
+const NOW=$('.now'),LAST=NOW?10:9; // About is the last page; a page cached before Now existed goes on without it
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -59,7 +60,7 @@ function spring(from,to,w){
 }
 function goTo(p){
  origin=null;
- p=Math.max(0,Math.min(9,p));
+ p=Math.max(0,Math.min(LAST,p));
  if(dive||p===0&&progress>1.5&&window.leap?.())return;
  if(reduced.matches){scrollTo(0,p*height);return}
  spring(progress,p,4.4);
@@ -77,6 +78,16 @@ for(const strip of all('.film,.strip,.satellites')){
   b.onclick=()=>go(i);strip.append(b);
  });
 }
+// Adelaide's weather: the last seven days, now and tomorrow. The sky and the Now page share one answer for a quarter of an hour.
+let asked=null;
+function report(){
+ if(!asked||Date.now()-asked.at>8.9e5){
+  const mine=asked={at:Date.now()};
+  mine.answer=fetch('https://api.open-meteo.com/v1/forecast?latitude=-34.93&longitude=138.6&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m&past_days=7&forecast_days=2&timeformat=unixtime&timezone=Australia%2FAdelaide')
+   .then(r=>r.ok?r.json():Promise.reject(new Error(r.status))).catch(e=>{if(asked===mine)asked=null;throw e});
+ }
+ return asked.answer;
+}
 let awake=false;
 // Fetches what the pages below need: when the visitor starts to move, or once the first screen has settled.
 function wake(){
@@ -88,6 +99,8 @@ function wake(){
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
  if(!reduced.matches){if(!window.warp)fetchLate('warp.js');if(!motion.soft)fetchLate('soft.js');if(sky&&!window.stars)fetchLate('stars.js')}
+ if(sky&&!window.air)fetchLate('air.js');
+ if(NOW&&!window.today)fetchLate('now.js');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -173,8 +186,9 @@ const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':
 $('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ${$('.github svg')?.outerHTML||''}</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
 $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
-all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#about':9}[a.hash])});
+all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#about':LAST}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
+const reading=$('.reading'),rows=NOW?[...NOW.children].flatMap(el=>el.matches('.feeds')?[...el.children]:el):[];
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
 const sequence=[3,2,1,0,3,1,2];
 // Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
@@ -203,10 +217,10 @@ function settleLater(){
  clearTimeout(settle);
  settle=setTimeout(()=>{
   if(touching||travel||dive||reduced.matches||document.fullscreenElement){origin=null;return}
-  const v=Math.min(9,scrollY/height);
+  const v=Math.min(LAST,scrollY/height);
   let to=Math.round(v);
   if(origin!==null&&Math.abs(v-origin)>.065&&to===Math.round(origin)){
-   to=Math.min(9,Math.max(0,to+Math.sign(v-origin)));
+   to=Math.min(LAST,Math.max(0,to+Math.sign(v-origin)));
   }
   origin=heading=null;
   if(Math.abs(to-v)>.012)spring(v,to,Math.abs(to-v)>.3?5.5:8);
@@ -219,7 +233,7 @@ for(const event of ['touchend','touchcancel'])addEventListener(event,()=>{touchi
 // A flick turns one page, however hard it is, and leaves at the speed of the hand. Flicks in a row add up.
 const free=target=>!reduced.matches&&!dive&&!document.fullscreenElement&&!target.closest?.('dialog,input,.orb,.clock');
 const resting=()=>{const to=travel?travel.to:heading;return to!==null&&Math.abs(to-progress)<1.2?to:Math.round(progress)};
-const onward=(v,base,dir)=>Math.min(9,Math.max(0,Math.abs(v-base)<1.25?base+dir:dir>0?Math.floor(v)+1:Math.ceil(v)-1));
+const onward=(v,base,dir)=>Math.min(LAST,Math.max(0,Math.abs(v-base)<1.25?base+dir:dir>0?Math.floor(v)+1:Math.ceil(v)-1));
 const REACH=1.5; // a comfortable stroke of the thumb covers a whole page
 let hand=null,ours=false,pointer=0;
 addEventListener('pointerdown',e=>pointer=e.pointerId,{passive:true});
@@ -241,7 +255,7 @@ function stroke(e){
   e.target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:pointer,pointerType:'touch'}));
  }
  e.preventDefault();
- hand.v=Math.min(9,Math.max(0,hand.at+(hand.y-y)/height*REACH));
+ hand.v=Math.min(LAST,Math.max(0,hand.at+(hand.y-y)/height*REACH));
  hand.trail=[...hand.trail.filter(([t])=>e.timeStamp-t<110),[e.timeStamp,y]];
  scrollTo(0,hand.v*height);
 }
@@ -290,7 +304,7 @@ addEventListener('wheel',e=>{
   return;
  }
  travel=null;origin=roll.base;
- roll.v=Math.min(9,Math.max(0,roll.v+d/height));
+ roll.v=Math.min(LAST,Math.max(0,roll.v+d/height));
  roll.trail=[...roll.trail.filter(([at])=>t-at<80),[t,d]];
  const pace=roll.trail.reduce((sum,[,part])=>sum+part,0)/80;
  if(Math.abs(pace)>1.5&&Math.abs(roll.v-roll.at)>.05){
@@ -313,7 +327,7 @@ function layout(p,mobile){
  sky?.face(p>5?180:0);$('.sky')?.classList.toggle('south',p>5);stage.style.setProperty('--home',1-ease(p/.3));stage.style.setProperty('--reach',p<.2?'auto':'none');
  $('header').style.color=night>.65?'var(--paper,var(--bg))':'var(--ink)';
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
- $('.meter').style.transform='scaleX('+p/9+')';
+ $('.meter').style.transform='scaleX('+p/LAST+')';
  show(home,1-ease((p-.1)/.45));
  nodes.forEach((node,i)=>node.style.transform='translateX('+(-55*ease((p-.035*i)/.6))+'vw)');
  $('.base').style.transform='translateY('+open*125+'%)';
@@ -358,7 +372,7 @@ function layout(p,mobile){
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
- aim.next=p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
+ aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
  const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
  aim.turn=ease((part-.12)/.76)*Math.PI*2;
  // A title leaves upward and the next one follows from below, or the other way round when going back.
@@ -371,8 +385,14 @@ function layout(p,mobile){
  const k=ease((Math.abs(local)-.18-j*.027)/(.31-j*.027));
  el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
  });
- show(about,ease((p-8.48)/.45));
- about.style.transform='translateX('+((1-out)*-32)+'vw)';
+ show(about,ease((p-LAST+.52)/.45));
+ about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
+ if(NOW){
+  // On the way past, to About or back, the ring turns by without its numbers.
+  const past=hop&&travel.from!==9&&travel.to!==9,here=past?0:ease((p-8.48)/.45)*(1-ease((p-9.08)/.36));
+  show(NOW,here);show(reading,past?0:ease((p-8.7)/.26)*(1-ease((p-9.06)/.26)));motion.chart=past?0:ease((p-8.42)/.5)*(1-ease((p-9.04)/.5));
+  rows.forEach((el,i)=>{const k=1-ease((p-8.44-i*.045)/.42),off=ease((p-9.03-i*.02)/.4);el.style.transform='translate('+(-off*18)+'vw,'+k*46+'px)'});
+ }
 }
 // The button back to the top is the mouth of the wormhole in small: the same ribs under the same light, turning slowly.
 // Under a pointer or the keyboard it opens, turns faster and draws the arrow up through it.
@@ -605,7 +625,7 @@ function tick(t){
   scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
- const target=Math.min(9,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
+ const target=Math.min(LAST,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*(hand?.on?36:16)));
  speed=lerp(speed,(progress-was)/dt,.5);
  if(ours!==(!still&&progress>.5)&&!hand)takeOver(!ours);
@@ -630,7 +650,9 @@ function tick(t){
  const now=player.duration?Math.floor(player.currentTime/player.duration*320)/320:0;
  if(now<motion.played)lit=t;
  motion.played=now;
- if(p>8.45&&!dive)drawMouth(dt,still);
+ if(p>LAST-.55&&!dive)drawMouth(dt,still);
+ if(NOW&&p>7.6)window.today?.(p>7.9?1:0,t);
+ window.air?.(t,p);
  paintEdges(dt,still);
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
  movedOnce=true;lastForm=form;lastProgress=p;
@@ -642,7 +664,7 @@ function tick(t){
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
  let rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
- let tilt=1-o;
+ let tilt=1-o,lie=0;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
   const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
@@ -657,19 +679,24 @@ function tick(t){
   screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
   if(motion.shut<.06||p<1.62)motion.next=aim.next;
   a=5;b=motion.next;mix=motion.shut;
-  tilt=end;rot=end*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);
-  x=lerp(place.x/width,mobile?.55:.735,end);y=lerp(place.y/height,mobile?.747:.505,end);
-  size=lerp(place.canvas,mobile?Math.min(.88*width,.43*height):Math.min(.5*width,.8*height),end);
-  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(mix*1.6);motion.framed=(1-ease(mix*2.5))*(still?1:swift((t-lit)/900));
+  // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
+  const wound=NOW?ease((p-9.1)/.8):1,open=1-wound;
+  if(NOW&&end===1)motion.next=4;
+  b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
+  tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
+  x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,mobile?lerp(.735,.747,wound):lerp(.53,.505,wound),end);
+  size=lerp(place.canvas,mobile?Math.min(lerp(1.02,.88,wound)*width,lerp(.5,.43,wound)*height):Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),end);
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(motion.shut*1.6);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
  }else{size*=1+fly*3.5;Object.assign(motion,{framed:0,fine:0,fit:1})}
- const loose=p>1.55?ease(mix):0,spin=p>1.55?motion.turn:0;
+ const loose=p>1.55?ease(motion.shut):0,spin=p>1.55?motion.turn:0;
  art.classList.toggle('framing',p>1.55&&end<.5);
  art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(-.2+.05*Math.sin(s*1.7)-motion.light[1]*.07),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(-.13+.05*Math.sin(s*1.3)+motion.light[0]*.09),rz:rot,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
 }
 function resize(){

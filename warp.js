@@ -1,7 +1,7 @@
 (()=>{
 // Back to top is a wormhole. The sculpture opens into its ring, everything on the page is drawn through it, the camera
 // follows along a ribbed tunnel past the colours of all projects, and the first page assembles itself on the other side.
-if(LINK!==1)return;
+if(LINK!==2)return;
 const canvas=document.createElement('canvas');canvas.className='warp';canvas.ariaHidden='true';
 const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
@@ -347,7 +347,9 @@ function clear(){
 function discard(group){if(group?.cells){sheet.deleteBuffer(group.cells);if(group.texture)sheet.deleteTexture(group.texture)}}
 const top=()=>all('.brand,.clock,nav>*');
 function leaving(){
- const list=progress>8.4
+ const list=NOW&&progress>8.4&&progress<9.5
+  ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds b,.feeds em,.feeds span,.feeds svg,.origin>*,.reading>small,.reading>strong,.reading>em')]
+  :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
  collect([...top(),...list]);

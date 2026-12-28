@@ -13,10 +13,10 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 /* The last page can be reached with a phone's toolbar shown or hidden. */
-main{height:1000svh;height:calc(900svh + 100lvh)}
+main{height:1100svh;height:calc(1000svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .stage.ours{touch-action:pinch-zoom}
-.sky,.eclipse,.home,.portal,.work,.about{position:absolute;inset:0}
+.sky,.eclipse,.home,.portal,.work,.now,.about{position:absolute;inset:0}
 /* Adelaide's light, worked out in sky.js. At midday this is the plain paper colour. */
 .sky{background:
  radial-gradient(70vmax 52vmax at calc(var(--sun-x,.5)*100% + var(--free-x,0px)) calc(var(--sun-y,0)*100% + var(--free-y,0px)),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*78%),transparent),color-mix(in srgb,var(--halo,#fff) calc(var(--glow,0)*30%),transparent) 42%,transparent),
@@ -33,7 +33,7 @@ main{height:1000svh;height:calc(900svh + 100lvh)}
 /* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
 .orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}
 .orbiting,.orbiting *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
-.about{z-index:2;pointer-events:none}
+.now,.about{z-index:2;pointer-events:none}
 .about a,.about button,.about p{pointer-events:auto}
 
 .stars{position:absolute;inset:0;visibility:hidden;opacity:1}
@@ -60,7 +60,7 @@ sup{font:10px monospace;color:var(--mark,var(--hot))}
 .clock time{transition:color .45s var(--glide)}
 .clock.away time{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
-.name,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
+.name,.now,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
 h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
 h1{margin-block:3.4svh}
 h1 span{display:block;transform-origin:left;scale:1.12 1}
@@ -80,7 +80,8 @@ h1 span:nth-child(2) b{animation-delay:.07s}
 .opening .ground,.opening header{--from:0}
 .role{font-size:clamp(17px,1.7vw,42px);letter-spacing:-.045em}
 .laboratory{position:absolute;left:48%;right:var(--g);top:15%;bottom:16%}
-.cross{position:absolute;font:18px monospace}
+.cross{position:absolute;font:18px monospace;transition:rotate .7s var(--glide),scale .7s var(--glide),color .4s var(--glide)}
+.air{position:absolute;inset:0;opacity:1;width:100%;height:100%;visibility:hidden;clip-path:inset(10svh 0 var(--ground))}
 .cross:nth-child(3),.cross:nth-child(5){right:0}
 .cross:nth-child(n+4){bottom:0}
 .ground{position:absolute;bottom:6%;width:66%;left:17%;height:5%;background:radial-gradient(ellipse,var(--floor,#432112),transparent 70%);opacity:.25;filter:blur(7px)}
@@ -101,7 +102,7 @@ canvas{width:100%;height:100%;opacity:0}
 .warp{position:absolute;inset:0;pointer-events:none}
 canvas.warp{opacity:1}
 .sheets{z-index:7;display:none}
-.leaping .about,.leaping .work{z-index:4}
+.leaping .now,.leaping .reading,.leaping .about,.leaping .work{z-index:4}
 .leaping h1 span,.loose h1 span{clip-path:none}
 .leaping .info h2 span{overflow:visible}
 x-bit,.leaping small{display:inline-block}
@@ -171,6 +172,11 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .about h2{font-size:min(15vw,28svh);margin:4svh 0}
 .about h2 span{color:var(--hot)}
 .about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
+/* Now: live numbers. The ring in the middle is the sculpture itself; the lists are plain lines, like the rest of the page. */
+.now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
+.now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
+.now h2 span{color:var(--hot)}
+.reading{position:absolute;z-index:2;translate:-50% -50%;width:calc(var(--ring)*.5);display:grid;justify-items:center;text-align:center;pointer-events:none;visibility:hidden}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
 .return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
 .return canvas{width:3.5em;height:3.5em;opacity:1}
@@ -212,6 +218,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .links{margin-top:2svh;font-size:13px}
 .strip{gap:1.5vw}
 .strip button{height:6svh}
+.now{width:auto;right:var(--g);top:12.5%;translate:none}
+.now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
+nav a[href="#now"]{display:none}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:2.6svh}
@@ -220,6 +229,8 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 header{height:12svh}
 .brand{font-size:18px}
 .role,.links,nav,#detail,.return{font-size:12px}
+.now h2{font-size:17svh;margin:1.2svh 0}
+.now{top:55%}
 .about h2{margin:2svh 0}
 .about p{font-size:16px}
 .return{margin-top:2.5svh}
