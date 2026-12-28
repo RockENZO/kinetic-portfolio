@@ -2601,8 +2601,8 @@ look.textContent=`
 .feeds{border-bottom:1px solid color-mix(in srgb,currentColor 24%,transparent)}
 .feeds :is(button,.credit){position:relative;display:grid;grid-template-columns:6.3em 1fr auto;align-items:center;column-gap:1.1vw;width:100%;padding:1.75svh 0;border-top:1px solid color-mix(in srgb,currentColor 24%,transparent);text-align:left;font-size:clamp(13px,1.08vw,22px);letter-spacing:-.02em;transition:opacity .5s var(--glide),color .35s var(--glide)}
 .feeds button:active{scale:none}
-.feeds button::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:2px;background:var(--hot);transform:scaleX(0);transform-origin:left;transition:transform .7s var(--glide)}
-.feeds button[aria-pressed=true]:not(.missing)::before{transform:none}
+.feeds button::before{content:"";position:absolute;left:0;top:-1px;width:100%;height:2px;background:var(--hot);transform:scaleX(0);transform-origin:right;transition:transform .7s var(--glide)}
+.feeds button[aria-pressed=true]:not(.missing)::before{transform:scaleX(var(--turn,1));transform-origin:left;transition:none}
 .feeds b{grid-row:span 2;font:400 clamp(26px,min(2.9vw,5svh),62px)/1 Anton,Impact,sans-serif;letter-spacing:-.01em}
 .feeds em,.feeds span{font-style:normal;grid-column:2;line-height:1.35}
 .feeds em{font-weight:600;align-self:end;white-space:nowrap}.feeds span{opacity:.62;align-self:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2612,7 +2612,7 @@ look.textContent=`
 .credit :is(b,em,s){visibility:hidden}.credit s{text-decoration:none}.credit u{text-decoration:none;pointer-events:auto;cursor:pointer}
 .credit:is(:hover,:focus-visible) u{text-decoration:underline;text-underline-offset:.2em}.leaping .credit,.missing+.credit{visibility:hidden}
 .feeds svg{grid-area:1/3/3/4;width:clamp(96px,9.6vw,200px);color:var(--hot)}
-.feeds .on{fill:currentColor}.feeds .off{fill:var(--ink);opacity:.16}
+.feeds .on{fill:currentColor;transition:fill .7s var(--glide),opacity .7s var(--glide)}.feeds [aria-pressed=false] .on{fill:var(--ink);opacity:.5}.feeds .off{fill:var(--ink);opacity:.16}
 .feeds .missing{cursor:default}.feeds .missing b,.feeds .missing em{opacity:.5}.feeds .missing svg{opacity:0}
 .leaping .feeds,.leaping .feeds button{border-color:transparent}.leaping .feeds button::before{transform:scaleX(0)!important}
 .origin{display:flex;gap:1.6em;margin-top:2.4svh;font:600 clamp(11px,.84vw,17px) 'Courier New',monospace;letter-spacing:.02em}
@@ -2700,8 +2700,8 @@ function fill(name){
  if(name==='weather')NOW.querySelector('.credit s').textContent=d?d.note:'';
  if(d)dots(r.querySelector('svg'),d.levels);
 }
-function choose(name){
- active=name;pick=-1;
+function choose(name,keep=-1){
+ active=name;pick=keep;
  for(const r of all('[data-feed]'))r.setAttribute('aria-pressed',r.dataset.feed===name);
  const d=feeds[name].data;
  from.set(cur);if(d)goal.set(d.levels);else goal.fill(0);
@@ -2728,12 +2728,27 @@ function load(){
    fill(name);
    // If the chosen source does not answer, the first one that did fills the ring, whatever order they come in.
    const spare=!feeds[active].data&&feeds[active].failed&&Object.keys(feeds).find(k=>feeds[k].data);
-   if(spare)choose(spare);else if(name===active)choose(name);
+   if(spare)choose(spare);else if(name===active)choose(name,pick);
    dirty=true;
   });
  }
 }
-for(const r of all('[data-feed]'))r.onclick=()=>{if(feeds[r.dataset.feed].data)choose(r.dataset.feed)};
+for(const r of all('[data-feed]'))r.onclick=()=>{if(feeds[r.dataset.feed].data){own=true;choose(r.dataset.feed)}};
+// Left alone, the page shows its sources in turn, and the line over a row fills up until the next one. It waits while someone
+// reads a day or rests on a row. A row chosen by hand stays until the visitor leaves the page.
+const STAY=7000;let own=false,over=false,turn=0,bar=0,clock=0,touched=0;
+for(const r of all('[data-feed]')){r.onpointerenter=e=>over=e.pointerType==='mouse';r.onpointerleave=()=>over=false}
+function tour(t){
+ const dt=Math.min(100,t-clock);clock=t;
+ if(Math.abs(progress-9)>.6){own=false;turn=0;return}
+ // A finger leaves no hover behind and a mouse can be left lying on the ring, so a day lets go by itself.
+ if(touched&&t-touched>1e4){touched=0;pick=-1;say(true)}
+ const names=Object.keys(feeds).filter(k=>feeds[k].data),held=own||over||pick>=0||reduced.matches||names.length<2||!!document.activeElement?.matches?.('#rib,.feeds :focus-visible');
+ if(held)turn=0;else if(Math.abs(progress-9)<.02&&!dive&&!document.hidden)turn+=dt/STAY;
+ if(turn>=1){turn=bar=0;choose(names[(names.indexOf(active)+1)%names.length])}
+ const to=held?1:turn;bar=Math.abs(to-bar)<.002||reduced.matches?to:lerp(bar,to,1-Math.exp(-dt/140));
+ const at=bar.toFixed(3);if(row(active).turn!==at){row(active).turn=at;row(active).style.setProperty('--turn',at)}
+}
 // The rib under the pointer. The hole is the reading's own room, so a pointer there leaves it alone.
 function rib(e){
  if(dive||!motion.at||Math.abs(progress-9)>.2)return -1;
@@ -2743,10 +2758,10 @@ function rib(e){
 function point(e){
  const i=e.target.closest?.('a,.feeds button')?-1:rib(e);
  if(i===pick||e.pointerType!=='mouse'&&i<0)return;
- pick=i;say(i<0);
+ pick=i;touched=i<0?0:performance.now();say(i<0);
 }
 addEventListener('pointermove',point,{passive:true});addEventListener('pointerdown',point,{passive:true});
-slider.oninput=()=>{pick=+slider.value;say()};slider.onblur=()=>{pick=-1;say(true)};
+slider.oninput=()=>{pick=+slider.value;touched=0;say()};slider.onblur=()=>{pick=-1;say(true)};
 // Without WebGL the ring is drawn flat, with the same ribs.
 const flat=$('.wheel'),brush=flat.getContext('2d');let painted='';
 function drawFlat(){
@@ -2763,6 +2778,7 @@ function drawFlat(){
 // Called with every frame while this page is in reach.
 window.today=(near,t)=>{
  if(near>.01)load();else if(progress<8&&pick>=0)pick=-1;
+ tour(t);
  const m=motion.days,age=reduced.matches?1e4:t-wave;
  if(age<1500||m.stale){
   m.stale=age<1500;
