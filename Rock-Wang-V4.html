@@ -2722,7 +2722,9 @@ function load(){
  loaded=Date.now();
  for(const name in feeds){
   const f=feeds[name];
-  f.load().then(d=>{f.data=d;f.failed=false},()=>{f.failed=!f.data}).then(()=>{
+  // A lost connection is often over in a moment, so each source is asked up to three times.
+  const ask=(left,wait)=>f.load().catch(e=>left?new Promise(r=>setTimeout(r,wait)).then(()=>ask(left-1,wait*2.5)):Promise.reject(e));
+  ask(2,1500).then(d=>{f.data=d;f.failed=false},()=>{f.failed=!f.data}).then(()=>{
    fill(name);
    // If the chosen source does not answer, the first one that did fills the ring, whatever order they come in.
    const spare=!feeds[active].data&&feeds[active].failed&&Object.keys(feeds).find(k=>feeds[k].data);
