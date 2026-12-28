@@ -128,8 +128,9 @@ function load(){
   const f=feeds[name];
   f.load().then(d=>{f.data=d;f.failed=false},()=>{f.failed=!f.data}).then(()=>{
    fill(name);
-   // Whichever answers first fills the ring; the chosen one takes over when it arrives.
-   if(name===active)choose(name);else if(!feeds[active].data&&f.data&&feeds[active].failed)choose(name);
+   // If the chosen source does not answer, the first one that did fills the ring, whatever order they come in.
+   const spare=!feeds[active].data&&feeds[active].failed&&Object.keys(feeds).find(k=>feeds[k].data);
+   if(spare)choose(spare);else if(name===active)choose(name);
    dirty=true;
   });
  }
