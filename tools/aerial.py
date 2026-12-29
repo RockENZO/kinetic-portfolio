@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'media/aerial'
 API = 'https://widgets.pinterest.com/v3/pidgets/'
-SIZES = {'': 2560, 'small': 1280, 'mini': 128}
+SIZES = {'': 2560, 'small': 1280, 'mini': 800}
 
 
 def fetch(url):
@@ -106,10 +106,10 @@ def add(pin, known):
         image, full = picture(pin)
         if not old or full:
             for folder, side in SIZES.items():
-                copy = ImageOps.fit(image, (side, side), Image.LANCZOS) if folder == 'mini' else image.copy()
+                copy = image.copy()
                 copy.thumbnail((side, side), Image.LANCZOS)
                 (OUT / folder).mkdir(parents=True, exist_ok=True)
-                copy.save(OUT / folder / (pin['id'] + '.webp'), quality=70 if folder == 'mini' else 79, method=6)
+                copy.save(OUT / folder / (pin['id'] + '.webp'), quality=79, method=6)
             old = {'id': pin['id'], 'w': image.width, 'h': image.height, 'tube': tube(image), 'edge': [edge(image, True), edge(image, False)], 'full': full}
     text = ' '.join((pin.get('description') or '').split())[:80]
     return {**{k: v for k, v in old.items() if k != 'text'}, **({'text': text} if text else {})}

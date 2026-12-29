@@ -186,7 +186,7 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .now h2 span{color:var(--hot)}
 /* Aerial: photographs from edge to edge, see aerial.js. They lie over the sky and under the tube. */
 .aerial{position:absolute;z-index:1;inset:0;color:var(--paper);visibility:hidden}
-.wall{position:absolute;inset:0;overflow:hidden;cursor:pointer}
+.wall{position:absolute;inset:0;overflow:hidden}
 .words{position:absolute;left:var(--g);right:var(--g);bottom:5.2svh;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:3vw;pointer-events:none}
 .words>small{grid-column:1/3}
 .aerial h2{white-space:nowrap;font-size:min(13.5vw,27svh);margin:1.4svh 0 0 -.02em;line-height:1.08}
@@ -473,10 +473,10 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=d7d66bb2');if(!motion.soft)fetchLate('soft.js?v=ccc408b5');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=7a6d1067');if(!motion.soft)fetchLate('soft.js?v=ccc408b5');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
  if(sky&&!window.air)fetchLate('air.js?v=cdfa2d6d');
  if(NOW&&!window.today)fetchLate('now.js?v=2508fdb5');
- if(AERIAL&&!window.sight)fetchLate('aerial.js?v=a5927645');
+ if(AERIAL&&!window.sight)fetchLate('aerial.js?v=f98537b2');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -1087,6 +1087,8 @@ function tick(t){
   if(motion.sight){
    const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
    x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
+   // Round a photo the tube takes the form of the frames in the projects.
+   if(pass.box){motion.box=pass.box;motion.fine=1;a=5;b=4;mix=0;rot=0}
   }
  }else{size*=1+fly*3.5;motion.sight=0;motion.wide=false;Object.assign(motion,{framed:0,fine:0,fit:1})}
  const loose=p>1.55?ease(motion.shut):0,spin=p>1.55&&!motion.sight&&(p<9||!motion.pair)?motion.turn:0;

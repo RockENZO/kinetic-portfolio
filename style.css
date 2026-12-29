@@ -179,7 +179,7 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .now h2 span{color:var(--hot)}
 /* Aerial: photographs from edge to edge, see aerial.js. They lie over the sky and under the tube. */
 .aerial{position:absolute;z-index:1;inset:0;color:var(--paper);visibility:hidden}
-.wall{position:absolute;inset:0;overflow:hidden;cursor:pointer}
+.wall{position:absolute;inset:0;overflow:hidden}
 .words{position:absolute;left:var(--g);right:var(--g);bottom:5.2svh;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:3vw;pointer-events:none}
 .words>small{grid-column:1/3}
 .aerial h2{white-space:nowrap;font-size:min(13.5vw,27svh);margin:1.4svh 0 0 -.02em;line-height:1.08}

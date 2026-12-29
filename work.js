@@ -712,6 +712,8 @@ function tick(t){
   if(motion.sight){
    const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
    x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
+   // Round a photo the tube takes the form of the frames in the projects.
+   if(pass.box){motion.box=pass.box;motion.fine=1;a=5;b=4;mix=0;rot=0}
   }
  }else{size*=1+fly*3.5;motion.sight=0;motion.wide=false;Object.assign(motion,{framed:0,fine:0,fit:1})}
  const loose=p>1.55?ease(motion.shut):0,spin=p>1.55&&!motion.sight&&(p<9||!motion.pair)?motion.turn:0;
