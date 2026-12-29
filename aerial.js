@@ -317,6 +317,8 @@ const MID=.3648,INNER=.29;
 const reach=(x,y)=>Math.hypot(Math.max(x,width-x),Math.max(y,height-y)),span=()=>Math.hypot(width,height)*.5;
 const mix=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),w:lerp(a.w,b.w,k),h:lerp(a.h,b.h,k)});
 let held=0,lastStep=0; // how far the page has opened as drawn: who scrolls on while a photo is moving sees that end quickly
+// Keeps an edge inside the window. It leans against the limit gently instead of running into it.
+const within=(v,i,pad)=>{const far=i<2?width:height,d=(i%2?far-v:v)-pad,x=pad+(d+Math.sqrt(d*d+pad*pad*.5))/2;return i%2?far-x:x};
 let gate={x:0,y:0,front:0,k:0},divedAt=0,frame=null;
 // Where the tube stands, for work.js to draw: k is how far the page has opened, and x, y and size are the place the ring comes from.
 function ring(k,x,y,size){
@@ -326,8 +328,8 @@ function ring(k,x,y,size){
  if(k===1&&sight.busy&&!dive){
   const go=carried(),thick=Math.max(11,Math.min(30,Math.min(width,height)*.026)),g=Math.max(0,grip.x),tube=thick*Math.min(1.25,.35+.65*g)*(1+1.2*clamp(go)),soft=pace/(pace+1000);
   // A photo at the edge of the window is pushed in by the tube, so the frame is whole.
-  const pad=tube*2.1*clamp(g),h=home.map(s=>s.x),near=[Math.max(h[0],pad),Math.min(h[1],width-pad),Math.max(h[2],pad),Math.min(h[3],height-pad)],to=far(),hug=1-ease((go-LIFT)/.25);
-  const [l,rr,o,b]=near.map((v,i)=>{const x=lerp(v,to[i],out[i].x);return lerp(x,i%2?Math.min(x,(i<2?width:height)-pad):Math.max(x,pad),hug)});
+  const pad=tube*2.1*clamp(g),h=home.map(s=>s.x),near=h.map((v,i)=>within(v,i,pad)),to=far(),hug=1-ease((go-LIFT)/.25);
+  const [l,rr,o,b]=near.map((v,i)=>{const x=lerp(v,to[i],out[i].x);return lerp(x,within(x,i,pad),hug)});
   const r={x:l,y:o,w:Math.max(8,rr-l),h:Math.max(8,b-o)},c={x:near[0],y:near[2],w:near[1]-near[0],h:near[3]-near[2]},// While it glides the frame is as soft as a drop, and firms up where it comes to rest.
    round=Math.min(lerp(tube*1.25,Math.min(r.w,r.h)*.5,soft),r.w/2,r.h/2),gap=tube*.94;
   // The ring comes in small and spinning, and unwinds into the frame.
