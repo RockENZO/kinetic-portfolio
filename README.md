@@ -15,6 +15,7 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 - The first page and About stand in Adelaide's own light. The sun's real position at this minute sets the colour of the page, the side the tube is lit from and the length of its shadow. After sunset the tube glows from inside, under the stars and the moon phase that are really over the city: looking north from the first page, south from About.
 - The weather is Adelaide's too. Real cloud cover, rain and wind are drawn as fine level lines behind the page, and moving the day moves the weather through the past week and into tomorrow's forecast.
 - Now opens the sculpture into a ring of 160 ribs that carry live numbers: AI tokens and GitHub contributions by the day, Adelaide's temperature by the hour. The brighter the rib, the higher the number, and the pointer, a finger or the arrow keys read any one of them. The three sources take turns every seven seconds, and the line over a row fills up until the next one. They wait while a day is being read, and a row chosen by hand stays.
+- Aerial holds photographs taken from the air. The ring closes round a photo, takes its proportions and a colour out of it, and stretches into the next one. The light round the frame shows how long a photo stays. Pick one below the title, use the arrow keys or swipe, and press the photo to fill the window. A photo chosen by hand stays.
 - When the International Space Station really passes over Adelaide at night, it crosses the first page's sky. There is another way to call it.
 - Turning the sculpture turns the sky with it: once round is one day, and it finds its own way back to now. The sun and the moon lean towards a pointer that comes near and can be carried anywhere by hand: over the top is noon, below the horizon is night, and when let go they glide back to their real place for that hour. Click the sun to watch a whole day pass.
 - The clock in the header can be dragged as well. Click it to return to now, or, from now, to watch a whole day pass. The arrow keys work too, and Escape returns to now.
@@ -36,6 +37,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `stars.js`: 713 stars and the moon. It is fetched after the first screen and draws only when it is dark and the minute changes.
 - `sculpture.js`: the tube, its forms, the opening, the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).
 - `now.js`: the Now page, its rows and the numbers in the ring. Each source is an entry in `feeds`. Everything is asked for by the visitor's browser, without keys, when Now comes near, and again every five minutes. A source that does not answer says so and the ring stays plain.
+- `aerial.js`: the Aerial page. It shows what `media/aerial/list.json` lists and is fetched after the first screen; the photos are only fetched when the page comes near.
 - `air.js`: clouds, rain, wind and the space station. Both files arrive after the first screen.
 - `light.js`: the light behind each demo.
 - `paintEdges` in work.js: the colours that carry the page on behind the browser's own bars. iPhone Safari reads them from the two `.edge` strips.
@@ -43,6 +45,14 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `soft.js`: the give of the tube, simulated as 48 points tied to their neighbours, and everything it shoves. It is also fetched after the first screen, and does no work until the pointer touches the tube.
 
 Every recording in `media` needs an MP4, a WebP still with the same name, a 512 px copy in `media/thumbs` and a 176 px copy in `media/thumbs/mini`. The first screen loads only the 176 px copies. The rest follows when the visitor starts to move or the page has settled.
+
+## Aerial photos
+
+The photos come from [Pinterest](https://www.pinterest.com/RockENZO88/) by themselves. Every hour `.github/workflows/aerial.yml` runs `tools/aerial.py`, which looks for new and removed pins, saves each new photo in three sizes, picks its frame colour and publishes the result. Nothing needs to be edited here.
+
+- If the account has a public board called Aerial, the page shows that board. Until then it shows everything the account uploaded itself, except the pins under `hidden` in `tools/aerial.json`. Pins saved from other people are never taken.
+- The newest photo comes first, up to 36. A description written on Pinterest becomes the caption.
+- If Pinterest does not answer, the page keeps the photos it has. To update at once, run the workflow by hand from the Actions tab.
 
 ## Credits
 

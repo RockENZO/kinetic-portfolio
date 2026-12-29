@@ -172,9 +172,9 @@ const names=['a','b','blend','pulse','played','framed','box','fit','fine','level
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-function mixed(i){
- if(!demos[i]?.[7])return orange;
- const c=rgb(demos[i][7]),glow=rgb(demos[i][6]);
+function mixed(pair){
+ if(!pair?.[1])return orange;
+ const c=rgb(pair[1]),glow=rgb(pair[0]);
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
@@ -222,11 +222,12 @@ function resolution(whole){
 }
 function frame(t){
  requestAnimationFrame(frame);
- if(index!==shown){
+ const pair=motion.pair||demos[index]?.slice(6),key=motion.pair?pair.join():index;
+ if(key!==shown){
   // The first project arrives through the ring's own change of colour, later ones as a wave.
-  if(shown<0||motion.brand===1||reduced.matches){base=mixed(index);waves=[]}
-  else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(index),start:t})}
-  shown=index;
+  if(shown<0||motion.brand===1||reduced.matches){base=mixed(pair);waves=[]}
+  else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(pair),start:t})}
+  shown=key;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;

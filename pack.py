@@ -15,7 +15,7 @@ def page(style,before=''):
   s=s.replace(tag,before+'<script>'+P(f).read_text().replace('</script','<\\/script')+'</script>');before=''
  return s
 # These stay outside: they are fetched after the first screen, under addresses that change with their content.
-late={f:P(f).read_text() for f in ['warp.js','soft.js','stars.js','air.js','now.js']}
+late={f:P(f).read_text() for f in ['warp.js','soft.js','stars.js','air.js','now.js','aerial.js']}
 site=page(style)
 for f,text in late.items():
  assert "fetchLate('"+f+"')" in site
@@ -26,4 +26,10 @@ style=style.replace('Anton.woff2',data('Anton.woff2','font/woff2')).replace('med
 types={'.webp':'image/webp','.mp4':'video/mp4'}
 files=[p for d in ['media','media/thumbs','media/thumbs/mini'] for p in sorted(P(d).iterdir())]
 assets={p.as_posix():data(p,types[p.suffix]) for p in files if p.suffix in types and p.stem!='knot' and '.av1' not in p.name and not (p.suffix=='.mp4' and p.with_name(p.stem+'-720.mp4').exists())}
+# The photos come from Pinterest on their own (tools/aerial.py). The single file keeps the ones that were there when it was packed.
+photos=json.loads(P('media/aerial/list.json').read_text())
+assets['media/aerial/list.json']=photos
+for p in photos:
+ for d in ['small','mini']:
+  f=P('media/aerial')/d/(p['id']+'.webp');assets[f.as_posix()]=data(f,'image/webp')
 P('Rock-Wang-V4.html').write_text(page(style,'<script>const assets='+json.dumps(assets)+'</script>').replace('media/knot.webp',data('media/knot.webp','image/webp')).replace('</body>',''.join('<script>'+text+'</script>\n' for text in late.values())+'</body>')+'\n<!--\n'+P('OFL.txt').read_text()+'\n-->')

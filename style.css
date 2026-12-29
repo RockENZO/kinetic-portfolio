@@ -13,7 +13,7 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 /* The last page can be reached with a phone's toolbar shown or hidden. */
-main{height:1100svh;height:calc(1000svh + 100lvh)}
+main{height:1200svh;height:calc(1100svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .stage.ours{touch-action:pinch-zoom}
 .sky,.eclipse,.home,.portal,.work,.now,.about{position:absolute;inset:0}
@@ -102,7 +102,7 @@ canvas{width:100%;height:100%;opacity:0}
 .warp{position:absolute;inset:0;pointer-events:none}
 canvas.warp{opacity:1}
 .sheets{z-index:7;display:none}
-.leaping .now,.leaping .reading,.leaping .about,.leaping .work{z-index:4}
+.leaping .now,.leaping .aerial,.leaping .reading,.leaping .about,.leaping .work{z-index:4}
 .leaping h1 span,.loose h1 span{clip-path:none}
 .leaping .info h2 span{overflow:visible}
 x-bit,.leaping small{display:inline-block}
@@ -176,6 +176,12 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
 .now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
 .now h2 span{color:var(--hot)}
+/* Aerial: photographs in the sculpture's own frame, see aerial.js. It lies over the sun, so a press on a photo never takes hold of that. */
+.aerial{position:absolute;z-index:1;inset:10svh var(--g) 3svh;display:grid;grid-template-columns:31fr 65fr;gap:4%;align-items:center;visibility:hidden}
+.aerial h2{font-size:min(9.6vw,21svh);margin:2.6svh 0 3svh}
+.aerial h2 span{color:var(--hot)}
+.words{min-width:0}
+.glass{position:relative;align-self:stretch;min-width:0;touch-action:pan-y}
 .reading{position:absolute;z-index:2;translate:-50% -50%;width:calc(var(--ring)*.5);display:grid;justify-items:center;text-align:center;pointer-events:none;visibility:hidden}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
 .return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
@@ -220,7 +226,11 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .now{width:auto;right:var(--g);top:12.5%;translate:none}
 .now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
-nav a[href="#now"]{display:none}
+nav :is(a[href="#now"],a[href="#aerial"]){display:none}
+.aerial{inset:12.5svh var(--g) 3svh;display:flex;flex-direction:column;align-items:stretch;gap:0}
+.aerial h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 0}
+.glass{flex:1;min-height:0}
+.words{display:contents}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:2.6svh}
@@ -229,7 +239,7 @@ nav a[href="#now"]{display:none}
 header{height:12svh}
 .brand{font-size:18px}
 .role,.links,nav,#detail,.return{font-size:12px}
-.now h2{font-size:17svh;margin:1.2svh 0}
+.now h2,.aerial h2{font-size:17svh;margin:1.2svh 0}
 .now{top:55%}
 .about h2{margin:2svh 0}
 .about p{font-size:16px}

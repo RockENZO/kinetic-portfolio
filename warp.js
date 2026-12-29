@@ -349,6 +349,8 @@ const top=()=>all('.brand,.clock,nav>*');
 function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
   ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
+  :AERIAL&&Math.abs(progress-AIR)<.5
+  ?[...all('.aerial small'),...split($('.aerial h2')),...all('.aerial h2>span:last-child'),...all('.glass .screen,.browse>*,.sheet button,.words>p,.words .links>*')]
   :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
@@ -653,7 +655,7 @@ window.warp=(dt,x,y,mobile)=>{
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  Object.assign(motion,{size,rx,ry,rz,at:[x*width,y*height],show:shown,demo:false,busy:true});
- $('.meter').style.transform='scaleX('+dive.from/9*(1-smooth((now-.2)/(STOP-.2)))+')';
+ $('.meter').style.transform='scaleX('+dive.from/LAST*(1-smooth((now-.2)/(STOP-.2)))+')';
  move(cam);
  if(now>BURST+.3&&set.live&&set.pieces.every(p=>p.done)||now>BURST+2.2){ground.style.opacity='';finish(mobile)}
 };
