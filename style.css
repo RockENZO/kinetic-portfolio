@@ -3,6 +3,7 @@
 /* The letters of the big titles travel inside the page itself, so they never change shape while loading. */
 @font-face{font-family:Title;src:url(Anton-title.woff2) format("woff2");font-display:block}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Anton;src:url(Anton-macron.woff2) format("woff2");unicode-range:U+112,U+14C;font-display:swap}
 *{box-sizing:border-box}
 :root{--paper:#f4f3ed;--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
 body,h1,h2,p{margin:0}
@@ -13,7 +14,7 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 /* The last page can be reached with a phone's toolbar shown or hidden. */
-main{height:1100svh;height:calc(1000svh + 100lvh)}
+main{height:1200svh;height:calc(1100svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .stage.ours{touch-action:pinch-zoom}
 .sky,.eclipse,.home,.portal,.work,.now,.about{position:absolute;inset:0}
@@ -176,6 +177,16 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
 .now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
 .now h2 span{color:var(--hot)}
+/* Aerial: photographs from edge to edge, see aerial.js. They lie over the sky and under the tube. */
+.aerial{position:absolute;z-index:1;inset:0;color:var(--paper);visibility:hidden}
+.wall{position:absolute;inset:0;overflow:hidden}
+.words{position:absolute;left:var(--g);right:var(--g);bottom:5.2svh;display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:2vw;pointer-events:none}
+.words>small{grid-column:1/3}
+.aerial h2{white-space:nowrap;font-size:min(13.5vw,27svh);margin:1.4svh 0 0 -.02em;line-height:1.08}
+.board{justify-self:start;margin-bottom:min(2.1vw,4.2svh);padding:.63em 1.1em;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:50px;background:#0005;font-weight:600;font-size:clamp(14px,1.1vw,24px);white-space:nowrap;pointer-events:auto}
+.board:hover,.board:focus-visible{border-color:var(--hot);background:var(--hot);color:#111}
+.board:active{scale:.94}
+.aerial[style*='--ink'] .board:not(:hover){background:none}
 .reading{position:absolute;z-index:2;translate:-50% -50%;width:calc(var(--ring)*.5);display:grid;justify-items:center;text-align:center;pointer-events:none;visibility:hidden}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
 .return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
@@ -220,7 +231,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .now{width:auto;right:var(--g);top:12.5%;translate:none}
 .now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
-nav a[href="#now"]{display:none}
+nav :is(a[href="#now"],a[href="#aerial"]){display:none}
+.words{bottom:4svh}.words>small{grid-column:1}.words h2{grid-area:2/1/3/3}.board{grid-area:1/2;justify-self:end;align-self:center;margin:0;font-size:13px;padding:.7em 1.1em}
+.aerial h2{font-size:24.5vw;margin-top:.6svh}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:2.6svh}

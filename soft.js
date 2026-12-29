@@ -8,7 +8,7 @@ const d=new Float32Array(N*3),v=new Float32Array(N*3),f=new Float32Array(N*3),re
 const points=new Float32Array(N*4);
 let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=false,over=false,px=0,py=0,pt=0,thick=.8;
 motion.soft={points,wide:false,rev:0,find:(x,y,reach)=>find(x,y,reach)};
-const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92;
+const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0;
 // The forms, as the vertex shader draws them.
 function curve(t,k){
  const c=Math.cos(t),s=Math.sin(t);

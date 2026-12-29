@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rock's Portfolio</title>
-<meta name="description" content="A kinetic portfolio by Rock Wang. Seven interactive projects in graphics, machine learning and software engineering.">
+<meta name="description" content="A kinetic portfolio by Rock Wang. Seven interactive projects in graphics, machine learning and software engineering, and photographs from the air.">
 <meta name="theme-color" content="#f4f3ed">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg stroke='%23fc500b' stroke-width='4.4'%3E%3Cpath d='M0-19V19M-19 0H19M-13.4-13.4 13.4 13.4M13.4-13.4-13.4 13.4M-7.3-17.6 7.3 17.6M7.3-17.6-7.3 17.6M-17.6-7.3 17.6 7.3M-17.6 7.3 17.6-7.3'/%3E%3C/g%3E%3C/svg%3E">
 <style>@property --tone{syntax:'<color>';inherits:true;initial-value:#0000}
@@ -10,6 +10,7 @@
 /* The letters of the big titles travel inside the page itself, so they never change shape while loading. */
 @font-face{font-family:Title;src:url(data:font/woff2;base64,d09GMgABAAAAAAW8AA4AAAAAC0QAAAVoAAIdsgAAAAAAAAAAAAAAAAAAAAAAAAAAGhYbgSwcKgZgAHQRCAqHVIV2ATYCJANECyQABCAFhzQHIBtPCVGUME4wwRcJtmn2HSkYGIqSuuLCw+FCb4WAwOmPBw07RgTVsvXM3t3noAJBpSAkRiMUUiCRUaM85TEO/ndN07Hqq9z4y2E6AlVmfRA6oCQHflpMTcq5Ef/svFdJkkkajnS0kQ1AR/5/nm32AEHvA4uKVq/crrMWEZfd/wDw7v3+92t174olS0SbUDakPYRGyB7iis0+zAdv8BMiHhqpkDk/IR49qkdCs1B4ytR7aBhWUhm+eycCfUAKYSgEuo492rrawyUqv4YKUFkF38aIhyQBOqBNUcnU1HUVcemelk6VFJLtdFANtWVQNwi80z/YwZlX24qvRkwN8T9UocjAECFVGqbAoCinnPXUpe1wAti66m9Zoabe1VPIC05kWzDt34CwuqbnO1PoB9hM8Z8G9U7uQkD9N32QnW0kCua2he/d8XSSim2VHaympWtoYmlTYvVt6BgYm/9N1++G66654rKLzheAT4j634hz4nsPkBkUi/gAj6wOOtTaYmHSF6bN0UTTGE2GppAYLcMz4bEcWijOZ5JQQjotQJmLWjBuUye9uLkZcIYQ3UKL3gA1+2a8ZitGsPjsN7SQXdwc17ahpLQM4/ZMoEITxxmcNdszl5BkE7NHOzCYqGUQNNdiGErreSguHsqhSZbPcBFFudLZhqQgquezOCrnsnR4OiJqpTXL3yQlFWiRZKAN2OzNwDFoAw5Dip4hSkgvxkSn0CzaCIyFPw+9jYlaWuLiWjCp2nacwa3X0KIrfeojY18Os0EbLUSEJI74tIDlC+Gzb2AEDf4Ei6uhfX2xqK4vVEH5jayymc0OzutZEjAqfn3sbYsJPBIfnnErufzcYos0TnidkaWmn3Nl4GEDU51AZ9es0LHxFxAGVN/QteuvHjv8OibeWWvnmpm2JGEgQL/Hud2ISYoPCQ5ZXRkPF8T5Kt/fnjh1dZm/5N2ELY5qIZauepGWsf46CXYOpl7g7zSLY9hS59XJuwU60mr31aZhUdun1rFpys3dN7KYaD2xwUulDBET09ktA8gzRSa/OhUh7eDgmGQPCTRRUQEfxV/3/PvYHOgab242awd8PpL6z70jNic3hiXMTYrS93P9NCrzFwrMutauCDicoxEl4dVYsCn5ZOiQnzboxMQGbs//fxsF78U/vnlPHUnpctXxMbPw94hULwnL8vXcuvbEvtb+F5P3Pj3CuHl8nfnaRmW6uvqx+x/depg72/WQ8Mc5BRgGctnLKDzqJV4X2uiWvgRKJp6yiQ8gh+LhS0thqL59ZFM46R0OGUZ5RgAQQKqe+vR1ZEG6uMtXnjgP4Of/q0sA/EYt9AOZ/6/XUx8ANJAAAZ5zWX2KZdgKgAFYb0L8gzBiANSIx+BBfKI4uOV+H/9wn818/OEhG15sfxKMCCOQIU+BMvYG7LG+STZPpLlVnwZsN/CqiNHBFxSFri9KQ99UXPmlytYf1R5TocY2cdS2ToV/h3pussC/T4Mc4tLRhh5al4ZQpJAQGE4Bj+7bOrC0gBy+JqCEAmAqEXIQFsWBZp52T0jgUmywEpE+VQ1hBFNPM2GWkG8NYA6T7h6CCpVY2idoFrWrIiy08IrzH+cIRvMYEo+wBw9efQkQGeXLaYm7dCIjM5A1spwiwZqkoGB5GmXQlXBCLrT0r6YeYO+wp+kuf6dTFCTja2wGn9y6SKIyow6TLASDQ7kCQ8jYRqrlNJol2K4AgQWoyjQbCWCyh5UlMlgibEBTsJFoCkf8oT1DYCJymayweCiE2yk3zPRQhC/PtPqxSXU3pAxiY8TkMYqyqxJihfSlZkYFbPic8mKJZF1cFV0dwaQo4xDJ6qiaaBs6V2wD2f09RQEAAA==) format("woff2");font-display:block}
 @font-face{font-family:Anton;src:url(Anton.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Anton;src:url(data:font/woff2;base64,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) format("woff2");unicode-range:U+112,U+14C;font-display:swap}
 *{box-sizing:border-box}
 :root{--paper:#f4f3ed;--bg:#f4f3ed;--ink:#161613;--hot:#fc500b;--g:4.2vw;--glide:cubic-bezier(.32,.72,0,1);--rise:cubic-bezier(.16,1,.3,1)}
 body,h1,h2,p{margin:0}
@@ -20,7 +21,7 @@ button{font:inherit;background:none;border:none;padding:0}
 @media(hover:hover){a:hover,button:hover{color:var(--hot)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--hot);outline-offset:4px;border-radius:8px}
 /* The last page can be reached with a phone's toolbar shown or hidden. */
-main{height:1100svh;height:calc(1000svh + 100lvh)}
+main{height:1200svh;height:calc(1100svh + 100lvh)}
 .stage{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;background:var(--bg);transition:--hot .7s var(--glide)}
 .stage.ours{touch-action:pinch-zoom}
 .sky,.eclipse,.home,.portal,.work,.now,.about{position:absolute;inset:0}
@@ -183,6 +184,16 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
 .now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
 .now h2 span{color:var(--hot)}
+/* Aerial: photographs from edge to edge, see aerial.js. They lie over the sky and under the tube. */
+.aerial{position:absolute;z-index:1;inset:0;color:var(--paper);visibility:hidden}
+.wall{position:absolute;inset:0;overflow:hidden}
+.words{position:absolute;left:var(--g);right:var(--g);bottom:5.2svh;display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:2vw;pointer-events:none}
+.words>small{grid-column:1/3}
+.aerial h2{white-space:nowrap;font-size:min(13.5vw,27svh);margin:1.4svh 0 0 -.02em;line-height:1.08}
+.board{justify-self:start;margin-bottom:min(2.1vw,4.2svh);padding:.63em 1.1em;border:1px solid color-mix(in srgb,currentColor 45%,transparent);border-radius:50px;background:#0005;font-weight:600;font-size:clamp(14px,1.1vw,24px);white-space:nowrap;pointer-events:auto}
+.board:hover,.board:focus-visible{border-color:var(--hot);background:var(--hot);color:#111}
+.board:active{scale:.94}
+.aerial[style*='--ink'] .board:not(:hover){background:none}
 .reading{position:absolute;z-index:2;translate:-50% -50%;width:calc(var(--ring)*.5);display:grid;justify-items:center;text-align:center;pointer-events:none;visibility:hidden}
 /* The way back is a small mouth of the wormhole, drawn in work.js. */
 .return{display:inline-flex;align-items:center;gap:.8em;margin-top:5svh;padding:.3em 1.5em .3em .3em;border:1px solid color-mix(in srgb,currentColor 36%,transparent);border-radius:99px;font-weight:600;font-size:clamp(15px,1.25vw,28px);letter-spacing:-.03em;transition:border-color .5s var(--glide),scale .45s var(--glide)}
@@ -227,7 +238,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .now{width:auto;right:var(--g);top:12.5%;translate:none}
 .now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
-nav a[href="#now"]{display:none}
+nav :is(a[href="#now"],a[href="#aerial"]){display:none}
+.words{bottom:4svh}.words>small{grid-column:1}.words h2{grid-area:2/1/3/3}.board{grid-area:1/2;justify-self:end;align-self:center;margin:0;font-size:13px;padding:.7em 1.1em}
+.aerial h2{font-size:24.5vw;margin-top:.6svh}
 .about{width:90%;top:13%;translate:none}
 .about h2{font-size:19vw;margin:2.5svh 0}
 .return{margin-top:2.6svh}
@@ -333,7 +346,7 @@ sky.paint();
 <div class="sky"><canvas class="stars" aria-hidden="true"></canvas><div class="sun"></div><div class="moon"><canvas aria-hidden="true"></canvas></div></div><div class="eclipse"></div><div class="tint"></div>
 <header><a href="#home" class="brand"><svg viewBox="-20 -20 40 40" aria-hidden="true"><rect x="-2" y="-19" width="4" height="38"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(22.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(45)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(67.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(90)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(112.5)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(135)"/><rect x="-2" y="-19" width="4" height="38" transform="rotate(157.5)"/></svg>RockENZO</a>
 <button class="clock" aria-label="Time of day in Adelaide. Use the arrow keys to move through the day"><span>Adelaide, AU &nbsp; </span><time></time></button>
-<nav><a href="#work">Work <sup>07</sup></a><a href="#now">Now</a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></nav></header>
+<nav><a href="#work">Work <sup>07</sup></a><a href="#now">Now</a><a href="#aerial">Aerial</a><a href="#about">About</a><a class="github" href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></nav></header>
 <section class="home">
 <div class="name"><small><i></i> Software developer</small><h1><span><b>ROCK</b></span><span><b>WANG</b></span></h1>
 <div class="role">Creative coding, web &amp; applied AI.</div></div>
@@ -356,6 +369,7 @@ sky.paint();
 </section>
 <section class="now"><small><i></i> Now / Live</small><h2>NOW<span>.</span></h2></section>
 <div class="reading empty"></div>
+<section class="aerial"><div class="wall"></div><div class="words"><small><i></i> Aerial / Photography</small><h2>PERIŌPĒ</h2><a class="board" href="https://www.pinterest.com/RockENZO88/peri%C5%8Dp%C4%93/">Pinterest <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a></div></section>
 <section class="about"><small><i></i> About / Rock Wang</small><h2>HELLO<span>.</span></h2><p>I’m Rock, a software developer based in Adelaide. I build interactive web experiences, computer vision tools and AI agents.</p>
 <div class="links"><a href="https://github.com/RockENZO">GitHub <svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg></a><button id="more">All repositories +</button></div>
 <a href="#home" class="return"><canvas aria-hidden="true"></canvas>Back to top</a></section>
@@ -386,7 +400,7 @@ const clamp=v=>Math.min(1,Math.max(0,v)),lerp=(a,b,t)=>a+(b-a)*t;
 // Leaves quickly and settles slowly, for anything that runs on a clock.
 const swift=v=>1-(1-clamp(v))**4*(1+4*clamp(v));
 function ease(v){v=clamp(v);return v*v*(3-2*v)}
-const motion={size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],spot:[0,0,0],plucks:[]};
+const motion={sight:0,pair:null,size:0,show:true,demo:false,framed:0,fine:0,fit:1,shut:0,played:0,next:0,turn:0,box:[1,1,.5,.1],a:0,b:0,mix:0,pulse:0,rx:0,ry:0,rz:0,rev:0,brand:1,flow:0,light:[0,0],spot:[0,0,0],plucks:[]};
 // The tube is a spring: a tug sends its ribs outward in a wave, both ways round from where it was pulled.
 function pluck(at,force){
  if(reduced.matches)return;
@@ -416,7 +430,7 @@ grab.onclick=e=>{if(!e.detail)morph(1)};
 let index=-1,visible=false,paused=reduced.matches,travel=null,speed=0,before=0;
 let dive=null; // the way back to the top, see warp.js
 const LINK=2; // raise this here, in warp.js and in soft.js when they change together, so a cached older half is ignored
-const NOW=$('.now'),LAST=NOW?10:9; // About is the last page; a page cached before Now existed goes on without it
+const NOW=$('.now'),AERIAL=$('.aerial'),LAST=9+!!NOW+!!AERIAL,AIR=AERIAL?LAST-1:99; // About is the last page; a page cached before Now or Aerial existed goes on without them
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
 function spring(from,to,w){
@@ -463,9 +477,10 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=36dcef8a');if(!motion.soft)fetchLate('soft.js?v=c4faf9f4');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
- if(sky&&!window.air)fetchLate('air.js?v=a1e67aea');
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=04013701');if(!motion.soft)fetchLate('soft.js?v=ccc408b5');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
+ if(sky&&!window.air)fetchLate('air.js?v=cdfa2d6d');
  if(NOW&&!window.today)fetchLate('now.js?v=2508fdb5');
+ if(AERIAL&&!window.sight)fetchLate('aerial.js?v=9868039e');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -551,13 +566,14 @@ const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':
 $('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ${$('.github svg')?.outerHTML||''}</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
 $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog').close();
-all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#about':LAST}[a.hash])});
+all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#aerial':AIR,'#about':LAST}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
 const reading=$('.reading'),rows=NOW?[...NOW.children].flatMap(el=>el.matches('.feeds')?[...el.children]:el):[];
+let passing=false,views=AERIAL?[...$('.words').children]:[];
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
 const sequence=[3,2,1,0,3,1,2];
 // Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
-const aim={box:motion.box,shut:0,next:0,turn:0,picture:0};
+const aim={box:motion.box,shut:0,next:0,turn:0,picture:0,sight:0};
 let settled=true,lit=0;
 let movedOnce=false,lastForm=-1,lastProgress=-1;
 // The pointer carries the light. Where there is no mouse the light follows the finger, drifts slowly over the first page,
@@ -729,10 +745,20 @@ function layout(p,mobile){
  $('.tint').style.opacity=showing;
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
- paintPage(motion.brand<.5?demos[index]:null);
+ // On Aerial the tube takes a colour out of the photo it opens on. On the way past the page stays closed.
+ if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR)passing=true;else if(Math.abs(p-Math.round(p))<.05)passing=false;
+ const photo=window.sight?.ready&&!passing&&p>9.05;
+ motion.pair=photo?sight.pair:null;
+ if(photo)motion.brand=ease((Math.abs(p-AIR)-.4)/.42);
+ aim.sight=photo?p<AIR?clamp((p-AIR+.82)/.76):1-clamp((p-AIR-.06)/.6):0;
+ // The header steps aside while the ring passes over it, and comes back in white.
+ $('header').style.opacity=aim.sight?Math.max(1-ease((aim.sight-.34)/.14),ease((aim.sight-.6)/.16)):'';
+ if(aim.sight>.55)$('header').style.color='var(--paper,var(--bg))';
+ paintPage(motion.brand<.5?photo?[,,,,,,,sight.pair[1]]:demos[index]:null);
  // The dark page opens as a circle, so it reaches the bottom and the top of the window at different moments.
  const reach=night*1.22*Math.max(width,height)/height,centre=mobile?.63:.47;
  edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(sky?sky.edge[k<.2?1:0]:CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
+ if(aim.sight&&sight.edge)edge.want=edge.want.map((c,i)=>mix3(c,sight.edge[i],ease((aim.sight-.45)/.4)));
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -751,6 +777,12 @@ function layout(p,mobile){
  el.style.transform='translateY('+(-side*k*42)+'px)';el.style.opacity=1-k;
  });
  show(about,ease((p-LAST+.52)/.45));
+ if(AERIAL){
+  const off=p-AIR;
+  show(AERIAL,(photo||!passing&&window.sight?.failed)&&off>-.82&&off<.66?1:0);
+  AERIAL.style.color=photo?'':'var(--ink)'; // without photos the title stands on the page itself
+  views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.18)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
+ }
  about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
  if(NOW){
   // On the way past, to About or back, the ring turns by without its numbers.
@@ -1017,6 +1049,7 @@ function tick(t){
  motion.played=now;
  if(p>LAST-.55&&!dive)drawMouth(dt,still);
  if(NOW&&p>7.6)window.today?.(p>7.9?1:0,t);
+ if(p>AIR-1.7)window.sight?.step(p,t,dt);
  window.air?.(t,p);
  paintEdges(dt,still);
  if(still&&lastProgress===p&&movedOnce&&lastForm===form&&!drag)return;
@@ -1028,7 +1061,7 @@ function tick(t){
  let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
- let rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
+ let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
  let tilt=1-o,lie=0;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
@@ -1045,24 +1078,34 @@ function tick(t){
   if(motion.shut<.06||p<1.62)motion.next=aim.next;
   a=5;b=motion.next;mix=motion.shut;
   // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
-  const wound=NOW?ease((p-9.1)/.8):1,open=1-wound;
+  const wound=NOW?AERIAL&&!passing?ease((p-LAST+.42)/.4):ease((p-LAST+.9)/.8):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
   b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
+  // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
+  motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
   x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,mobile?lerp(.735,.747,wound):lerp(.53,.505,wound),end);
   size=lerp(place.canvas,mobile?Math.min(lerp(1.02,.88,wound)*width,lerp(.5,.43,wound)*height):Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),end);
   motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(motion.shut*1.6);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
- }else{size*=1+fly*3.5;Object.assign(motion,{framed:0,fine:0,fit:1})}
- const loose=p>1.55?ease(motion.shut):0,spin=p>1.55?motion.turn:0;
- art.classList.toggle('framing',p>1.55&&end<.5);
- art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
+  motion.wide=false;
+  if(motion.sight){
+   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
+   x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
+   // Round a photo the tube takes the form of the frames in the projects.
+   if(pass.box){motion.box=pass.box;motion.fine=1;a=5;b=4;mix=roll=pass.wound;rot=roll*2.6;rolled=pass.roll}
+  }
+ }else{size*=1+fly*3.5;motion.sight=0;motion.wide=false;Object.assign(motion,{framed:0,fine:0,fit:1})}
+ const loose=p>1.55?ease(motion.shut):0,spin=p>1.55&&!motion.sight&&(p<9||!motion.pair)?motion.turn:0;
+ art.classList.toggle('framing',p>1.55&&end<.5||motion.sight>.02);
+ art.style.opacity=gone?0:p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
- motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:p<1.54||p>1.56,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ motion.flow=still?0:p*226.195+rolled;
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
+ window.sight?.draw(p,t);
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
@@ -1251,9 +1294,9 @@ const names=['a','b','blend','pulse','played','framed','box','fit','fine','level
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
-function mixed(i){
- if(!demos[i]?.[7])return orange;
- const c=rgb(demos[i][7]),glow=rgb(demos[i][6]);
+function mixed(pair){
+ if(!pair?.[1])return orange;
+ const c=rgb(pair[1]),glow=rgb(pair[0]);
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
 let base=orange,shown=-1,waves=[];
@@ -1301,15 +1344,16 @@ function resolution(whole){
 }
 function frame(t){
  requestAnimationFrame(frame);
- if(index!==shown){
+ const pair=motion.pair||demos[index]?.slice(6),key=motion.pair?pair.join():index;
+ if(key!==shown){
   // The first project arrives through the ring's own change of colour, later ones as a wave.
-  if(shown<0||motion.brand===1||reduced.matches){base=mixed(index);waves=[]}
-  else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(index),start:t})}
-  shown=index;
+  if(shown<0||motion.brand===1||motion.sight||reduced.matches){base=mixed(pair);waves=[]}
+  else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(pair),start:t})}
+  shown=key;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,soft=m.soft,whole=!!(soft?.wide&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,whole=!!((soft?.wide||m.wide)&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});

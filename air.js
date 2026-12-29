@@ -106,7 +106,7 @@ addEventListener('pointerdown',e=>{
 },true);
 window.air=(t,p)=>{
  const view=p<1||p>8.2;
- if(!view||dive){if(!empty&&!dive){empty=true;station.flight=null;label.style.opacity=0;canvas.style.visibility='hidden'}return}
+ if(!view||dive||motion.covered){if(!empty&&!dive){empty=true;station.flight=null;label.style.opacity=0;canvas.style.visibility='hidden'}return}
  if(Date.now()-fetched>9e5&&!document.hidden)load();
  if(t-last<30)return;
  const dt=Math.min(.1,(t-last)/1000),still=reduced.matches,k=still?1:1-Math.exp(-dt*2.2),w=weather()||[0,0,0],south=p>5;last=t;
