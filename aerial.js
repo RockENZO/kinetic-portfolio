@@ -46,10 +46,21 @@ vec3 cut(sampler2D photo,vec4 fit,vec2 centre,vec2 d,float r,float turn,float ne
  col+=relief*.3*pow(max(lit,0.),5.)*(.35+col);
  return col;
 }
+// A photo with fewer pixels than the screen is enlarged along smooth curves (Catmull-Rom), which stays clearer than straight lines do.
+vec3 crisp(sampler2D photo,vec2 uv){
+ vec2 n=vec2(textureSize(photo,0));
+ if(fwidth(uv.x)*n.x>.98)return texture(photo,uv).rgb;
+ vec2 p=uv*n,c=floor(p-.5)+.5,f=p-c;
+ vec2 a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),m=b+d;
+ vec2 x=(c-1.)/n,y=(c+d/m)/n,z=(c+2.)/n;
+ return clamp((textureLod(photo,vec2(x.x,x.y),0.).rgb*a.x+textureLod(photo,vec2(y.x,x.y),0.).rgb*m.x+textureLod(photo,vec2(z.x,x.y),0.).rgb*e.x)*a.y
+  +(textureLod(photo,vec2(x.x,y.y),0.).rgb*a.x+textureLod(photo,vec2(y.x,y.y),0.).rgb*m.x+textureLod(photo,vec2(z.x,y.y),0.).rgb*e.x)*m.y
+  +(textureLod(photo,vec2(x.x,z.y),0.).rgb*a.x+textureLod(photo,vec2(y.x,z.y),0.).rgb*m.x+textureLod(photo,vec2(z.x,z.y),0.).rgb*e.x)*e.y,0.,1.);
+}
 void main(){
  vec2 at=vec2(gl_FragCoord.x,size.y*scale-gl_FragCoord.y)/scale;
  vec4 o=vec4(0.);
- if(moving<.5)o=vec4(texture(B,at*fitB.xy+fitB.zw).rgb,1.);
+ if(moving<.5)o=vec4(crisp(B,at*fitB.xy+fitB.zw),1.);
  else if(framed>0.&&swirl<=0.){
   vec2 b=abs(at-frame.xy)-frame.zw+corner;
   float off=length(max(b,0.))+min(max(b.x,b.y),0.)-corner,inside=clamp(.5-off*scale,0.,1.);
@@ -105,16 +116,24 @@ let photos=[],thumbs=[],cells=[],asked=0;
 const store=new Map(); // the photos in memory at full size
 const sheet={p:null,img:null,tex:null,key:'',edge:null}; // the wall, painted once for each size of the window
 const file=(p,size='')=>media(`media/aerial/${size}${p.id}.webp`);
-const density=()=>Math.min(2,devicePixelRatio||1,Math.sqrt(5.2e6/width/height));
+// What moves is drawn a little coarser than what stands still, which gets every pixel of a sharp screen.
+const density=(fine=false)=>Math.min(fine?3:2,devicePixelRatio||1,Math.sqrt((fine?9.4e6:5.2e6)/width/height));
+const sparing=()=>navigator.connection?.saveData;
+// The smallest copy with enough pixels for a photo this wide on the screen. tools/aerial.py makes them.
+function copyFor(p,wide){
+ const long=Math.max(p.w,p.h),need=wide*long/p.w/1.1;
+ if(need<=800)return 'mini/';
+ if(packed||sparing()||need<=1280||long<=1280)return 'small/';
+ return long>2560&&need<=2560?'large/':'';
+}
 function fetchPhoto(i){
  if(store.has(i))return;
  const p=photos[i],s={p,tex:null,img:null};store.set(i,s);
  // The copy from the wall stands in until the large one is there, so nobody waits for a photo to come forward.
  if(thumbs[i]){s.img=thumbs[i];upload(s)}
- const wide=Math.max(width/p.w,height/p.h)*p.w*Math.min(2,devicePixelRatio);
- const small=packed||wide<=1280*p.w/Math.max(p.w,p.h)*1.15||navigator.connection?.saveData;
- const img=new Image();img.src=file(p,small?'small/':'');
- img.decode().then(async()=>{let made=img;try{made=await createImageBitmap(img)}catch{}if(store.get(i)===s){s.img=made;s.full=true;upload(s);drawn=''}}).catch(()=>{s.full=false});
+ const size=copyFor(p,Math.max(width/p.w,height/p.h)*p.w*1.045*density(true));
+ const img=new Image();img.src=file(p,size==='mini/'?'small/':size);
+ img.decode().then(async()=>{let made=img;try{made=await createImageBitmap(img)}catch{}if(store.get(i)===s){s.img=made;s.full=true;if(launched&&u!==1)s.waits=true;else{upload(s);drawn=''}}}).catch(()=>{s.full=false});
 }
 function upload(s){
  if(!gl||!s.img||gl.isContextLost())return;
@@ -181,22 +200,39 @@ function arrange(){
  });
  [...tiles.children].forEach((b,i)=>{const c=cells[i];Object.assign(b.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'})});
 }
-function paint(){
- sheet.key=[width,height].join();arrange();
- const c=document.createElement('canvas'),q=Math.min(density(),limit/width,limit/height),g=c.getContext('2d',{alpha:false});
+let finer=0; // counts the walls, so that photos fetched for an earlier one are left out
+const cut=(W,H,w,h)=>{const k=Math.max(w/W,h/H);return [(W-w/k)/2,(H-h/k)/2,w/k,h/k]};
+// The wall is there at once from the smallest copies. Then every photo comes again in the size this screen can show, and the wall is
+// painted a second time in one go.
+async function refine(){
+ const turn=++finer,q=Math.min(density(true),limit/width,limit/height);
+ if(sparing()||packed&&q<=1)return;
+ const got=await Promise.all(cells.map(async({w,h},i)=>{
+  const p=photos[i],size=copyFor(p,Math.max(w/p.w,h/p.h)*p.w*q);
+  try{
+   const img=new Image();img.src=file(p,size);await img.decode();if(turn!==finer)return;
+   const [x,y,cw,ch]=cut(img.naturalWidth,img.naturalHeight,w,h);
+   // Scaled here, away from the page's own thread, where the browser can.
+   try{return await createImageBitmap(img,Math.round(x),Math.round(y),Math.round(cw),Math.round(ch),{resizeWidth:Math.round(w*q),resizeHeight:Math.round(h*q),resizeQuality:'high'})}catch{return img}
+  }catch{}
+ }));
+ if(turn===finer)sheet.next=got;else for(const b of got)b?.close?.();
+}
+function paint(fine){
+ if(!fine){sheet.key=[width,height].join();for(const b of sheet.next||[])b?.close?.();sheet.next=null;arrange();refine()}
+ const c=document.createElement('canvas'),q=Math.min(density(!!fine),limit/width,limit/height),g=c.getContext('2d',{alpha:false});
  c.width=Math.round(width*q);c.height=Math.round(height*q);g.scale(c.width/width,c.height/height);g.imageSmoothingQuality='high';
  g.fillStyle='#10120f';g.fillRect(0,0,width,height);
  cells.forEach(({x,y,w,h},i)=>{
-  const img=thumbs[i];if(!img){g.fillStyle=photos[i].tube;g.fillRect(x,y,w,h);return}
-  const W=img.naturalWidth,H=img.naturalHeight,k=Math.max(w/W,h/H);
-  g.drawImage(img,(W-w/k)/2,(H-h/k)/2,w/k,h/k,x,y,w,h);
+  const img=fine?.[i]||thumbs[i];if(!img){g.fillStyle=photos[i].tube;g.fillRect(x,y,w,h);return}
+  g.drawImage(img,...cut(img.naturalWidth||img.width,img.naturalHeight||img.height,w,h),x,y,w,h);img.close?.();
  });
  // What the wall looks like where a phone's browser bars continue it.
  const dot=document.createElement('canvas'),d=dot.getContext('2d',{willReadFrequently:true});dot.width=dot.height=1;d.imageSmoothingQuality='high';
  sheet.edge=[0,.92].map(from=>{d.drawImage(c,0,c.height*from,c.width,c.height*.08,0,0,1,1);return [...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>v*.55)});
  if(plain){wall.classList.add('plain');sheet.el?.remove();wall.prepend(sheet.el=c)}
  else{sheet.img=c;upload(sheet);sheet.img=null}
- drawn='';dirty=true;movedOnce=false;
+ sheet.next=null;drawn='';dirty=true;movedOnce=false;
 }
 // The tube is a thing with weight, held by springs. As a ring it lands on a photo and unwinds into the frame around it (grip), the
 // photo is lifted a little and, when asked, carried out to the whole window (out), each edge at its own pace. To another photo the frame glides over.
@@ -350,6 +386,9 @@ function step(p,t,dt){
  // A new size of the window gets a new wall as soon as it stands still.
  const size=[width,height].join();if(size!==wide){wide=size;steady=t}
  if(sheet.key!==size&&t-steady>120&&!sight.busy)paint();
+ // Large pictures are handed over while nothing moves, so no frame of a flight is lost.
+ else if(sheet.next&&sheet.key===size&&!flying)paint(sheet.next);
+ if(!flying||u===1)for(const s of store.values())if(s.waits){s.waits=false;upload(s);drawn=''}
  const near=Math.abs(p-AIR),rest=near<.02&&!dive;lastStep=dt;
  if(rest){
   // A pointer on its way across the wall picks nothing up. It has to slow down on a photo.
@@ -372,7 +411,7 @@ function flown(p,t){
 const fitted=(c,p)=>{const k=Math.max(c.w/p.w,c.h/p.h),w=p.w*k,h=p.h*k;return {x:c.x+(c.w-w)/2,y:c.y+(c.h-h)/2,w,h}};
 const map=r=>[1/r.w,1/r.h,-r.x/r.w,-r.y/r.h];
 const swollen=(r,k)=>({x:width/2+(r.x-width/2)*k,y:height/2+(r.y-height/2)*k,w:r.w*k,h:r.h*k});
-let trail=null,drawn='',grade=1,late=0,lastT=0,scrim=.62;
+let trail=null,drawn='',grade=1,drift=1,late=0,lastT=0,scrim=.62,flying=false,pose='',posed=0;
 function draw(p,t){
  const k=motion.sight&&held,shown=sight.ready&&(k>0||dive&&divedAt)&&!(dive&&motion.mouth>=9999);
  motion.covered=shown&&!dive&&k===1;
@@ -381,7 +420,7 @@ function draw(p,t){
   wall.style.clipPath=k===1?'':`circle(${gate.front}px at ${gate.x}px ${gate.y}px)`;
   let el=wall.querySelector('.full');
   if(open<0||carried()<.004){el?.remove();return}
-  if(!el||el.dataset.i!=open){el?.remove();el=document.createElement('div');el.className='full';el.dataset.i=open;el.style.backgroundImage=`url("${file(photos[open],'small/')}")`;sheet.el.after(el)}
+  if(!el||el.dataset.i!=open){el?.remove();el=document.createElement('div');el.className='full';el.dataset.i=open;el.style.backgroundImage=`url("${file(photos[open],copyFor(photos[open],Math.max(width,height*photos[open].w/photos[open].h)*density())||'')}")`;sheet.el.after(el)}
   const c=cells[open],f=frame||{go:1};el.style.clipPath='';
   el.style.opacity=frame?ease(sharp*2):1;
   const s=lerp(Math.max(c.w/width,c.h/height),1,f.go);
@@ -393,10 +432,15 @@ function draw(p,t){
  canvas.style.visibility=shown?'visible':'hidden';
  if(!shown||gl.isContextLost()){drawn='';return}
  const s=open>=0&&store.get(open),back=!frame&&u<1||!s?.tex,ripple=dive?1:(t-drop.start)/1000,waving=ripple>=0&&ripple<1.1&&k===1;if(!sheet.tex)return;
- const moving=dive||frame||waving||k<1,gap=t-lastT;lastT=t;
- // Where a flight takes too long to draw, it is drawn a little coarser.
- if(moving&&gap<400){late=Math.max(0,late+(gap>30?1:-.5));if(late>8&&grade>.5){grade*=.8;late=0}}
- const q=density()*(moving?grade:1),w=Math.round(width*q),h=Math.round(height*q);
+ const moving=dive||frame||waving||k<1;
+ // A frame that has come to rest around its photo stands as still as the wall.
+ const now=frame?[...[frame.x,frame.y,frame.w,frame.h,frame.round].map(v=>v.toFixed(1)),grip.x.toFixed(3),sharp.toFixed(2),frame.go.toFixed(4)].join():'';
+ if(now!==pose){pose=now;posed=t}
+ flying=!!(dive||waving||k<1||frame&&t-posed<140);
+ const gap=t-lastT;lastT=t;
+ // Where a flight takes too long to draw, it is drawn a little coarser, and so is a full photo that drifts.
+ if((flying||!back)&&gap<400){late=Math.max(0,late+(gap>30?1:-.5));if(late>8){late=0;if(flying)grade=Math.max(.5,grade*.8);else if(!frame)drift=Math.max(.5,drift*.8)}}
+ const q=flying?density()*grade:density(true)*(back||frame?1:drift),w=Math.round(width*q),h=Math.round(height*q);
  const calm=frame?1-clamp(frame.go):back?1:0;scrim=lerp(.12,.52,calm);
  const flat={x:0,y:0,w:width,h:height};let A=flat,B=back?A:flown(s.p,t);
  if(frame&&!back){
@@ -413,7 +457,7 @@ function draw(p,t){
  trail=frame?mix(trail||A,A,1-Math.exp(-lastStep*8.5)):null;const L=trail||A;
  // Through the frame the wall looks nearer, as through a lens that slides across it. At rest that is the photo itself.
  const glass=frame?((f,n)=>{const X=f.w/n.w,Y=f.h/n.h;return {x:f.x-n.x*X,y:f.y-n.y*Y,w:width*X,h:height*Y}})(frame,frame.from):flat;
- const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,dive||waving||frame?t:0].join();if(key===drawn)return;drawn=key;
+ const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,flying?t:0].join();if(key===drawn)return;drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  gl.viewport(0,0,w,h);
  const hole=dive?motion.mouth||0:0,centre=dive?motion.at:[gate.x,gate.y];

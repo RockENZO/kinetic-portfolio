@@ -6,12 +6,29 @@ A description written on Pinterest becomes the caption. No key is needed.
 import colorsys, io, json, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageOps
+from PIL import Image, ImageCms, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'media/aerial'
 API = 'https://widgets.pinterest.com/v3/pidgets/'
-SIZES = {'': 2560, 'small': 1280, 'mini': 800}
+SIZES = {'': (3840, 86), 'large': (2560, 86), 'small': (1280, 84), 'mini': (800, 79)}  # the longest side, and the quality
+MADE = 2  # raise this when the copies are made in another way, and all of them are made again
+
+
+def sizes(w, h):
+    """The copies a photo needs: 'large' only where the first one is larger still."""
+    return {f: s for f, s in SIZES.items() if f != 'large' or max(w, h) > s[0]}
+
+
+def plain(image):
+    """In the colours of the web. Cameras and phones often save in a wider range, which looks dull when it is not converted."""
+    image, profile = ImageOps.exif_transpose(image), image.info.get('icc_profile')
+    if profile and image.mode == 'RGB':
+        try:
+            return ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(io.BytesIO(profile)), ImageCms.createProfile('sRGB'))
+        except ImageCms.PyCMSError:
+            pass
+    return image.convert('RGB')
 
 
 def fetch(url):
@@ -57,7 +74,7 @@ def picture(pin):
     tries = [base.replace('/564x/', '/originals/') + e for e in ('.jpg', '.png', '.webp')] + [url.replace('/564x/', f'/{s}/') for s in ('1200x', '736x')] + [url]
     for t in tries:
         try:
-            return ImageOps.exif_transpose(Image.open(io.BytesIO(fetch(t)))).convert('RGB'), '/originals/' in t
+            return plain(Image.open(io.BytesIO(fetch(t)))), '/originals/' in t
         except urllib.error.HTTPError as e:
             if e.code not in (403, 404):
                 raise
@@ -102,15 +119,15 @@ def edge(image, top):
 
 def add(pin, known):
     old = known.get(pin['id'])
-    if not old or not old.get('full'):
+    if not old or not old.get('full') or old.get('made') != MADE:
         image, full = picture(pin)
         if not old or full:
-            for folder, side in SIZES.items():
+            for folder, (side, quality) in sizes(*image.size).items():
                 copy = image.copy()
                 copy.thumbnail((side, side), Image.LANCZOS)
                 (OUT / folder).mkdir(parents=True, exist_ok=True)
-                copy.save(OUT / folder / (pin['id'] + '.webp'), quality=79, method=6)
-            old = {'id': pin['id'], 'w': image.width, 'h': image.height, 'tube': tube(image), 'edge': [edge(image, True), edge(image, False)], 'full': full}
+                copy.save(OUT / folder / (pin['id'] + '.webp'), quality=quality, method=6)
+            old = {'id': pin['id'], 'w': image.width, 'h': image.height, 'tube': tube(image), 'edge': [edge(image, True), edge(image, False)], 'full': full, 'made': MADE}
     text = ' '.join((pin.get('description') or '').split())[:80]
     return {**{k: v for k, v in old.items() if k != 'text'}, **({'text': text} if text else {})}
 
@@ -119,7 +136,7 @@ def main():
     conf = json.loads((ROOT / 'tools/aerial.json').read_text())
     file = OUT / 'list.json'
     before = json.loads(file.read_text()) if file.exists() else []
-    known = {p['id']: p for p in before if all((OUT / f / (p['id'] + '.webp')).exists() for f in SIZES)}
+    known = {p['id']: p for p in before if all((OUT / f / (p['id'] + '.webp')).exists() for f in sizes(p['w'], p['h']))}
     found, cut = pins(conf)
     if not found:
         sys.exit('Pinterest returned no photos to show, so the page keeps the ones it has.')
