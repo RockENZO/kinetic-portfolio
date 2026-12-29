@@ -350,7 +350,7 @@ function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
   ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
   :AERIAL&&Math.abs(progress-AIR)<.5
-  ?[...all('.aerial small'),...split($('.aerial h2')),...all('.aerial h2>span:last-child'),...all('.glass .screen,.browse>*,.sheet button,.words>p,.words .links>*')]
+  ?[...all('.aerial small'),...split($('.aerial h2')),...all('.browse>*,.sheet button,.words>p')]
   :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
@@ -632,8 +632,9 @@ window.warp=(dt,x,y,mobile)=>{
   const wrap=v=>v-6.28319*Math.round(v/6.28319);
   size=lerp(size,hold,k)/Math.max(.05,left);x=lerp(x,.5,k);y=lerp(y,.5,k);
   rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5;rz+=2.6*k*k+now*now*.9;
-  shown=left>.05&&size*.29<Math.hypot(width,height)/2;
-  dive.deep=!shown;mouth=shown?.3648*size*swift((now-.3)/.62):9999;
+  // From a photograph the ring comes back in from beyond the edges of the window.
+  shown=left>.05&&(k<.8||size*.29<Math.hypot(width,height)/2);
+  dive.deep=!shown;mouth=shown?.3648*Math.min(size,hold/left)*swift((now-.3)/.62):9999;
   Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
  }else{
   // It waits beyond the exit and grows with the approach, already on the way to its place.
@@ -644,6 +645,7 @@ window.warp=(dt,x,y,mobile)=>{
   ground.style.opacity=ease((now-STOP)/.6)*.25;stage.classList.toggle('landing',now>STOP-.1);
   if(!rung&&now>BURST+.05){rung=true;pluck(.8,30)}
  }
+ motion.mouth=swapped?0:mouth;
  const over=cam>END-.36;
  canvas.style.display=over||now<.02?'none':'block';
  if(!over)draw(cam,mouth,pace);

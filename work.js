@@ -366,16 +366,20 @@ function layout(p,mobile){
  $('.tint').style.opacity=showing;
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
- // On Aerial the frame takes a colour out of the photo it holds. On the way past the page stays closed.
+ // On Aerial the tube takes a colour out of the photo it opens on. On the way past the page stays closed.
  if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR)passing=true;else if(Math.abs(p-Math.round(p))<.05)passing=false;
  const photo=window.sight?.ready&&!passing&&p>9.05;
  motion.pair=photo?sight.pair:null;
- if(photo)motion.brand=ease((Math.abs(p-AIR)-.1)/.5);
- aim.sight=photo?1-clamp((Math.abs(p-AIR)-.12)/.36):0;
+ if(photo)motion.brand=ease((Math.abs(p-AIR)-.4)/.42);
+ aim.sight=photo?p<AIR?clamp((p-AIR+.82)/.76):1-clamp((p-AIR-.06)/.6):0;
+ // The header steps aside while the ring passes over it, and comes back in white.
+ $('header').style.opacity=aim.sight?Math.max(1-ease((aim.sight-.34)/.14),ease((aim.sight-.6)/.16)):'';
+ if(aim.sight>.55)$('header').style.color='var(--paper,var(--bg))';
  paintPage(motion.brand<.5?photo?[,,,,,,,sight.pair[1]]:demos[index]:null);
  // The dark page opens as a circle, so it reaches the bottom and the top of the window at different moments.
  const reach=night*1.22*Math.max(width,height)/height,centre=mobile?.63:.47;
  edge.want=[[centre,.25],[1-centre,.145]].map(([far,k])=>mix3(sky?sky.edge[k<.2?1:0]:CREAM,mix3(NIGHT,dusk(demos[index][6],k),showing),clamp((reach-far)/.14+.5)));
+ if(aim.sight&&sight.edge)edge.want=edge.want.map((c,i)=>mix3(c,sight.edge[i],ease((aim.sight-.45)/.4)));
  aim.box=[(box.w/2+gap)*unit,(box.h/2+gap)*unit,(box.round+gap)*unit,box.tube*unit];
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
@@ -396,8 +400,9 @@ function layout(p,mobile){
  show(about,ease((p-LAST+.52)/.45));
  if(AERIAL){
   const off=p-AIR;
-  show(AERIAL,passing?0:ease((off+.5)/.4)*(1-ease((off-.1)/.36)));
-  views.forEach((el,i)=>{const k=1-ease((off+.54-i*.04)/.42),out=ease((off-.05-i*.02)/.4);el.style.transform='translate('+(-out*18)+'vw,'+k*46+'px)'});
+  show(AERIAL,(photo||!passing&&window.sight?.failed)&&off>-.82&&off<.66?1:0);
+  AERIAL.style.color=photo?'':'var(--ink)'; // without photos the title stands on the page itself
+  views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.22)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
  }
  about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
  if(NOW){
@@ -677,7 +682,7 @@ function tick(t){
  let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
- let rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
+ let gone=false,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
  let tilt=1-o,lie=0;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
@@ -694,32 +699,32 @@ function tick(t){
   if(motion.shut<.06||p<1.62)motion.next=aim.next;
   a=5;b=motion.next;mix=motion.shut;
   // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
-  const wound=NOW?ease((p-LAST+.9)/.8):1,open=1-wound;
+  const wound=NOW?AERIAL&&!passing?ease((p-LAST+.42)/.4):ease((p-LAST+.9)/.8):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
   b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
-  // On Aerial the ring closes round a photo, and from there it winds up into its form for About.
+  // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
   motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
-  if(motion.sight){a=5;b=p<AIR?4:form;mix=1-motion.sight}
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
   x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,mobile?lerp(.735,.747,wound):lerp(.53,.505,wound),end);
   size=lerp(place.canvas,mobile?Math.min(lerp(1.02,.88,wound)*width,lerp(.5,.43,wound)*height):Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),end);
   motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(motion.shut*1.6);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
+  motion.wide=false;
   if(motion.sight){
-   const k=ease(motion.sight),{place:to,box,played,touring}=window.sight;
-   x=lerp(x,to.x/width,k);y=lerp(y,to.y/height,k);size=lerp(size,to.canvas,k);lie*=1-k;
-   Object.assign(motion,{box:[...box],played,fine:1-ease(mix*1.6),framed:touring*(1-ease(mix*2.5))});
+   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
+   x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
   }
- }else{size*=1+fly*3.5;motion.sight=0;Object.assign(motion,{framed:0,fine:0,fit:1})}
- const loose=p>1.55?ease(motion.shut):0,spin=p>1.55?motion.turn:0;
- art.classList.toggle('framing',p>1.55&&end<.5||motion.sight>.5);
- art.style.opacity=p<=1.55?1-ease((p-1.34)/.2):land;
+ }else{size*=1+fly*3.5;motion.sight=0;motion.wide=false;Object.assign(motion,{framed:0,fine:0,fit:1})}
+ const loose=p>1.55?ease(motion.shut):0,spin=p>1.55&&!motion.sight&&(p<9||!motion.pair)?motion.turn:0;
+ art.classList.toggle('framing',p>1.55&&end<.5||motion.sight>.02);
+ art.style.opacity=gone?0:p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:p<1.54||p>1.56,demo:p>1.55&&end===0||motion.sight>0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
+ window.sight?.draw(p,t);
 }
 function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;

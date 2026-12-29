@@ -1,10 +1,9 @@
 """Brings the photos for the Aerial page over from Pinterest. Run by .github/workflows/aerial.yml, or by hand: python3 tools/aerial.py
 
-If the account has a public board with the name in aerial.json, that board is the page. Until it exists, the page shows everything the
-account uploaded itself, except the pins listed under "hidden". Pins saved from other people are never taken.
-The newest photo comes first, and a description written on Pinterest becomes the caption. No key is needed.
+The page shows the public board named in aerial.json, in the board's order. Pins saved from other people are never taken.
+A description written on Pinterest becomes the caption. No key is needed.
 """
-import colorsys, io, json, sys, time, urllib.error, urllib.request
+import colorsys, io, json, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from PIL import Image, ImageOps
@@ -12,7 +11,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'media/aerial'
 API = 'https://widgets.pinterest.com/v3/pidgets/'
-SIZES = {'': 1920, 'small': 960, 'mini': 128}
+SIZES = {'': 2560, 'small': 1280, 'mini': 128}
 
 
 def fetch(url):
@@ -42,21 +41,13 @@ def ask(path):
 
 
 def pins(conf):
-    """The pins to show, newest first, and whether Pinterest gave its limit of 50, so that older ones may be missing."""
-    d = ask(f"boards/{conf['user']}/{conf['board']}/pins/")
-    board = d.get('status') == 'success'
-    if not board:
-        if d.get('code') != 40:
-            sys.exit(f'Pinterest did not answer as expected, nothing was changed: {d.get("message")}')
-        d = ask(f"users/{conf['user']}/pins/")
-        if d.get('status') != 'success':
-            sys.exit(f'Pinterest did not answer as expected, nothing was changed: {d.get("message")}')
-    found = d['data']['pins']
-    me = d['data']['user']['id']
+    """The pins to show, and whether Pinterest gave its limit of 50, so that older ones may be missing."""
+    d = ask(f"boards/{conf['user']}/{urllib.parse.quote(conf['board'])}/pins/")
+    if d.get('status') != 'success':
+        sys.exit(f"Pinterest did not give the board {conf['board']}, nothing was changed: {d.get('message')}")
+    found, me = d['data']['pins'], d['data']['user']['id']
     own = [p for p in found if (p.get('native_creator') or {}).get('id') == me and not p.get('is_video')]
-    if not board:
-        own = [p for p in own if p['id'] not in conf['hidden']]
-    print(f"{'Board' if board else 'Profile'}: {len(found)} pins, {len(own)} to show")
+    print(f'{len(found)} pins on the board, {len(own)} to show')
     return own, len(found) >= 50
 
 
@@ -102,6 +93,13 @@ def tube(image):
     return '#%02x%02x%02x' % tuple(round(v * 255) for v in (r, g, b))
 
 
+def edge(image, top):
+    """What the photo looks like where a phone's browser bar continues it."""
+    w, h = image.size
+    r, g, b = image.crop((0, 0, w, h // 10) if top else (0, h - h // 10, w, h)).resize((1, 1), Image.BOX).getpixel((0, 0))
+    return [round(v * .66) for v in (r, g, b)]
+
+
 def add(pin, known):
     old = known.get(pin['id'])
     if not old or not old.get('full'):
@@ -112,7 +110,7 @@ def add(pin, known):
                 copy.thumbnail((side, side), Image.LANCZOS)
                 (OUT / folder).mkdir(parents=True, exist_ok=True)
                 copy.save(OUT / folder / (pin['id'] + '.webp'), quality=70 if folder == 'mini' else 79, method=6)
-            old = {'id': pin['id'], 'w': image.width, 'h': image.height, 'tube': tube(image), 'full': full}
+            old = {'id': pin['id'], 'w': image.width, 'h': image.height, 'tube': tube(image), 'edge': [edge(image, True), edge(image, False)], 'full': full}
     text = ' '.join((pin.get('description') or '').split())[:80]
     return {**{k: v for k, v in old.items() if k != 'text'}, **({'text': text} if text else {})}
 

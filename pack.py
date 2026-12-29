@@ -5,7 +5,7 @@ import base64,json,hashlib
 def data(p,t):
  return 'data:'+t+';base64,'+base64.b64encode(P(p).read_bytes()).decode()
 source=P('page.html').read_text()
-style=P('style.css').read_text().replace('Anton-title.woff2',data('Anton-title.woff2','font/woff2'))
+style=P('style.css').read_text().replace('Anton-title.woff2',data('Anton-title.woff2','font/woff2')).replace('Anton-macron.woff2',data('Anton-macron.woff2','font/woff2'))
 def page(style,before=''):
  # The sky is worked out in the head, before anything is painted.
  s=source.replace('<script src="sky.js"></script>','<script>'+P('sky.js').read_text()+'</script>').replace('<link rel="stylesheet" href="style.css">','<style>'+style+'</style>')

@@ -225,13 +225,13 @@ function frame(t){
  const pair=motion.pair||demos[index]?.slice(6),key=motion.pair?pair.join():index;
  if(key!==shown){
   // The first project arrives through the ring's own change of colour, later ones as a wave.
-  if(shown<0||motion.brand===1||reduced.matches){base=mixed(pair);waves=[]}
+  if(shown<0||motion.brand===1||motion.sight||reduced.matches){base=mixed(pair);waves=[]}
   else{if(waves.length===3)base=waves.shift().paint;waves.push({paint:mixed(pair),start:t})}
   shown=key;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
  if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
- const m=motion,soft=m.soft,whole=!!(soft?.wide&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
+ const m=motion,soft=m.soft,whole=!!((soft?.wide||m.wide)&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
  const tugs=[0,1,2].flatMap(i=>{const k=plucks[i],age=k?Math.max(0,t-k.start)/1000:0;return k?[k.at,age*2.5,k.force*Math.exp(-age*1.1)*Math.min(1,age*5)*Math.min(1,(1.5-age)*4)]:[0,0,0]});
