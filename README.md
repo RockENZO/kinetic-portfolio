@@ -52,6 +52,7 @@ The photos come from the Pinterest board [Periōpē](https://www.pinterest.com/R
 
 - What is on the board is on the page. The account and the board are named in `tools/aerial.json`.
 - The newest photo comes first, up to 36. A description written on Pinterest becomes the caption.
+- The Pinterest button beside the title leads to the board. Its address is in `page.html`.
 - If Pinterest does not answer, the page keeps the photos it has. To update at once, run the workflow by hand from the Actions tab.
 
 ## Credits

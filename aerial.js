@@ -16,8 +16,9 @@ look.textContent=`
 .aerial[style*='--ink'] .words *{text-shadow:none}
 .note{position:absolute;left:var(--g);bottom:5.2svh;margin:0;font:600 clamp(12px,1vw,20px) 'Courier New',monospace;opacity:0;pointer-events:none;transition:opacity .5s var(--glide)}
 /* The words step back for a photo, so it has the window to itself. */
-.words{transition:opacity .7s var(--glide)}.quiet .words{opacity:0;transition-duration:.45s}.quiet .note{opacity:1}
+.words{transition:opacity .7s var(--glide)}.quiet .words{opacity:0;transition-duration:.45s}.quiet .board{pointer-events:none}.board{transition:color .35s var(--glide),background .35s var(--glide),border-color .35s var(--glide),scale .45s var(--glide)}.quiet .note{opacity:1}
 `;document.head.append(look);
+const board=$('.board'),hovers=matchMedia('(hover:hover)');
 const words=$('.words'),wall=$('.wall'),tiles=document.createElement('div'),note=document.createElement('p');
 tiles.className='tiles';note.className='note';wall.after(note);
 const canvas=document.createElement('canvas');canvas.ariaHidden='true';
@@ -211,7 +212,7 @@ const carried=()=>out.reduce((a,s)=>a+s.x,0)/4;
 function choose(i,full=false){hand=performance.now();auto=false;want=i;big=full&&i>=0;movedOnce=false}
 function knock(force){const c=cells[open];drop={x:c.x+c.w/2,y:c.y+c.h/2,start:performance.now(),force}}
 function take(i){open=i;fetchPhoto(i);note.textContent=photos[i].text||'';dirty=true;born=0;
- const c=cells[i],h=$('.aerial h2').getBoundingClientRect();veiled=c.x<h.right&&c.y+c.h>h.top;
+ const c=cells[i],r=[...words.children].map(el=>el.getBoundingClientRect());veiled=r.some(h=>c.x<h.right&&c.x+c.w>h.left&&c.y+c.h>h.top);
 }
 function still(){Object.assign(grip,spring());for(const s of out)Object.assign(s,spring());launched=big=false;u=0;open=-1}
 function advance(t,dt,rush){
@@ -265,7 +266,7 @@ function tour(t){
  if(reduced.matches||document.hidden||navigator.connection?.saveData){since=t;return}
  if(!auto){
   // A photo under a pointer that lies still, or opened by touch, has its time, and then the round goes on.
-  if(t-hand<(big?SEEN:want>=0?HELD:IDLE))return;
+  if(t-hand<(big?SEEN:want>=0?HELD:IDLE)||hovers.matches&&board?.matches(':hover'))return; // nor does a photo open over the link while it is pointed at
   auto=true;big=false;want=-1;since=t;
  }
  if(want<0){if(u===0&&t-since>REST){want=turn++*stride(n)%n;since=t}}

@@ -402,7 +402,7 @@ function layout(p,mobile){
   const off=p-AIR;
   show(AERIAL,(photo||!passing&&window.sight?.failed)&&off>-.82&&off<.66?1:0);
   AERIAL.style.color=photo?'':'var(--ink)'; // without photos the title stands on the page itself
-  views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.22)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
+  views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.18)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
  }
  about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
  if(NOW){

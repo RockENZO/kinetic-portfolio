@@ -350,7 +350,7 @@ function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
   ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
   :AERIAL&&Math.abs(progress-AIR)<.5
-  ?[...all('.aerial small'),...split($('.aerial h2'))]
+  ?[...all('.aerial small'),...split($('.aerial h2')),...all('.board')]
   :progress>8.4
   ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
