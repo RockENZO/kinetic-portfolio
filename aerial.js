@@ -28,6 +28,7 @@ precision highp float;
 uniform vec2 size,centre; // in pixels of the window, from the top left
 uniform float scale,front,span,rib,hole,swirl,shown,scrim,moving;
 uniform vec4 fitA,fitB; // from the window to each picture
+uniform vec4 lens; // the wall as it is seen through the frame while that is on its way
 uniform vec4 frame,late,drop; // the photo that is coming forward: its middle and half its size; the wall a moment ago; a wave: where from, how far, how strong
 uniform float corner,framed,dim,wind,lay;
 uniform sampler2D A,B;
@@ -54,12 +55,13 @@ void main(){
   // The wall is soft: what lies further from the frame follows it later, and a wave runs outward through its ribs.
   vec2 d=at-drop.xy;float r=length(d),i=floor(r/rib),mid=(i+.5)*rib,wave=drop.w*exp(-pow((mid-drop.z)/(rib*4.5),2.));
   vec3 far=cut(A,mix(fitA,late,smoothstep(0.,span*.8,off)),drop.xy,d,r,wave*rib*1.5*(.75+.5*sin(i*1.9))/max(mid,rib*2.),1.-.02*wave,wave*.85),col=far;
+  if(inside>0.&&lay<1.)col=texture(A,at*lens.xy+lens.zw).rgb;
   if(inside>0.&&lay>0.){
    // On its way the photo is cut into ribs that turn, and lock from the middle outward.
    d=at-frame.xy;r=length(d);i=floor(r/rib);mid=(i+.5)*rib;
    float t=clamp(wind*1.85-.85*mid/length(frame.zw),0.,1.),k=sin(3.14159*pow(t,.8))*(1.-.4*t);
    vec3 photo=cut(B,fitB,frame.xy,d,r,k*.42*(.72+.5*sin(i*1.9)+.28*sin(i*.7+1.)),1.-.06*k,k*.95);
-   col=mix(far,photo,lay);
+   col=mix(col,photo,lay);
   }
   far*=mix(1.,.36,dim)*(1.-.5*dim*exp(-max(off,0.)/70.)); // the frame's shadow on the wall
   o=vec4(mix(far,col,inside),1.);
@@ -78,7 +80,7 @@ void main(){
  o*=shown;
  fragColor=o;
 }`;
-const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','A','B'];
+const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','lens','A','B'];
 let gl=null,uniforms,plain=false,limit=9999;
 function build(){
  const program=gl.createProgram();
@@ -144,7 +146,14 @@ function load(){
  }).catch(()=>{photos=[];sight.failed=true;dirty=true});
 }
 const pairOf=i=>[paler(photos[i].tube),photos[i].tube];
-const paler=hex=>'#'+[1,3,5].map(i=>Math.round(lerp(parseInt(hex.slice(i,i+2),16),255,.25)).toString(16).padStart(2,'0')).join('');
+const part=(hex,i)=>parseInt(hex.slice(i,i+2),16),hexed=v=>'#'+v.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');
+const paler=hex=>hexed([1,3,5].map(i=>lerp(part(hex,i),255,.25)));
+// From one colour to another without turning grey half way.
+function blend(a,b,k){
+ const [x,y]=[a,b].map(hex=>[1,3,5].map(i=>part(hex,i))),rich=v=>Math.max(...v)-Math.min(...v);
+ const v=x.map((n,i)=>lerp(n,y[i],k)),mean=(v[0]+v[1]+v[2])/3,more=Math.min(2.6,lerp(rich(x),rich(y),k)/Math.max(1,rich(v)));
+ return hexed(v.map(n=>mean+(n-mean)*more));
+}
 // Sorts the photos into rows that fill the window: as many rows as leave the photos closest to their own proportions, and in every
 // row about the same width of photos.
 function arrange(){
@@ -194,38 +203,42 @@ const spring=(x=0)=>({x,v:0});
 function pull(s,to,w,z,dt){for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;){s.v+=(w*w*(to-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}}
 const grip=spring(),out=[0,1,2,3].map(()=>spring()),home=[0,1,2,3].map(()=>spring()); // the edges: left, right, top, bottom
 const LIFT=.1; // how far a photo comes off the wall by itself, as a part of the way to the whole window
+const lead=[0,0,0,0];let pace=0,roll=0,sharp=0,tint=1,was=null; // where the edges are drawn to, how fast the frame glides, how far its ribs have rolled, how clear the photo is in it
 let veiled=false,quiet=false; // whether the title lies on the photo in the frame, and steps back for it
 let open=-1,want=-1,big=false,u=0,fullAt=0,born=0,forward=false,launched=false,resting=0,drop={x:0,y:0,start:-9999,force:0};
 const sides=c=>[c.x,c.x+c.w,c.y,c.y+c.h],far=()=>[-1,1,-1,1].map((s,i)=>(s<0?0:i<2?width:height)+s*Math.max(66,Math.min(180,Math.min(width,height)*.17)));
 const carried=()=>out.reduce((a,s)=>a+s.x,0)/4;
 function choose(i,full=false){hand=performance.now();auto=false;want=i;big=full&&i>=0;movedOnce=false}
 function knock(force){const c=cells[open];drop={x:c.x+c.w/2,y:c.y+c.h/2,start:performance.now(),force}}
-function take(i){open=i;fetchPhoto(i);sight.pair=pairOf(i);note.textContent=photos[i].text||'';dirty=true;born=0;
+function take(i){open=i;fetchPhoto(i);note.textContent=photos[i].text||'';dirty=true;born=0;
  const c=cells[i],h=$('.aerial h2').getBoundingClientRect();veiled=c.x<h.right&&c.y+c.h>h.top;
 }
 function still(){Object.assign(grip,spring());for(const s of out)Object.assign(s,spring());launched=big=false;u=0;open=-1}
 function advance(t,dt,rush){
  if(reduced.matches){
   const next=big?want:-1;
-  if(next!==open){if(next>=0)take(next);else open=-1;for(const s of out)s.x=open>=0?1:0;grip.x=0;u=open>=0?1:0;movedOnce=false}
+  if(next!==open){if(next>=0){take(next);sight.pair=pairOf(next)}else open=-1;for(const s of out)s.x=open>=0?1:0;grip.x=0;u=open>=0?1:0;movedOnce=false}
  }else{
   dt*=rush||1;
   const e=carried(),away=want!==open;
-  // The next photo: the ring lands on it, or the frame, back on the wall, glides over from the last one.
-  if(away&&want>=0&&(open<0||e<.022)){
-   const from=open<0||grip.x<.05?null:home.map((s,i)=>({x:lerp(s.x,far()[i],out[i].x),v:s.v+out[i].v*(far()[i]-s.x)}));
-   take(want);launched=false;
-   sides(cells[open]).forEach((x,i)=>{Object.assign(home[i],from?from[i]:spring(x));Object.assign(out[i],spring())});
-   if(!from){grip.v=1.4;knock(.4)}
+  // The next photo: the ring lands on it, or the frame glides over from the last one just as it is, lifted and in motion.
+  if(away&&want>=0&&(open<0||e<LIFT*1.6)){
+   const fresh=open<0||grip.x<.05;was=sight.pair;tint=0;take(want);launched=false;sharp=0;
+   if(fresh){sides(cells[open]).forEach((x,i)=>{lead[i]=x;Object.assign(home[i],spring(x));Object.assign(out[i],spring())});sight.pair=pairOf(open);tint=1;grip.v=1.4;knock(.4)}
   }
   if(open>=0){
    const cell=sides(cells[open]),there=Math.max(...cell.map((x,i)=>Math.abs(x-home[i].x)))<Math.min(width,height)*.04;
-   // The edge that leads is quicker than the one that follows, so the frame stretches on its way.
-   cell.forEach((x,i)=>{const ahead=(x-home[i].x)*(i%2?1:-1)>0;pull(home[i],x,ahead?11:7.6,.82,dt)});
+   // The springs are drawn by a point that eases off by itself, so the frame neither starts nor stops with a jerk. The edge that
+   // leads is quicker than the one that follows, and in between the frame stretches.
+   cell.forEach((x,i)=>{lead[i]+=(x-lead[i])*(1-Math.exp(-dt*7.5));const ahead=(x-home[i].x)*(i%2?1:-1)>0;pull(home[i],lead[i],ahead?12:8,.9,dt)});
+   pace=Math.hypot(home[0].v+home[1].v,home[2].v+home[3].v)/2;roll+=pace*dt*.03;
+   sharp=clamp(sharp+(there&&!away?dt*3.2:0));
+   // Its colour changes on the way.
+   if(tint<1){tint=Math.min(1,tint+dt*1.5);const to=pairOf(open),k=ease(tint);motion.pair=sight.pair=was.map((c,i)=>blend(c,to[i],k));if(tint===1)dirty=true}
    const on=!away&&want>=0,go=on&&big&&(!rush||e>.5)&&(launched||grip.x>.85&&there&&e>LIFT*.7);
    if(go&&!launched){launched=true;born=t;pluck(1.5708,30);for(const s of out)s.v-=.3}
-   const [l,r_,o,b]=cell,room=[l,width-r_,o,height-b],most=Math.max(...room,1),lift=on&&!rush&&there?LIFT:0;
-   out.forEach((s,i)=>go?pull(s,1,4.7-1.1*room[i]/most,1,dt):pull(s,lift,launched?5.6:away?12:8,launched?.86:away?1:.7,dt));
+   const [l,r_,o,b]=cell,room=[l,width-r_,o,height-b],most=Math.max(...room,1),lift=on&&!rush?LIFT:0;
+   out.forEach((s,i)=>go?pull(s,1,4.7-1.1*room[i]/most,1,dt):pull(s,lift,launched?5.6:7,launched?.86:.8,dt));
    if(launched&&!go&&carried()<=LIFT*1.2){launched=false;knock(.6);pluck(1.5708,20)} // back on the wall with a soft thud
    // With nowhere to go the frame waits a moment, then winds up into the ring and is gone.
    const free=(want<0||rush&&!go)&&carried()<LIFT*.6;resting=free?resting+dt:0;
@@ -262,6 +275,7 @@ function tour(t){
 }
 const at=(x,y)=>cells.findIndex(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
 const here=()=>sight.ready&&Math.abs(progress-AIR)<.02&&!dive;
+const onPhoto=(i,x,y)=>{const c=cells[i],m=18;return x>c.x-m&&x<c.x+c.w+m&&y>c.y-m&&y<c.y+c.h+m};
 const inFrame=(x,y)=>frame&&x>frame.x&&x<frame.x+frame.w&&y>frame.y&&y<frame.y+frame.h;
 addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'||reduced.matches)return;
@@ -273,8 +287,8 @@ addEventListener('pointermove',e=>{
  // A photo that was opened by hand stays, wherever the pointer goes, until it is pressed again.
  if(big&&!auto)return;
  if(auto){auto=false;if(big){big=false;want=-1}}
- // The lifted photo keeps the pointer for as long as it is over what can be seen of it.
- const i=!e.target.closest?.('.wall')?-1:want===open&&!launched&&inFrame(...spot)?open:at(...spot);
+ // The lifted photo lets go of the pointer a little late, so nothing flickers along the seams.
+ const i=!e.target.closest?.('.wall')?-1:open>=0&&want===open&&!launched&&onPhoto(open,...spot)?open:at(...spot);
  if(i!==over){over=i;entered=hand}
 },{passive:true});
 document.documentElement.addEventListener('pointerleave',()=>{if(over>=0){over=-1;choose(-1)}});
@@ -310,14 +324,16 @@ function ring(k,x,y,size){
  else{held=dive||Math.abs(held-k)<.004||held<k?k:lerp(held,k,1-Math.exp(-lastStep*14));k=held}
  frame=null;
  if(k===1&&sight.busy&&!dive){
-  const go=carried(),thick=Math.max(11,Math.min(30,Math.min(width,height)*.026)),g=Math.max(0,grip.x),tube=thick*Math.min(1.25,.35+.65*g)*(1+1.2*clamp(go));
+  const go=carried(),thick=Math.max(11,Math.min(30,Math.min(width,height)*.026)),g=Math.max(0,grip.x),tube=thick*Math.min(1.25,.35+.65*g)*(1+1.2*clamp(go)),soft=pace/(pace+1000);
   // A photo at the edge of the window is pushed in by the tube, so the frame is whole.
-  const pad=tube*2.1*clamp(g),h=home.map(s=>s.x),near=[Math.max(h[0],pad),Math.min(h[1],width-pad),Math.max(h[2],pad),Math.min(h[3],height-pad)],to=far(),[l,rr,o,b]=near.map((v,i)=>lerp(v,to[i],out[i].x));
-  const r={x:l,y:o,w:Math.max(8,rr-l),h:Math.max(8,b-o)},c={x:near[0],y:near[2],w:near[1]-near[0],h:near[3]-near[2]},round=Math.min(tube*1.25,r.w/2,r.h/2),gap=tube*.94;
+  const pad=tube*2.1*clamp(g),h=home.map(s=>s.x),near=[Math.max(h[0],pad),Math.min(h[1],width-pad),Math.max(h[2],pad),Math.min(h[3],height-pad)],to=far(),hug=1-ease((go-LIFT)/.25);
+  const [l,rr,o,b]=near.map((v,i)=>{const x=lerp(v,to[i],out[i].x);return lerp(x,i%2?Math.min(x,(i<2?width:height)-pad):Math.max(x,pad),hug)});
+  const r={x:l,y:o,w:Math.max(8,rr-l),h:Math.max(8,b-o)},c={x:near[0],y:near[2],w:near[1]-near[0],h:near[3]-near[2]},// While it glides the frame is as soft as a drop, and firms up where it comes to rest.
+   round=Math.min(lerp(tube*1.25,Math.min(r.w,r.h)*.5,soft),r.w/2,r.h/2),gap=tube*.94;
   // The ring comes in small and spinning, and unwinds into the frame.
   const unwound=swift((g-.12)/.8),S=(Math.max(r.w,r.h)*1.12+tube*5)*(.06+.94*swift(g/.55)),unit=7.84/S;
-  frame={...r,c,go,round,cx:r.x+r.w/2,cy:r.y+r.h/2};
-  return {x:frame.cx,y:frame.cy,size:S,turn:0,wound:1-unwound,box:[(r.w/2+gap)*unit,(r.h/2+gap)*unit,(round+gap)*unit,Math.max(.001,tube*unit)],gone:g<.02};
+  frame={...r,c,go,from:{x:h[0],y:h[2],w:h[1]-h[0],h:h[3]-h[2]},round,cx:r.x+r.w/2,cy:r.y+r.h/2};
+  return {x:frame.cx,y:frame.cy,size:S,turn:0,wound:1-unwound,box:[(r.w/2+gap)*unit,(r.h/2+gap)*unit,(round+gap)*unit,Math.max(.001,tube*unit)],gone:g<.02,roll};
  }
  const e=ease(k),X=lerp(x,width/2,ease(k*1.5)),Y=lerp(y,height/2,ease(k*1.5)),base=MID*size,end=reach(X,Y)+span(),front=k===1?end:base*(end/base)**e;
  gate={x:X,y:Y,front,k};
@@ -364,6 +380,7 @@ function draw(p,t){
   if(open<0||carried()<.004){el?.remove();return}
   if(!el||el.dataset.i!=open){el?.remove();el=document.createElement('div');el.className='full';el.dataset.i=open;el.style.backgroundImage=`url("${file(photos[open],'small/')}")`;sheet.el.after(el)}
   const c=cells[open],f=frame||{go:1};el.style.clipPath='';
+  el.style.opacity=frame?ease(sharp*2):1;
   const s=lerp(Math.max(c.w/width,c.h/height),1,f.go);
   el.style.transform=f.go===1?'':`translate(${f.cx-width/2}px,${f.cy-height/2}px) scale(${s})`;
   if(f.go<1)el.style.clipPath=`inset(${Math.max(0,height/2-f.h/2/s)}px ${Math.max(0,width/2-f.w/2/s)}px round ${f.round/s}px)`;
@@ -381,7 +398,7 @@ function draw(p,t){
  const flat={x:0,y:0,w:width,h:height};let A=flat,B=back?A:flown(s.p,t);
  if(frame&&!back){
   const c=cells[open],e=frame.go,z=Math.sqrt(frame.w*frame.h/c.w/c.h);
-  B=mix(fitted(frame.c,s.p),B,Math.max(0,e));
+  const come=clamp((e-LIFT)/(1-LIFT));B=mix(fitted(frame,s.p),B,come);
   // Whatever of the frame can be seen is filled.
   const {cx,cy}=frame,grow=Math.max(1,(cx-Math.max(0,frame.x))/(cx-B.x),(Math.min(width,frame.x+frame.w)-cx)/(B.x+B.w-cx),(cy-Math.max(0,frame.y))/(cy-B.y),(Math.min(height,frame.y+frame.h)-cy)/(B.y+B.h-cy));
   B={x:cx-(cx-B.x)*grow,y:cy-(cy-B.y)*grow,w:B.w*grow,h:B.h*grow};
@@ -391,6 +408,8 @@ function draw(p,t){
   A=mix(flat,{x:cx-(c.x+c.w/2)*z,y:cy-(c.y+c.h/2)*z,w:width*z,h:height*z},ease((e-LIFT*1.1)/.3));
  }else if(k<1)B=swollen(B,1+.3*(1-ease(k)));
  trail=frame?mix(trail||A,A,1-Math.exp(-lastStep*8.5)):null;const L=trail||A;
+ // Through the frame the wall looks nearer, as through a lens that slides across it. At rest that is the photo itself.
+ const glass=frame?((f,n)=>{const X=f.w/n.w,Y=f.h/n.h;return {x:f.x-n.x*X,y:f.y-n.y*Y,w:width*X,h:height*Y}})(frame,frame.from):flat;
  const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,dive||waving||frame?t:0].join();if(key===drawn)return;drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  gl.viewport(0,0,w,h);
@@ -401,7 +420,7 @@ function draw(p,t){
  gl.uniform1f(uniforms.shown,dive?1:ease(k/.09));gl.uniform1f(uniforms.scrim,scrim*ease(k*2-1));gl.uniform1f(uniforms.moving,moving?1:0);
  gl.uniform4f(uniforms.fitA,...map(dive?B:A));gl.uniform4f(uniforms.fitB,...map(B));
  const f=frame||{cx:-9e3,cy:-9e3,w:0,h:0,round:0,go:0},go=clamp(f.go),shade=back?0:clamp(clamp(grip.x)*.2+go*1.1);
- gl.uniform1f(uniforms.framed,frame||waving?1:0);gl.uniform1f(uniforms.dim,frame?shade:0);gl.uniform1f(uniforms.wind,back?0:clamp((go-LIFT*1.15)/(1-LIFT*1.15)));gl.uniform1f(uniforms.lay,back?0:ease(go/.05));
+ gl.uniform1f(uniforms.framed,frame||waving?1:0);gl.uniform1f(uniforms.dim,frame?shade:0);gl.uniform1f(uniforms.wind,back?0:clamp((go-LIFT*1.15)/(1-LIFT*1.15)));gl.uniform1f(uniforms.lay,back?0:ease(sharp));gl.uniform4f(uniforms.lens,...map(glass));
  gl.uniform4f(uniforms.frame,f.cx,f.cy,f.w/2,f.h/2);gl.uniform1f(uniforms.corner,f.round);gl.uniform4f(uniforms.late,...map(L));
  gl.uniform4f(uniforms.drop,drop.x,drop.y,span()*2.1*(1-(1-clamp(ripple/1.1))**2),waving?drop.force*(1-ripple/1.1)**1.5:0);
  const front=back?sheet.tex:s.tex;
