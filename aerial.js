@@ -1,7 +1,8 @@
 (()=>{
 // Aerial: a wall of photographs from edge to edge. The ring from Now opens like a gate and grows past the edges of the window, and
 // behind it the wall comes together: cut into concentric ribs, as fine as those of the tube, that turn into place one after the
-// other. Under the pointer the tube closes round a photo and carries it out until it fills the window. Off it, everything goes back.
+// other. Under the pointer the tube closes round a photo and lifts it off the wall a little. A press carries it out until it
+// fills the window, and another one puts it back.
 // The list and the pictures are brought over from a Pinterest board by tools/aerial.py.
 if(typeof LINK==='undefined'||LINK!==2||!AERIAL)return;
 const look=document.createElement('style');
@@ -28,7 +29,7 @@ uniform vec2 size,centre; // in pixels of the window, from the top left
 uniform float scale,front,span,rib,hole,swirl,shown,scrim,moving;
 uniform vec4 fitA,fitB; // from the window to each picture
 uniform vec4 frame,late,drop; // the photo that is coming forward: its middle and half its size; the wall a moment ago; a wave: where from, how far, how strong
-uniform float corner,framed,dim,wind;
+uniform float corner,framed,dim,wind,lay;
 uniform sampler2D A,B;
 out vec4 fragColor;
 float back(float x){x-=1.;return 1.+2.2*x*x*x+1.2*x*x;} // goes a touch too far and settles, like the tube
@@ -53,12 +54,12 @@ void main(){
   // The wall is soft: what lies further from the frame follows it later, and a wave runs outward through its ribs.
   vec2 d=at-drop.xy;float r=length(d),i=floor(r/rib),mid=(i+.5)*rib,wave=drop.w*exp(-pow((mid-drop.z)/(rib*4.5),2.));
   vec3 far=cut(A,mix(fitA,late,smoothstep(0.,span*.8,off)),drop.xy,d,r,wave*rib*1.5*(.75+.5*sin(i*1.9))/max(mid,rib*2.),1.-.02*wave,wave*.85),col=far;
-  if(inside>0.&&wind>0.){
+  if(inside>0.&&lay>0.){
    // On its way the photo is cut into ribs that turn, and lock from the middle outward.
    d=at-frame.xy;r=length(d);i=floor(r/rib);mid=(i+.5)*rib;
    float t=clamp(wind*1.85-.85*mid/length(frame.zw),0.,1.),k=sin(3.14159*pow(t,.8))*(1.-.4*t);
    vec3 photo=cut(B,fitB,frame.xy,d,r,k*.42*(.72+.5*sin(i*1.9)+.28*sin(i*.7+1.)),1.-.06*k,k*.95);
-   col=mix(far,photo,smoothstep(0.,.05,wind));
+   col=mix(far,photo,lay);
   }
   far*=mix(1.,.36,dim)*(1.-.5*dim*exp(-max(off,0.)/70.)); // the frame's shadow on the wall
   o=vec4(mix(far,col,inside),1.);
@@ -77,7 +78,7 @@ void main(){
  o*=shown;
  fragColor=o;
 }`;
-const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','A','B'];
+const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','A','B'];
 let gl=null,uniforms,plain=false,limit=9999;
 function build(){
  const program=gl.createProgram();
@@ -131,9 +132,9 @@ function load(){
   photos=list;
   tiles.replaceChildren(...list.map((p,i)=>{
    const b=document.createElement('button');b.setAttribute('aria-label',p.text||`Aerial photo ${i+1} of ${list.length}`);
-   // By keyboard a photo comes forward when it is reached. A press is seen to below.
-   b.onfocus=()=>{if(b.matches(':focus-visible'))choose(i)};b.onblur=()=>{if(want===i&&over<0)choose(-1)};
-   b.onclick=e=>{if(!e.detail)choose(want===i?-1:i)};return b;
+   // By keyboard a photo is lifted when it is reached. The pointer is seen to below.
+   b.onfocus=()=>{if(b.matches(':focus-visible'))choose(i,big)};b.onblur=()=>{if(want===i&&over<0)choose(-1)};
+   b.onclick=e=>{if(!e.detail)choose(i,!(big&&want===i))};return b;
   }));
   // The wall opens with the photos that are there after a few seconds. The others take their places as they come.
   const all=list.map((p,i)=>{const img=new Image();img.src=file(p,'mini/');return img.decode().then(()=>{thumbs[i]=img;if(sight.ready)sheet.key=''})});
@@ -188,57 +189,62 @@ function paint(){
  drawn='';dirty=true;movedOnce=false;
 }
 // The tube is a thing with weight, held by springs. As a ring it lands on a photo and unwinds into the frame around it (grip), the
-// photo dips and is carried out to the whole window (out), each edge at its own pace. To another photo the frame glides over.
+// photo is lifted a little and, when asked, carried out to the whole window (out), each edge at its own pace. To another photo the frame glides over.
 const spring=(x=0)=>({x,v:0});
 function pull(s,to,w,z,dt){for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;){s.v+=(w*w*(to-s.x)-2*z*w*s.v)*h;s.x+=s.v*h}}
 const grip=spring(),out=[0,1,2,3].map(()=>spring()),home=[0,1,2,3].map(()=>spring()); // the edges: left, right, top, bottom
-let open=-1,want=-1,u=0,born=0,forward=false,launched=false,resting=0,drop={x:0,y:0,start:-9999,force:0};
+const LIFT=.1; // how far a photo comes off the wall by itself, as a part of the way to the whole window
+let veiled=false,quiet=false; // whether the title lies on the photo in the frame, and steps back for it
+let open=-1,want=-1,big=false,u=0,fullAt=0,born=0,forward=false,launched=false,resting=0,drop={x:0,y:0,start:-9999,force:0};
 const sides=c=>[c.x,c.x+c.w,c.y,c.y+c.h],far=()=>[-1,1,-1,1].map((s,i)=>(s<0?0:i<2?width:height)+s*Math.max(66,Math.min(180,Math.min(width,height)*.17)));
 const carried=()=>out.reduce((a,s)=>a+s.x,0)/4;
-function choose(i,by='hand'){if(by==='hand'){hand=performance.now();auto=false}want=i;movedOnce=false}
+function choose(i,full=false){hand=performance.now();auto=false;want=i;big=full&&i>=0;movedOnce=false}
 function knock(force){const c=cells[open];drop={x:c.x+c.w/2,y:c.y+c.h/2,start:performance.now(),force}}
-function take(i){open=i;fetchPhoto(i);sight.pair=pairOf(i);note.textContent=photos[i].text||'';dirty=true;born=0}
-function still(){Object.assign(grip,spring());for(const s of out)Object.assign(s,spring());launched=false;u=0;open=-1}
+function take(i){open=i;fetchPhoto(i);sight.pair=pairOf(i);note.textContent=photos[i].text||'';dirty=true;born=0;
+ const c=cells[i],h=$('.aerial h2').getBoundingClientRect();veiled=c.x<h.right&&c.y+c.h>h.top;
+}
+function still(){Object.assign(grip,spring());for(const s of out)Object.assign(s,spring());launched=big=false;u=0;open=-1}
 function advance(t,dt,rush){
  if(reduced.matches){
-  if(want!==open){if(want>=0)take(want);else open=-1;for(const s of out)s.x=open>=0?1:0;grip.x=0;u=open>=0?1:0;movedOnce=false}
+  const next=big?want:-1;
+  if(next!==open){if(next>=0)take(next);else open=-1;for(const s of out)s.x=open>=0?1:0;grip.x=0;u=open>=0?1:0;movedOnce=false}
  }else{
   dt*=rush||1;
   const e=carried(),away=want!==open;
   // The next photo: the ring lands on it, or the frame, back on the wall, glides over from the last one.
-  if(away&&want>=0&&(open<0||e<.05)){
+  if(away&&want>=0&&(open<0||e<.022)){
    const from=open<0||grip.x<.05?null:home.map((s,i)=>({x:lerp(s.x,far()[i],out[i].x),v:s.v+out[i].v*(far()[i]-s.x)}));
    take(want);launched=false;
    sides(cells[open]).forEach((x,i)=>{Object.assign(home[i],from?from[i]:spring(x));Object.assign(out[i],spring())});
-   if(!from){grip.v=2;knock(.55)}
+   if(!from){grip.v=1.4;knock(.4)}
   }
   if(open>=0){
    const cell=sides(cells[open]),there=Math.max(...cell.map((x,i)=>Math.abs(x-home[i].x)))<Math.min(width,height)*.04;
    // The edge that leads is quicker than the one that follows, so the frame stretches on its way.
-   cell.forEach((x,i)=>{const ahead=(x-home[i].x)*(i%2?1:-1)>0;pull(home[i],x,ahead?15:10.5,.78,dt)});
-   const held_=away||want<0,ready=grip.x>.8&&there&&(auto||rush||t-entered>170);
-   if(!held_&&ready&&!launched){launched=true;born=t;pluck(1.5708,34);for(const s of out)s.v-=.62}
-   const go=launched&&(rush?e>.5:!held_);
-   if(!go&&launched&&!held_&&!rush)launched=false;
-   const [l,r_,o,b]=cell,room=[l,width-r_,o,height-b],most=Math.max(...room,1);
-   const before=e;
-   out.forEach((s,i)=>go?pull(s,1,7.4-1.9*room[i]/most,1,dt):pull(s,0,launched?10.5:13,launched?.8:.9,dt));
-   if(launched&&!go&&before>.04&&carried()<=.04){launched=false;knock(.8);pluck(1.5708,26)} // back on the wall with a thud
+   cell.forEach((x,i)=>{const ahead=(x-home[i].x)*(i%2?1:-1)>0;pull(home[i],x,ahead?11:7.6,.82,dt)});
+   const on=!away&&want>=0,go=on&&big&&(!rush||e>.5)&&(launched||grip.x>.85&&there&&e>LIFT*.7);
+   if(go&&!launched){launched=true;born=t;pluck(1.5708,30);for(const s of out)s.v-=.3}
+   const [l,r_,o,b]=cell,room=[l,width-r_,o,height-b],most=Math.max(...room,1),lift=on&&!rush&&there?LIFT:0;
+   out.forEach((s,i)=>go?pull(s,1,4.7-1.1*room[i]/most,1,dt):pull(s,lift,launched?5.6:away?12:8,launched?.86:away?1:.7,dt));
+   if(launched&&!go&&carried()<=LIFT*1.2){launched=false;knock(.6);pluck(1.5708,20)} // back on the wall with a soft thud
    // With nowhere to go the frame waits a moment, then winds up into the ring and is gone.
-   const free=want<0&&carried()<.05;resting=free?resting+dt:0;
-   pull(grip,resting>(auto?.1:.3)||free&&rush?0:1,grip.x>.99?14:11.5,resting?.9:.58,dt);
+   const free=(want<0||rush&&!go)&&carried()<LIFT*.6;resting=free?resting+dt:0;
+   pull(grip,resting>.35||free&&rush?0:1,9,resting?.95:.66,dt);
    if(resting&&grip.x<.015)still();
   }
   const full=open>=0&&launched&&out.every(s=>Math.abs(1-s.x)<.0015&&Math.abs(s.v)<.01);
   if(full)for(const s of out)Object.assign(s,spring(1));
+  if(full&&u!==1)fullAt=t;
   u=open<0?0:full?1:.5;
  }
- const now=open>=0&&carried()>.2;
- if(now!==forward){forward=now;AERIAL.classList.toggle('quiet',now);sight.edge=now?photos[open].edge:sheet.edge;dirty=true;movedOnce=false}
+ const now=open>=0&&carried()>.28;
+ if(now!==forward){forward=now;sight.edge=now?photos[open].edge:sheet.edge;dirty=true;movedOnce=false}
+ const hush=now||open>=0&&veiled&&want===open&&grip.x>.5;if(hush!==quiet){quiet=hush;AERIAL.classList.toggle('quiet',hush)}
+ wall.style.cursor=big?'zoom-out':'zoom-in';
  sight.busy=u===.5;
 }
-// Left alone, the photos come forward one after the other.
-const LOOK=2600,REST=650,IDLE=1600,HELD=9000;
+// Left alone, the photos are shown one after the other: lifted first, so everybody sees what is about to come, then in full.
+const SHOWN=1700,LOOK=3600,REST=1200,IDLE=2500,HELD=9000,SEEN=14000;
 let over=-1,entered=0,hand=0,auto=true,since=0,turn=0,spot=null;
 function stride(n){for(let s=Math.max(1,Math.round(n*.38));;s++){let a=s,b=n;while(b)[a,b]=[b,a%b];if(a===1)return s}} // never the neighbour, and never one left out
 function tour(t){
@@ -246,43 +252,51 @@ function tour(t){
  if(reduced.matches||document.hidden||navigator.connection?.saveData){since=t;return}
  if(!auto){
   // A photo under a pointer that lies still, or opened by touch, has its time, and then the round goes on.
-  if(t-hand<(want>=0?HELD:IDLE))return;
-  auto=true;want=-1;since=t;
+  if(t-hand<(big?SEEN:want>=0?HELD:IDLE))return;
+  auto=true;big=false;want=-1;since=t;
  }
- // From a photo the frame goes straight over to the next one, with a look at the whole wall every few photos.
- if(u===.5){since=t;return}
- if(u===1&&t-since>LOOK||u===0&&t-since>REST){want=u&&turn%4===0&&want>=0?-1:turn++*stride(n)%n;if(want===open&&n>1)want=turn++*stride(n)%n;since=t}
+ if(want<0){if(u===0&&t-since>REST){want=turn++*stride(n)%n;since=t}}
+ else if(!big){if(want===open&&t-since>SHOWN){big=true;since=t}}
+ else if(u===1&&t-fullAt>LOOK){big=false;want=turn++*stride(n)%n;since=t+600}
  fetchPhoto(turn*stride(n)%n);
 }
 const at=(x,y)=>cells.findIndex(c=>x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h);
 const here=()=>sight.ready&&Math.abs(progress-AIR)<.02&&!dive;
+const inFrame=(x,y)=>frame&&x>frame.x&&x<frame.x+frame.w&&y>frame.y&&y<frame.y+frame.h;
 addEventListener('pointermove',e=>{
  if(e.pointerType==='touch'||reduced.matches)return;
- // The page moving under a pointer that lies still is not a choice.
- const still=spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<2;if(still)return;
+ // The page moving under a pointer that lies still is not a choice, and neither is a hand that only trembles.
+ if(spot&&Math.hypot(e.clientX-spot[0],e.clientY-spot[1])<(auto?10:2))return;
  spot=[e.clientX,e.clientY];
  if(!here())return;
- const now=performance.now(),i=e.target.closest?.('.wall')?at(e.clientX,e.clientY):-1;
- hand=now;auto=false;
- if(i!==over){over=i;entered=now;want=i}
+ hand=performance.now();
+ // A photo that was opened by hand stays, wherever the pointer goes, until it is pressed again.
+ if(big&&!auto)return;
+ if(auto){auto=false;if(big){big=false;want=-1}}
+ // The lifted photo keeps the pointer for as long as it is over what can be seen of it.
+ const i=!e.target.closest?.('.wall')?-1:want===open&&!launched&&inFrame(...spot)?open:at(...spot);
+ if(i!==over){over=i;entered=hand}
 },{passive:true});
 document.documentElement.addEventListener('pointerleave',()=>{if(over>=0){over=-1;choose(-1)}});
 let press=null;
 wall.addEventListener('pointerdown',e=>{if(!e.button)press=[e.clientX,e.clientY]});
 wall.addEventListener('pointercancel',()=>press=null);
 wall.addEventListener('pointerup',e=>{
- if(!press||!here())return;
+ if(!press||!here()||e.button)return;
  const x=e.clientX-press[0],y=e.clientY-press[1],n=photos.length;press=null;
- if(e.pointerType==='mouse'&&!reduced.matches)return;
- if(Math.abs(x)>36&&Math.abs(x)>Math.abs(y)*1.3)choose(((open<0?-(x>0):open)+(open<0&&x<0?0:x<0?1:-1)+n)%n);
- else if(Math.hypot(x,y)<10)choose(want>=0?-1:at(e.clientX,e.clientY));
+  if(e.pointerType!=='mouse'&&Math.abs(x)>36&&Math.abs(x)>Math.abs(y)*1.3)choose(((open<0?-(x>0):open)+(open<0&&x<0?0:x<0?1:-1)+n)%n,true);
+ else if(Math.hypot(x,y)<10){
+  const i=frame&&!launched&&inFrame(e.clientX,e.clientY)?open:at(e.clientX,e.clientY);
+  // Put back, a photo stays lifted for as long as the pointer is on it. A finger leaves nothing behind.
+  if(big)choose(e.pointerType==='mouse'?over=i:-1);else choose(i,true);
+ }
 });
 addEventListener('keydown',e=>{
  if(!here()||e.target.matches?.('input')||$('dialog').open)return;
  const n=photos.length;
- if(e.key==='ArrowRight')choose((Math.max(open,want)+1)%n);
- if(e.key==='ArrowLeft')choose(((want>=0?want:open<0?0:open)-1+n)%n);
- if(e.key==='Escape')choose(-1);
+ if(e.key==='ArrowRight')choose((Math.max(open,want)+1)%n,big);
+ if(e.key==='ArrowLeft')choose(((want>=0?want:open<0?0:open)-1+n)%n,big);
+ if(e.key==='Escape')choose(big?want:-1);
 });
 // The tube in the ring's form: its middle lies at this part of its size, its inner edge at the second.
 const MID=.3648,INNER=.29;
@@ -319,8 +333,10 @@ function step(p,t,dt){
  if(sheet.key!==size&&t-steady>120&&!sight.busy)paint();
  const near=Math.abs(p-AIR),rest=near<.02&&!dive;lastStep=dt;
  if(rest){
+  // A pointer on its way across the wall picks nothing up. It has to slow down on a photo.
+  if(!auto&&!big&&!launched&&want!==over&&(over<0||t-entered>(open<0?170:110)))want=over;
   tour(t);
- }else{since=t+1100;over=-1;auto=true;want=near>.6?-1:want;if(near>.6&&open>=0)still()}
+ }else{since=t+1100;over=-1;auto=true;want=near>.6||!big?-1:want;if(near>.6&&open>=0)still()}
  if(!dive)advance(t,dt,!rest&&sight.busy?2.6:0);
  if(near<1)tidy([open,want,turn*stride(photos.length)%photos.length]);
  if(!dive)divedAt=0;else divedAt||=t;
@@ -372,7 +388,7 @@ function draw(p,t){
   // It swells with its speed and settles as it slows down.
   B=((r,m)=>({x:cx-(cx-r.x)*m,y:cy-(cy-r.y)*m,w:r.w*m,h:r.h*m}))(B,1+.035*Math.max(0,out[0].v+out[1].v)/2);
   // The wall comes nearer with the photo, so the others fly out past the edges.
-  A=mix(flat,{x:cx-(c.x+c.w/2)*z,y:cy-(c.y+c.h/2)*z,w:width*z,h:height*z},ease(e/.14));
+  A=mix(flat,{x:cx-(c.x+c.w/2)*z,y:cy-(c.y+c.h/2)*z,w:width*z,h:height*z},ease((e-LIFT*1.1)/.3));
  }else if(k<1)B=swollen(B,1+.3*(1-ease(k)));
  trail=frame?mix(trail||A,A,1-Math.exp(-lastStep*8.5)):null;const L=trail||A;
  const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,dive||waving||frame?t:0].join();if(key===drawn)return;drawn=key;
@@ -384,8 +400,8 @@ function draw(p,t){
  gl.uniform1f(uniforms.hole,hole);gl.uniform1f(uniforms.swirl,dive?.001+ease((t-divedAt)/1050):0);
  gl.uniform1f(uniforms.shown,dive?1:ease(k/.09));gl.uniform1f(uniforms.scrim,scrim*ease(k*2-1));gl.uniform1f(uniforms.moving,moving?1:0);
  gl.uniform4f(uniforms.fitA,...map(dive?B:A));gl.uniform4f(uniforms.fitB,...map(B));
- const f=frame||{cx:-9e3,cy:-9e3,w:0,h:0,round:0,go:0},go=clamp(f.go),shade=back?0:clamp(clamp(grip.x)*.3+go*1.1);
- gl.uniform1f(uniforms.framed,frame||waving?1:0);gl.uniform1f(uniforms.dim,frame?shade:0);gl.uniform1f(uniforms.wind,back?0:go);
+ const f=frame||{cx:-9e3,cy:-9e3,w:0,h:0,round:0,go:0},go=clamp(f.go),shade=back?0:clamp(clamp(grip.x)*.2+go*1.1);
+ gl.uniform1f(uniforms.framed,frame||waving?1:0);gl.uniform1f(uniforms.dim,frame?shade:0);gl.uniform1f(uniforms.wind,back?0:clamp((go-LIFT*1.15)/(1-LIFT*1.15)));gl.uniform1f(uniforms.lay,back?0:ease(go/.05));
  gl.uniform4f(uniforms.frame,f.cx,f.cy,f.w/2,f.h/2);gl.uniform1f(uniforms.corner,f.round);gl.uniform4f(uniforms.late,...map(L));
  gl.uniform4f(uniforms.drop,drop.x,drop.y,span()*2.1*(1-(1-clamp(ripple/1.1))**2),waving?drop.force*(1-ripple/1.1)**1.5:0);
  const front=back?sheet.tex:s.tex;
