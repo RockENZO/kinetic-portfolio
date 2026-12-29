@@ -2841,7 +2841,7 @@ choose(active);dirty=true;
 if(typeof LINK==='undefined'||LINK!==2||!AERIAL)return;
 const arrow=d=>`<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`,look=document.createElement('style');
 look.textContent=`
-.glass .screen{cursor:zoom-in;opacity:0;touch-action:none}
+.glass .screen{cursor:zoom-in;opacity:0;touch-action:pan-y}
 .layer{position:absolute;inset:0;background-position:center;background-size:cover;transition:opacity .75s var(--glide)}
 .layer img{transition:opacity .5s var(--glide),scale 1.5s var(--rise);border-radius:0}
 .layer.fresh{opacity:0}.layer.fresh img{scale:1.07}.layer img.waiting{opacity:0}
