@@ -48,7 +48,7 @@ Every recording in `media` needs an MP4, a WebP still with the same name, a 512 
 
 ## Aerial photos
 
-The photos come from the Pinterest board [Periōpē](https://www.pinterest.com/RockENZO88/peri%C5%8Dp%C4%93/) by themselves. Up to three times an hour, as often as GitHub gets to it, `.github/workflows/aerial.yml` runs `tools/aerial.py`, which looks for new and removed pins, saves each new photo in up to four sizes, picks the colour of its ring and publishes the result. Nothing needs to be edited here.
+The photos come from the Pinterest board [Periōpē](https://www.pinterest.com/RockENZO88/peri%C5%8Dp%C4%93/) by themselves. Once a week, or when started by hand on the Actions page, `.github/workflows/aerial.yml` runs `tools/aerial.py`, which looks for new and removed pins, saves each new photo in up to four sizes, picks the colour of its ring and publishes the result. Nothing needs to be edited here.
 
 - What is on the board is on the page. The account and the board are named in `tools/aerial.json`.
 - The newest photo comes first, up to 36. A description written on Pinterest becomes the caption.
