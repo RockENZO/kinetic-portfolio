@@ -94,7 +94,7 @@ void main(){
  }
  if(dip.z>0.){
   vec3 at=(modelViewMatrix*vec4(m.xyz,1.)).xyz;vec2 off=at.xy-dip.xy;
-  float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.4,-11.8,at.z);
+  float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.6,-12.3,at.z);
   wet=1.-(1.-wet)*(1.-near);
  }
  float deep=.095*(1.-wet);
@@ -187,7 +187,7 @@ void main(){
   vec3 ember=col*(.62+.5*v)+body*(.05+.27*v*v)*groove;
   vec3 told=mix(ash,ember,some*(.42+.58*sqrt(v)));
   told+=(body*.55+shine*.3)*heat.y*(.35+.65*groove);
-  col=mix(col,told,chart.x);
+  col=mix(col,told,chart.x*(1.-.75*wet)); // the numbers show as the metal sets
  }
 
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
@@ -216,16 +216,29 @@ function mixed(pair){
 }
 let base=orange,shown=-1,waves=[];
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
-// The tube melts when it changes its form by hand and under the pointer, and it is poured liquid when the page opens.
-let hot=0,cold=0,heat=-1e4,source=1.2,drift=0,seen=0,dip=[0,0,0];
+// Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
+// Under the pointer it stays liquid, too. It is poured when the page opens.
+let hot=0,cold=0,heat=-1e4,source=1.2,quick=false,drift=0,seen=0,dip=[0,0,0];
+// How far the pointer is from the line of the frame or the ring. The other forms fill their place, so there it is always near.
+function near(x,y){
+ const m=motion,k=m.mix<.5?m.a:m.b,[w,h,r]=m.box;
+ if(k===4)return Math.abs(Math.hypot(x,y)-2.86*m.fit);
+ if(k!==5)return 0;
+ const X=Math.abs(x)-w+r,Y=Math.abs(y)-h+r;
+ return Math.abs(Math.hypot(Math.max(X,0),Math.max(Y,0))+Math.min(Math.max(X,Y),0)-r);
+}
 function smelt(t){
  const dt=Math.min(.1,(t-seen)/1000),m=motion;seen=t;
  if(reduced.matches){hot=0;dip[2]=0;return [0,0,0,0]}
- if(m.melted>heat){heat=m.melted;if(!hot){cold=0;source=.8}} // still liquid: it goes on from where it is
- if(t-heat<760){hot=Math.min(1,hot+dt/.42);cold=Math.max(0,cold-dt/.4)}
- else if(hot){cold=Math.min(1,cold+dt/1.5);if(cold===1)hot=cold=0}
+ if(m.melted>heat){heat=m.melted;if(!hot){cold=0;source=m.from??.8;quick=!!m.quick}else quick=quick&&!!m.quick} // still liquid: it goes on from where it is
+ if(m.moving){heat=Math.max(heat,t-(hot<.99?420:700));if(!hot){cold=0;source=.8}quick=false}
+ // A quick melt is only a drop of liquid that runs round the tube once.
+ if(quick&&hot){hot=Math.min(1,hot+dt/.9);if(t-heat>190)cold=Math.min(1,cold+dt/.95)}
+ else if(t-heat<760){hot=Math.min(1,hot+dt/.42);cold=Math.max(0,cold-dt/.4)}
+ else if(hot){hot=Math.min(1,hot+dt/.42);cold=Math.min(1,cold+dt/1.5)}
+ if(cold===1)hot=cold=0;
  // The liquid follows the pointer a little late and sets behind it.
- const [x,y]=m.spot,want=m.dip||0,k=1-Math.exp(-dt*7);
+ const [x,y]=m.spot,want=near(x,y)<1.9?m.dip||0:0,k=1-Math.exp(-dt*7);
  dip=dip[2]<.01&&!want?[x,y,0]:dip[2]<.01?[x,y,.011]:[lerp(dip[0],x,k),lerp(dip[1],y,k),lerp(dip[2],want,1-Math.exp(-dt*(want>dip[2]?5:2.2)))];
  if(hot||dip[2])drift+=dt;
  return [source,ease(hot),ease(cold),drift];

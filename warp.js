@@ -12,6 +12,13 @@ uniform float zoom,cam,end,mouth,dawn,speed,scale; // depths are counted in tunn
 uniform vec3 tint[9];
 uniform float count;
 out vec4 fragColor;
+// The liquid metal of the sculpture, see sculpture.js, seen from the inside of the tube.
+float studio(float e){
+ float v=mix(.3,.6,smoothstep(-1.1,-.45,e))-.36*smoothstep(-.5,-.16,e);
+ v*=1.-smoothstep(-.22,-.1,e);
+ v+=.8*smoothstep(-.065,-.02,e)*(1.-smoothstep(-.02,.05,e));
+ return v+smoothstep(.08,.2,e)*(1.-.5*smoothstep(.42,.95,e));
+}
 float hash(float x){return fract(sin(x*91.7)*43758.5453);}
 vec2 centre(float z){float d=z-cam;return bend*d*d/(d+9.);}
 void main(){
@@ -29,7 +36,9 @@ void main(){
  // Ribs wind along the wall like a thread. Where they get too fine or too fast to see they turn into streaks of light.
  float turns=z*15.+angle*2.,fine=15.*d*d/zoom/scale;
  float clear=exp(-fine*fine*.35)*exp(-speed*speed*9.);
- float top=.5+.5*cos(turns),slope=sin(turns)*clear;
+ // Long stretches of the wall are molten. There the ribs sink in.
+ float wet=smoothstep(-.1,.45,sin(z*.9+1.1*sin(angle+z*.23)))*.95;
+ float top=mix(.5+.5*cos(turns),.8,wet),slope=sin(turns)*clear*(1.-wet);
  vec3 N=normalize(vec3(-cos(angle),-sin(angle),slope*.95));
  vec3 L=normalize(vec3(-.45,.8,.55));
  // The colour changes rib by rib.
@@ -41,6 +50,12 @@ void main(){
  vec3 col=mix(shadow,body,smoothstep(.12,.85,lit*.75+.25*near));
  col*=mix(1.,.46+.54*smoothstep(0.,.55,top),clear);
  col+=shine*pow(max(dot(N,normalize(vec3(-.3,.55,.75))),0.),12.)*.8*clear;
+ if(wet>0.){
+  float e=.85*sin(angle*2.+z*.55+.6*sin(z*.8+angle))+.3*sin(z*1.3-angle)+.1,blur=exp(-speed*speed*2.);
+  float s=mix(.55,studio(e),blur);
+  vec3 metal=mix(mix(shadow,body,smoothstep(0.,.62,s)),mix(shine,vec3(1.),.42),smoothstep(.55,1.05,s));
+  col=mix(col,metal*(.7+.4*lit),wet);
+ }
  float lane=angle*28.6479,seed=mod(floor(lane),180.);
  float streak=pow(hash(seed),7.)*(.5+.5*sin(z*(.6+hash(seed+7.))+seed))*pow(sin(fract(lane)*3.1415927),2.);
  col+=shine*streak*min(1.,speed*3.2)*.85;

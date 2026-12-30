@@ -298,6 +298,8 @@ function advance(t,dt,rush){
  const hush=now||open>=0&&veiled&&want===open&&grip.x>.5;if(hush!==quiet){quiet=hush;AERIAL.classList.toggle('quiet',hush)}
  wall.style.cursor=big?'zoom-out':'zoom-in';
  sight.busy=u===.5;
+ // On its way the frame is liquid; where it stays it sets.
+ sight.moving=open>=0&&(pace>Math.min(width,height)*.12||launched&&!full||grip.x<.9);
 }
 // Left alone, the photos are shown one after the other: lifted first, so everybody sees what is about to come, then in full.
 const SHOWN=1700,LOOK=3600,REST=1200,IDLE=2500,HELD=9000,SEEN=14000;

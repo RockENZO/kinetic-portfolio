@@ -417,12 +417,14 @@ function pluck(at,force){
  if(reduced.matches)return;
  motion.plucks=[...motion.plucks.slice(-2),{at,force,start:performance.now()}];
 }
+// The tube turns to liquid metal from one point on and sets again, see sculpture.js. Quick is a drop that runs round it once.
+function melt(from=.8,quick=false){Object.assign(motion,{from,quick,melted:performance.now()})}
 const forms=['Trefoil','Infinity','Bloom','Wave'];
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
 shapeLabel();
 function morph(d){
- from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;motion.melted=performance.now();pluck(.8,34);
+ from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;melt();pluck(.8,34);
 }
 $('#after').onclick=()=>morph(1);$('#before').onclick=()=>morph(-1);
 const grab=$('#grab');
@@ -488,10 +490,10 @@ function wake(){
  // The flights through light and the give of the tube come last. Until they are here, or if they never arrive, the page
  // simply scrolls and the sculpture simply turns.
  const fetchLate=src=>{const s=document.createElement('script');s.src=src;document.body.append(s)};
- if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=04013701');if(!motion.soft)fetchLate('soft.js?v=ccc408b5');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
+ if(!reduced.matches){if(!window.warp)fetchLate('warp.js?v=41aa0293');if(!motion.soft)fetchLate('soft.js?v=ccc408b5');if(sky&&!window.stars)fetchLate('stars.js?v=d1d704a2')}
  if(sky&&!window.air)fetchLate('air.js?v=fbcac4cc');
- if(NOW&&!window.today)fetchLate('now.js?v=cd170f31');
- if(AERIAL&&!window.sight)fetchLate('aerial.js?v=8fa35f71');
+ if(NOW&&!window.today)fetchLate('now.js?v=d46889f9');
+ if(AERIAL&&!window.sight)fetchLate('aerial.js?v=8d7b2657');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -846,9 +848,17 @@ function drawMouth(dt,still){
  const across=c.createRadialGradient(0,0,inner-.01,0,0,outer+.005);
  across.addColorStop(0,'#d03c03');across.addColorStop(.3,'#fc500b');across.addColorStop(.55,'#ff8433');across.addColorStop(.8,'#fc500b');across.addColorStop(1,'#dc4204');
  c.fillStyle=across;c.fill();
+ // Called on, the little ring melts like the big one.
+ const wet=clamp(open);
+ if(wet>.01&&c.createConicGradient){
+  const metal=c.createConicGradient(spin*1.4,0,0);
+  for(const [at,colour] of [[0,'#fc500b'],[.12,'#ffd9a0'],[.2,'#ff8433'],[.27,'#2a0702'],[.29,'#ffc27a'],[.31,'#2a0702'],[.4,'#d03c03'],[.55,'#ff6a1c'],[.64,'#ffe3b8'],[.72,'#fc500b'],[.79,'#2a0702'],[.88,'#b93203'],[1,'#fc500b']])metal.addColorStop(at,colour);
+  c.globalAlpha=wet;c.fillStyle=metal;c.beginPath();c.arc(0,0,outer-.004,0,Math.PI*2);c.closePath();c.moveTo(inner+.002,0);c.arc(0,0,inner+.002,0,Math.PI*2);c.fill('evenodd');c.globalAlpha=1;
+  c.beginPath();c.arc(0,0,outer-.004,0,Math.PI*2);c.closePath();c.moveTo(inner+.002,0);c.arc(0,0,inner+.002,0,Math.PI*2);
+ }
  const lx=-.2+.25*motion.light[0],ly=-.3-.2*motion.light[1],shade=c.createRadialGradient(lx,ly,0,lx,ly,.85);
  shade.addColorStop(0,'rgba(255,218,130,.75)');shade.addColorStop(.4,'rgba(255,160,70,.15)');shade.addColorStop(.68,'rgba(90,18,0,0)');shade.addColorStop(1,'rgba(70,12,0,.42)');
- c.fillStyle=shade;c.fill();
+ c.fillStyle=shade;c.fill('evenodd');
 }
 // Buttons, outlines and the progress line share the colour of the tube.
 let painted='';
@@ -1091,6 +1101,7 @@ function tick(t){
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(high,.535,o),size=lerp(first,Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
+ const between=v=>v>.03&&v<.97;let moving=between(o)||between(fly);
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
  let tilt=1-o,lie=0;
  if(p>1.55){
@@ -1113,6 +1124,7 @@ function tick(t){
   b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
   motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
+  moving=motion.shut>.05&&end<.03||between(end)||end>.5&&between(wound)&&!motion.sight||between(motion.sight)||motion.sight&&window.sight.moving;
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
   let rest=Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),level=lerp(.53,.505,wound);
   if(mobile){
@@ -1138,7 +1150,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195+rolled;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:ease(tilt*1.6-.6)*shine,at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
  window.sight?.draw(p,t);
@@ -1255,7 +1267,7 @@ void main(){
  }
  if(dip.z>0.){
   vec3 at=(modelViewMatrix*vec4(m.xyz,1.)).xyz;vec2 off=at.xy-dip.xy;
-  float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.4,-11.8,at.z);
+  float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.6,-12.3,at.z);
   wet=1.-(1.-wet)*(1.-near);
  }
  float deep=.095*(1.-wet);
@@ -1348,7 +1360,7 @@ void main(){
   vec3 ember=col*(.62+.5*v)+body*(.05+.27*v*v)*groove;
   vec3 told=mix(ash,ember,some*(.42+.58*sqrt(v)));
   told+=(body*.55+shine*.3)*heat.y*(.35+.65*groove);
-  col=mix(col,told,chart.x);
+  col=mix(col,told,chart.x*(1.-.75*wet)); // the numbers show as the metal sets
  }
 
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
@@ -1377,16 +1389,29 @@ function mixed(pair){
 }
 let base=orange,shown=-1,waves=[];
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
-// The tube melts when it changes its form by hand and under the pointer, and it is poured liquid when the page opens.
-let hot=0,cold=0,heat=-1e4,source=1.2,drift=0,seen=0,dip=[0,0,0];
+// Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
+// Under the pointer it stays liquid, too. It is poured when the page opens.
+let hot=0,cold=0,heat=-1e4,source=1.2,quick=false,drift=0,seen=0,dip=[0,0,0];
+// How far the pointer is from the line of the frame or the ring. The other forms fill their place, so there it is always near.
+function near(x,y){
+ const m=motion,k=m.mix<.5?m.a:m.b,[w,h,r]=m.box;
+ if(k===4)return Math.abs(Math.hypot(x,y)-2.86*m.fit);
+ if(k!==5)return 0;
+ const X=Math.abs(x)-w+r,Y=Math.abs(y)-h+r;
+ return Math.abs(Math.hypot(Math.max(X,0),Math.max(Y,0))+Math.min(Math.max(X,Y),0)-r);
+}
 function smelt(t){
  const dt=Math.min(.1,(t-seen)/1000),m=motion;seen=t;
  if(reduced.matches){hot=0;dip[2]=0;return [0,0,0,0]}
- if(m.melted>heat){heat=m.melted;if(!hot){cold=0;source=.8}} // still liquid: it goes on from where it is
- if(t-heat<760){hot=Math.min(1,hot+dt/.42);cold=Math.max(0,cold-dt/.4)}
- else if(hot){cold=Math.min(1,cold+dt/1.5);if(cold===1)hot=cold=0}
+ if(m.melted>heat){heat=m.melted;if(!hot){cold=0;source=m.from??.8;quick=!!m.quick}else quick=quick&&!!m.quick} // still liquid: it goes on from where it is
+ if(m.moving){heat=Math.max(heat,t-(hot<.99?420:700));if(!hot){cold=0;source=.8}quick=false}
+ // A quick melt is only a drop of liquid that runs round the tube once.
+ if(quick&&hot){hot=Math.min(1,hot+dt/.9);if(t-heat>190)cold=Math.min(1,cold+dt/.95)}
+ else if(t-heat<760){hot=Math.min(1,hot+dt/.42);cold=Math.max(0,cold-dt/.4)}
+ else if(hot){hot=Math.min(1,hot+dt/.42);cold=Math.min(1,cold+dt/1.5)}
+ if(cold===1)hot=cold=0;
  // The liquid follows the pointer a little late and sets behind it.
- const [x,y]=m.spot,want=m.dip||0,k=1-Math.exp(-dt*7);
+ const [x,y]=m.spot,want=near(x,y)<1.9?m.dip||0:0,k=1-Math.exp(-dt*7);
  dip=dip[2]<.01&&!want?[x,y,0]:dip[2]<.01?[x,y,.011]:[lerp(dip[0],x,k),lerp(dip[1],y,k),lerp(dip[2],want,1-Math.exp(-dt*(want>dip[2]?5:2.2)))];
  if(hot||dip[2])drift+=dt;
  return [source,ease(hot),ease(cold),drift];
