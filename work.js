@@ -27,12 +27,13 @@ function pluck(at,force){
  if(reduced.matches)return;
  motion.plucks=[...motion.plucks.slice(-2),{at,force,start:performance.now()}];
 }
-const forms=['Trefoil','Infinity','Bloom','Wave'];
+const forms=['Trefoil','Infinity','Bloom','Wave']; // a fifth joins them once everything is found, see finds.js
+const kind=f=>f===4?-1:f; // its number in the shader, where 4 is the ring
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
 shapeLabel();
 function morph(d){
- from=form;form=(form+d+4)%4;changed=performance.now();shapeLabel();motion.rev++;pluck(.8,34);
+ from=form;form=(form+d+forms.length)%forms.length;changed=performance.now();shapeLabel();motion.rev++;pluck(.8,34);
 }
 $('#after').onclick=()=>morph(1);$('#before').onclick=()=>morph(-1);
 const grab=$('#grab');
@@ -102,6 +103,7 @@ function wake(){
  if(sky&&!window.air)fetchLate('air.js');
  if(NOW&&!window.today)fetchLate('now.js');
  if(AERIAL&&!window.sight)fetchLate('aerial.js');
+ if(!window.finds)fetchLate('finds.js');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);
@@ -392,7 +394,7 @@ function layout(p,mobile){
  aim.shut=shut;
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
- aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?form:sequence[Math.max(0,Math.min(6,from))];
+ aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?kind(form):sequence[Math.max(0,Math.min(6,from))];
  const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
  aim.turn=ease((part-.12)/.76)*Math.PI*2;
  // A title leaves upward and the next one follows from below, or the other way round when going back.
@@ -478,7 +480,7 @@ function paintEdges(dt,still){
  const strips=all('.edge');if(strips.length<2)return;
  let moving=false;
  edge.now=edge.now.map((now,i)=>{
-  const want=(dive&&motion.edge||edge.want)[i],next=still?want:mix3(now,want,1-Math.exp(-dt*(dive?24:11)));
+  const want=(motion.shade||dive&&motion.edge||edge.want)[i],next=still?want:mix3(now,want,1-Math.exp(-dt*(dive?24:11)));
   if(want.every((v,k)=>Math.abs(v-next[k])<.6))return want;
   moving=true;return next;
  });
@@ -699,8 +701,8 @@ function tick(t){
  if(!drag){dx+=vx;if(vx)turnDay(vx);vx*=.937;if(Math.abs(vx)<.0004)vx=0;if(p>.12){dx*=.88;dy*=.88}}
  const [first,high]=mobile?seated(Math.min(.94*width,.435*height),.65,seats[0]):[Math.min(.51*width,.727*height),.465];
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(high,.535,o),size=lerp(first,Math.min(.875*height,.98*width),o);
- let a=from,b=form,mix=m;
- if(p>.02){a=form;b=4;mix=o}
+ let a=kind(from),b=kind(form),mix=m;
+ if(p>.02){a=kind(form);b=4;mix=o}
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
  let tilt=1-o,lie=0;
  if(p>1.55){
@@ -720,7 +722,7 @@ function tick(t){
   // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
   const wound=NOW?AERIAL&&!passing?ease((p-LAST+.42)/.4):ease((p-LAST+.9)/.8):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
-  b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=form;mix=wound}
+  b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=kind(form);mix=wound}
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
   motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
