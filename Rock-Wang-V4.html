@@ -3095,7 +3095,11 @@ function arrange(){
  [...tiles.children].forEach((b,i)=>{const c=cells[i];Object.assign(b.style,{left:c.x+'px',top:c.y+'px',width:c.w+'px',height:c.h+'px'})});
 }
 let finer=0; // counts the walls, so that photos fetched for an earlier one are left out
-const cut=(W,H,w,h)=>{const k=Math.max(w/W,h/H);return [(W-w/k)/2,(H-h/k)/2,w/k,h/k]};
+// Whole pixels that never leave the picture: Safari draws nothing at all when a cut is outside by the smallest fraction.
+const cut=(W,H,w,h)=>{
+ const k=Math.max(w/W,h/H),cw=Math.max(1,Math.min(W,Math.round(w/k))),ch=Math.max(1,Math.min(H,Math.round(h/k)));
+ return [Math.floor((W-cw)/2),Math.floor((H-ch)/2),cw,ch];
+};
 // The wall is there at once from the smallest copies. Then every photo comes again in the size this screen can show, and the wall is
 // painted a second time in one go.
 async function refine(){
@@ -3107,7 +3111,7 @@ async function refine(){
    const img=new Image();img.src=file(p,size);await img.decode();if(turn!==finer)return;
    const [x,y,cw,ch]=cut(img.naturalWidth,img.naturalHeight,w,h);
    // Scaled here, away from the page's own thread, where the browser can.
-   try{return await createImageBitmap(img,Math.round(x),Math.round(y),Math.round(cw),Math.round(ch),{resizeWidth:Math.round(w*q),resizeHeight:Math.round(h*q),resizeQuality:'high'})}catch{return img}
+   try{return await createImageBitmap(img,x,y,cw,ch,{resizeWidth:Math.round(w*q),resizeHeight:Math.round(h*q),resizeQuality:'high'})}catch{return img}
   }catch{}
  }));
  if(turn===finer)sheet.next=got;else for(const b of got)b?.close?.();
@@ -3123,7 +3127,7 @@ function paint(fine){
  });
  // What the wall looks like where a phone's browser bars continue it.
  const dot=document.createElement('canvas'),d=dot.getContext('2d',{willReadFrequently:true});dot.width=dot.height=1;d.imageSmoothingQuality='high';
- sheet.edge=[0,.92].map(from=>{d.drawImage(c,0,c.height*from,c.width,c.height*.08,0,0,1,1);return [...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>v*.55)});
+ sheet.edge=[0,.92].map(from=>{d.drawImage(c,0,Math.floor(c.height*from),c.width,Math.floor(c.height*.08),0,0,1,1);return [...d.getImageData(0,0,1,1).data].slice(0,3).map(v=>v*.55)});
  if(plain){wall.classList.add('plain');sheet.el?.remove();wall.prepend(sheet.el=c)}
  else{sheet.img=c;upload(sheet);sheet.img=null}
  sheet.next=null;drawn='';dirty=true;movedOnce=false;
