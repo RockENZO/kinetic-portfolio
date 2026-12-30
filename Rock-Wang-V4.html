@@ -449,9 +449,13 @@ const LINK=3; // raise this here, in warp.js and in soft.js when they change tog
 const NOW=$('.now'),AERIAL=$('.aerial'),LAST=9+!!NOW+!!AERIAL,AIR=AERIAL?LAST-1:99; // About is the last page; a page cached before Now or Aerial existed goes on without them
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
+const fold=(p,[a,n])=>p<=a?p:Math.max(a,p-n),unfold=(p,[a,n])=>p<=a?p:p+n;
 function spring(from,to,w){
- const d=from-to,limit=w*Math.abs(d)*.9;
- heading=null;travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
+ // On a jump between the projects and the last pages the pages in between only hold the ring still, so it flies over them.
+ // Whole pages, so every rib is where it was.
+ const [low,high]=from<to?[from,to]:[to,from],a=Math.max(2,Math.round(low))+.5,cut=[a,high>8.5&&NOW?Math.max(0,7.5-a):0];
+ const d=fold(from,cut)-fold(to,cut),limit=w*Math.abs(d)*.9;
+ heading=null;travel={start:performance.now(),from,to,cut,w,d,v:Math.max(-limit,Math.min(limit,speed))};
 }
 function goTo(p){
  origin=null;
@@ -594,7 +598,7 @@ $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#aerial':AIR,'#about':LAST}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
 const reading=$('.reading'),rows=NOW?[...NOW.children].flatMap(el=>el.matches('.feeds')?[...el.children]:el):[];
-let passing=false,views=AERIAL?[...$('.words').children]:[];
+let passing=false,lowest=0,parting=LAST-.9,views=AERIAL?[...$('.words').children]:[];
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
 const sequence=[3,2,1,0,3,1,2];
 // Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
@@ -771,7 +775,7 @@ function layout(p,mobile){
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
  // On Aerial the tube takes a colour out of the photo it opens on. On the way past the page stays closed.
- if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR)passing=true;else if(Math.abs(p-Math.round(p))<.05)passing=false;
+ if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR){passing=true;lowest=Math.min(travel.from,travel.to)}else if(Math.abs(p-Math.round(p))<.05)passing=false;
  const photo=window.sight?.ready&&!passing&&p>9.05;
  motion.pair=photo?sight.pair:null;
  if(photo)motion.brand=ease((Math.abs(p-AIR)-.4)/.42);
@@ -789,8 +793,9 @@ function layout(p,mobile){
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
  aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?kind(form):sequence[Math.max(0,Math.min(6,from))];
- const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
- aim.turn=ease((part-.12)/.76)*Math.PI*2;
+ const part=hop?clamp((fold(p,travel.cut)-fold(travel.from,travel.cut))/(fold(travel.to,travel.cut)-fold(travel.from,travel.cut))):p-Math.floor(p);
+ // On a jump to or from the last pages the ring only leans on its way: turned right round it would show its thin side.
+ aim.turn=hop&&aim.next===4?Math.sin(part*Math.PI)*.6:ease((part-.12)/.76)*Math.PI*2;
  // A title leaves upward and the next one follows from below, or the other way round when going back.
  letters.forEach((el,j)=>{
   const wait=Math.min(.012,.12/letters.length)*j,k=ease((Math.abs(local)-.13-wait)/.17);
@@ -804,7 +809,8 @@ function layout(p,mobile){
  show(about,ease((p-LAST+.5)/.42));
  if(AERIAL){
   const off=p-AIR;
-  show(AERIAL,(photo||!passing&&window.sight&&!sight.ready)&&off>-.82&&off<.66?1:0);
+  const photo_=window.sight?.ready&&!passing; // on a fast jump the ring is still closing round the photos here
+  show(AERIAL,(photo||!passing&&window.sight&&!sight.ready)&&off>-.82&&off<.66||photo_&&motion.sight>.02?1:0);
   AERIAL.style.color=photo?'':'var(--ink)'; // until the photos are there the title stands on the page itself
   views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.18)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
  }
@@ -1035,6 +1041,7 @@ function sunlight(t){
  window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
 }
 // On a phone the sculpture stands under the text. On a short one it gets smaller instead of covering a line or a button.
+let wound_=0,fresh=true; // fresh: the page has not been past the ring since it was last at the top
 let seats=[],line={y:.4,size:1},written=0; // where hello stands on About, and how much of it is there
 function seat(above,below){
  const at=el=>{let y=0;for(;el&&el!==stage;el=el.offsetParent)y+=el.offsetTop;return y},a=$(above),b=below&&$(below);
@@ -1061,17 +1068,17 @@ function measure(){
 function tick(t){
  requestAnimationFrame(tick);
  const dt=Math.min(.05,(t-before)/1000||.016),was=progress;before=t;
- let at=null;
+ let at=null;const over=travel?.cut||[0,0];
  if(travel){
   const u=Math.max(0,t-travel.start)/1000,{to,w,d,v}=travel;
-  at=to+(d+(v+w*d)*u)*Math.exp(-w*u);
+  at=unfold(fold(to,travel.cut)+(d+(v+w*d)*u)*Math.exp(-w*u),travel.cut);
   if(u>.25&&Math.abs(at-to)*height<.4){at=to;travel=null}
   scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
  const target=Math.min(LAST,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*(hand?.on?36:16)));
- speed=lerp(speed,(progress-was)/dt,.5);
+ speed=lerp(speed,(fold(progress,over)-fold(was,over))/dt,.5);
  if(ours!==(!still&&progress>.5)&&!hand)takeOver(!ours);
  const p=still?Math.round(progress):progress;
  if(touch&&!finger){
@@ -1110,7 +1117,8 @@ function tick(t){
  if(p>.02){a=kind(form);b=4;mix=o}
  const between=v=>v>.03&&v<.97;let moving=between(o)||between(fly);
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
- let tilt=1-o,lie=0,about_=0;
+ let tilt=1-o,lie=0,about_=0,free=0;
+ if(p<=1.55)fresh=true;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
   const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
@@ -1123,31 +1131,36 @@ function tick(t){
   // The picture waits until the frame is back around it.
   const picture=Math.max(aim.picture,ease(motion.shut/.17));
   screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
-  if(motion.shut<.06||p<1.62)motion.next=aim.next;
+  if(motion.shut<.06||p<1.62||fresh)motion.next=aim.next;
+  fresh=false;
   a=5;b=motion.next;mix=motion.shut;
-  // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
-  const wound=NOW?AERIAL&&!passing?ease((p-LAST+.42)/.4):ease((p-LAST+.9)/.8):1,open=1-wound;
+  // On Now the tube is a ring that faces the visitor. On About it is a small one where the word begins. Around the photos it changes from
+  // one to the other unseen, out beyond the edges of the window, so it closes in on that place in one move.
+  // On a jump it sets off for that place as soon as the last project lets go of it.
+  parting=lerp(parting,passing?Math.max(8.25,lowest+.08):LAST-.9,wound_>.001&&wound_<.999?1-Math.exp(-dt*5):1);
+  const wound=wound_=NOW?aim.sight||motion.sight?ease((p-AIR)/.12):ease((p-parting)/(LAST-.36-parting)):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
   b=motion.next;// Then the ring runs out into a line that writes hello, at the pace of a hand. Going back, it follows the page.
-  const room=NOW&&p>9&&motion.shut>.995&&!dive||p>LAST-.3&&!!dive?clamp((p-LAST+.34)/.3):0;
-  if(!dive)written=still?+(room>0):Math.min(room,written+dt/2.1);
-  const inked=NOW?lerp(written,ease(written),.6):0;
-  if(NOW&&p>9&&motion.shut>.995){a=4;b=6;mix=inked}
+  const room=NOW&&p>9&&motion.shut>.995&&!motion.sight&&!dive||p>LAST-.3&&!!dive?clamp((p-LAST+.34)/.3):0;
+  if(!dive)written=still?+(room>0):Math.min(room,written+dt/3);
+  if(NOW&&p>9&&motion.shut>.995){a=b=written?6:4;mix=written}
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
-  motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
+  motion.sight=still||Math.abs(aim.sight-motion.sight)<(aim.sight?.0008:.02)?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
   moving=motion.shut>.05&&end<.03||between(end)||end>.5&&(between(wound)||between(written))&&!motion.sight||between(motion.sight)||motion.sight&&window.sight.moving;
-  tilt=0;about_=end*wound;rot=about_*(mobile?.13:.035);lie=end*open;
-  let rest=lerp(Math.min(.52*width,.93*height),line.size,wound),level=lerp(.53,line.y,wound);
+  tilt=0;about_=end*wound;free=ease(written*1.5);rot=free*(mobile?.13:.035);lie=end*open;
+  const [cx,cy,small]=motion.word?.coil||[0,0,1],unit=line.size/7.84,mid=written?.5:.5+cx*unit/width,high=written?line.y:line.y-cy*unit/height,coil=written?line.size:line.size*small;
+  if(!written)rot=wound*(motion.word?.aim||0)-(motion.sight?0:Math.sin(wound*Math.PI/2+Math.PI/2)*wound*3); // it rolls there like a wheel
+  let rest=lerp(Math.min(.52*width,.93*height),coil,wound),level=lerp(.53,high,wound);
   if(mobile){
    const ring=seated(Math.min(1.02*width,.5*height),.735,seats[1]);
-   rest=lerp(ring[0],line.size,wound);level=lerp(ring[1],line.y,wound);
+   rest=lerp(ring[0],coil,wound);level=lerp(ring[1],high,wound);
   }
-  x=lerp(place.x/width,lerp(mobile?.5:.722,.5,wound),end);y=lerp(place.y/height,level,end);
+  x=lerp(place.x/width,lerp(mobile?.5:.722,mid,wound),end);y=lerp(place.y/height,level,end);
   size=lerp(place.canvas,rest,end);
-  motion.fit=lerp(lerp(place.form/place.canvas,1,end),.6,about_);motion.fine=Math.max(1-ease(motion.shut*1.6),about_);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
-  motion.wide=about_>0;motion.thin=ease(written*4);
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.grown=0;motion.fine=Math.max(1-ease(motion.shut*1.6),about_);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
+  motion.wide=about_>0;motion.thin=+(written>0);
   if(motion.sight){
-   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
+   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size,p>AIR);
    x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
    // Round a photo the tube takes the form of the frames in the projects.
    if(pass.box){motion.box=pass.box;motion.fine=1;a=5;b=4;mix=roll=pass.wound;rot=roll*2.6;rolled=pass.roll}
@@ -1161,7 +1174,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195+rolled;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035)+about_*(.05*Math.sin(s*1.3)-motion.light[1]*.13),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04)+about_*(.1*Math.sin(s*.9)+motion.light[0]*.17),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt+about_<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035)+free*(.05*Math.sin(s*1.3)-motion.light[1]*.13),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04)+free*(.1*Math.sin(s*.9)+motion.light[0]*.17),rz:rot,level:motion.sight&&p>AIR?1:lie+about_,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt+about_<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
  window.sight?.draw(p,t);
@@ -1215,11 +1228,11 @@ uniform vec4 days[40]; // one value for each of the 160 ribs, see now.js
 uniform vec4 melt; // liquid metal: where it starts, how far it has spread, how far it has set again, and its drift
 uniform vec3 dip; // where the pointer keeps the tube liquid, and how much
 uniform highp sampler2D word; // the line that writes hello on About, see script() below
-uniform float thin; // the word is a long line, so its ribs stand closer and lower
-uniform float cap; // how much of the tube one of its rounded ends takes up
+uniform float thin; // the word is a long slim line: its ribs are as fine as a thread and drawn by the light alone
+uniform vec3 ends; // how much of the tube a rounded end takes up, how far the two ends are open, and whether it is writing
 uniform vec3 chart; // how much the ribs show them, which rib is picked and how brightly
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; flat out vec2 heat; // worked out once per vertex, not per pixel
-out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along; out float wet;
+out vec3 n; out vec3 slant; out vec3 run_; out vec3 pos; out float rib; out float along; out float wet;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
  float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
@@ -1233,8 +1246,8 @@ vec2 frame(float s){
  return p*side;
 }
 vec4 script(float t){
- float s=clamp(t/6.2831853,0.,1.)*255.,q=fract(s),r=1.-q;int i=int(s);
- return (texelFetch(word,ivec2(max(i-1,0),0),0)*r*r*r+texelFetch(word,ivec2(i,0),0)*(3.*q*q*q-6.*q*q+4.)+texelFetch(word,ivec2(min(i+1,255),0),0)*(3.*r*r*r-6.*r*r+4.)+texelFetch(word,ivec2(min(i+2,255),0),0)*q*q*q)/6.;
+ float s=clamp(t/6.2831853,0.,1.)*255.,q,r;int i=min(int(s),254);q=s-float(i);r=1.-q; // one more point lies beyond either end
+ return (texelFetch(word,ivec2(i,0),0)*r*r*r+texelFetch(word,ivec2(i+1,0),0)*(3.*q*q*q-6.*q*q+4.)+texelFetch(word,ivec2(i+2,0),0)*(3.*r*r*r-6.*r*r+4.)+texelFetch(word,ivec2(i+3,0),0)*q*q*q)/6.;
 }
 vec4 curve(float t,float k){
  if(k>5.5) return script(t);
@@ -1252,7 +1265,6 @@ vec4 curve(float t,float k){
 }
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
 bool written(){return max(a,b)>5.5;}
-float inked(float t){return smoothstep(0.,1.,(blend*1.2-clamp(t/6.2831853,0.,1.))/.2);}
 vec3 pulled(float t){
  float u=fract(t/6.2831853)*48.,q=fract(u),r=1.-q;int i=int(u);
  // The word has two ends, and they do not hold on to each other.
@@ -1267,11 +1279,12 @@ vec4 path(float t){
  // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
  float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
  if(written()){
-  // Writing: the ring opens at its left, and the tube runs out of it like a thread into the letters, from the first to the last.
-  float s=clamp(t/6.2831853,0.,1.),k=inked(t),e=clamp(min(s,1.-s)/(cap*mix(5.,1.,b>5.5?k:1.-k)),0.,1.),even=smoothstep(0.,1.,blend);
-  vec4 u=form(a>5.5?t:t+3.1415927,a),v=form(b>5.5?t:t+3.1415927,b);
-  vec3 p=mix(u.xyz,v.xyz,k);if(bent>0.)p+=pulled(t);
-  return vec4(p,mix(u.w,v.w,even)*mix(1.,sqrt(1.-(1.-e)*(1.-e))+.0005,smoothstep(0.,.02,a>5.5?1.-blend:blend)));
+  float s=clamp(t/6.2831853,0.,1.),e=clamp(min(s,1.-s)/ends.x,0.,1.);
+  vec4 u=script(t);if(bent>0.)u.xyz+=pulled(t);
+  // While it writes, a little more metal gathers at the tip.
+  float tip=(1.-s)/ends.x;
+  u.w*=mix(1.,sqrt(1.-(1.-e)*(1.-e))+.0005,ends.y)*(1.+.3*ends.z*ends.y*exp(-tip*tip*.16));
+  return u;
  }
  vec4 u=form(t,a),v=form(t,b);
  vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
@@ -1289,7 +1302,7 @@ float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
  vec4 m=path(t);
- vec3 ahead=path(t+.002).xyz,behind=path(t-.002).xyz,run=ahead-behind,tangent=normalize(run);
+ vec4 on_=path(t+.002),off_=path(t-.002);vec3 ahead=on_.xyz,behind=off_.xyz,run=ahead-behind,tangent=normalize(run);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
  // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
@@ -1311,22 +1324,24 @@ void main(){
   float d=abs(mod(t-melt.x+3.1415927,6.2831853)-3.1415927)/3.1415927;
   wet=smoothstep(0.,.3,melt.y*1.3-d)*(1.-smoothstep(0.,.3,melt.z*1.3-d));
  }
- // Whatever is not part of the word yet is still liquid.
- if(written()){float k=inked(t);wet=max(wet,b>5.5?(1.-k)*smoothstep(0.,.02,blend):k*smoothstep(0.,.02,1.-blend));}
+ // What writes is liquid.
+ if(written())wet=max(wet,ends.z);
  if(dip.z>0.){
   vec3 at=(modelViewMatrix*vec4(m.xyz,1.)).xyz;vec2 off=at.xy-dip.xy;
   float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.6,-12.3,at.z);
   wet=1.-(1.-wet)*(1.-near);
  }
- float deep=.095*(1.-wet)*(1.-.32*thin);
- float width=grown*m.w*(1.+deep*mix(mix(cos(rib),cos(rib*2.),fine),cos(rib*3.),thin)+pulse*.15*sin(9.*t));
+ float deep=.095*(1.-wet)*(1.-thin);
+ float width=grown*m.w*(1.+deep*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
  // The slope of each rib's flank, worked out exactly, so light runs over it without steps.
  float pace=length(run)/.004,bend=dot(normalDir,ahead-2.*m.xyz+behind)/(.000004*pace*pace);
- float rise=-grown*m.w*deep*mix(mix(sin(rib),2.*sin(rib*2.),fine),3.*sin(rib*3.),thin)*(ribs(t+.001)-ribs(t-.001))/.002;
+ float rise=-grown*m.w*deep*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
+ if(written()&&ends.y>0.){float round_=grown*(on_.w-off_.w)/.004;rise+=round_;n=normalMatrix*normalize(normalDir-tangent*round_/pace);} // light runs over the rounded ends too
  slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
+ run_=normalMatrix*tangent;
  gl_Position=projectionMatrix*vec4(pos,1.);
  heat=vec2(1.,0.);
  if(chart.x>0.){
@@ -1357,7 +1372,7 @@ uniform vec4 sun; // where the daylight comes from, how far night has fallen, an
 uniform vec3 warm; // the colour of that light
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest; flat in vec2 heat;
-in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along; in float wet;
+in vec3 n; in vec3 slant; in vec3 run_; in vec3 pos; in float rib; in float along; in float wet;
 uniform vec4 melt;
 ${studio}vec3 liquid(vec3 N){
  vec2 q=pos.xy*.34,r=2.*N.z*N.xy;float T=melt.w;
@@ -1366,12 +1381,14 @@ ${studio}vec3 liquid(vec3 N){
  return vec3(studio(e+apart,w),studio(e,w),studio(e-apart,w));
 }
 void main(){
- vec3 face=normalize(slant);
+ // Where the threads get too fine for the screen they melt into one sheen.
+ float thread=thin>0.?thin*(1.-wet)*(1.-smoothstep(1.4,3.,fwidth(rib*4.))):0.;
+ vec3 face=normalize(normalize(slant)+run_*thread*.62*sin(rib*4.));
  vec3 N=normalize(n);
  float low=sun.w*(1.-sun.z);
  vec3 l=normalize(vec3(mix(vec2(-.55,.88),sun.xy,low)+vec2(.75,.4)*lamp*(1.-.5*low),.52));
  float f=dot(N,l)*.5+.5;
- float groove=mix(.5+.5*mix(mix(cos(rib),cos(rib*2.),fine),cos(rib*3.),thin),.85,wet);
+ float groove=mix(.5+.5*mix(cos(rib),cos(rib*2.),fine),.85,max(wet,thin));groove=mix(groove,.36+.5*cos(rib*4.)*.55+.2,thread);
  float band=dot(face,l)*.5+.5;
  float glow=smoothstep(-13.6,-10.6,pos.z);
  float t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
@@ -1416,7 +1433,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip','word','cap','thin'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip','word','ends','thin'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const golden=[.11,.05,.004,.98,.6,.07,.1,.2,.12,1,.93,.6,1,.84,.42];let gold=0;
@@ -1428,32 +1445,50 @@ function mixed(pair){
 }
 motion.mixed=mixed;
 let base=orange,shown=-1,waves=[];
-// The word is one line without lifting the pen, laid down as points and rounded off. Where it crosses itself the later stroke
-// passes in front, so it is a real tube that could be picked up. x-height is 1; soft.js reads the same table.
-const pen=[-60,12,-24,12,22,52,68,135,90,205,78,244,48,234,32,175,22,95,16,28,20,3,33,-3,45,12,54,44,76,84,103,102,124,80,126,34,144,2,176,12,214,44,247,80,232,108,200,92,190,46,210,8,248,2,290,36,330,110,352,195,338,242,308,234,292,172,287,80,298,18,328,1,366,36,406,110,428,195,414,242,384,234,368,172,363,80,374,18,404,0,440,16,472,58,502,92,524,106,480,84,472,46,490,8,528,0,566,20,576,58,560,96,530,106,520,84,548,66,590,70,634,98];
-const SIZE=1.9,THICK=.31;
-function script(){
- const P=[];for(let i=0;i<pen.length;i+=2)P.push([pen[i]/100*SIZE,pen[i+1]/100*SIZE]);
- const at=i=>P[i<0?0:i>=P.length?P.length-1:i],even=(list,n)=>{
-  const L=[0];for(let i=1;i<list.length;i++)L[i]=L[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]);
-  let j=1;return Object.assign(Array.from({length:n},(_,i)=>{const s=L.at(-1)*i/(n-1);while(j<L.length-1&&L[j]<s)j++;const f=(s-L[j-1])/(L[j]-L[j-1]||1);return [0,1].map(c=>lerp(list[j-1][c],list[j][c],f))}),{long:L.at(-1)});
+// The word is one line without lifting the pen, worked out by tools/pen.py: the smoothest path a hand can take through the letters.
+// Its points are equal moments, not equal distances, so the pen slows down in the bends and speeds up on the way out of them.
+// Later strokes pass in front of earlier ones. Hundredths of the x-height, each point as the step from the one before.
+const pen=[-101,22,-11,19,-10,-1,19,-4,0,19,2,-1,18,8,-1,18,11,0,17,16,-1,16,18,0,16,20,1,14,21,1,14,22,1,13,22,2,11,22,2,9,21,2,4,20,1,0,18,1,-6,13,1,-10,5,1,-12,-4,1,-13,-12,1,-11,-18,2,-11,-23,1,-8,-23,2,-8,-25,1,-7,-24,2,-8,-24,1,-7,-24,1,-6,-22,0,-3,-21,0,1,-17,0,5,-10,-1,9,0,0,10,9,-1,12,17,-1,12,21,-2,12,23,-3,13,18,-3,12,11,-2,11,1,-2,7,-8,-2,2,-15,-3,-1,-19,-3,-2,-20,-3,-1,-18,-3,4,-12,-1,8,-5,-2,13,2,-1,16,9,0,18,13,0,18,17,3,15,17,3,11,16,3,3,14,3,-5,9,2,-11,2,2,-15,-7,3,-13,-15,2,-10,-21,3,-2,-22,0,5,-19,0,10,-13,-2,16,-4,-2,18,5,-4,18,13,-4,19,18,-4,17,21,-2,16,23,-1,15,23,1,14,23,1,13,23,2,12,23,3,8,22,2,3,20,2,-2,17,2,-7,11,2,-11,3,1,-12,-6,2,-13,-14,2,-12,-20,3,-10,-22,3,-8,-24,2,-6,-25,2,-5,-27,1,-4,-29,0,-2,-27,-2,2,-24,-3,5,-17,-4,10,-7,-3,14,3,-3,16,11,-5,18,17,-4,17,21,-3,16,22,-1,15,22,1,14,23,2,13,22,2,11,22,3,7,21,3,3,19,2,-3,16,3,-8,10,1,-11,0,2,-12,-8,2,-13,-16,2,-11,-20,3,-9,-22,2,-8,-24,2,-5,-26,1,-5,-27,0,-2,-28,-1,0,-25,-3,3,-20,-3,8,-11,-3,12,-2,-3,15,7,-4,18,11,-5,18,13,-3,18,14,-1,17,14,0,15,13,3,11,14,2,4,11,3,-3,8,1,-10,1,2,-13,-5,3,-13,-11,4,-10,-17,3,-6,-19,2,-1,-21,1,5,-18,0,11,-14,-2,16,-6,-2,19,4,-3,19,12,-3,17,18,-2,11,22,0,4,20,2,-4,17,3,-9,10,3,-11,1,3,-6,-6,2,0,-11,3,8,-11,3,15,-9,4,20,-5,4,23,0,2,24,3,2,25,8,1,23,12,0,23,16,0];
+const SIZE=1.78,THICK=.118*SIZE;
+const word=motion.word=(()=>{
+ const spots=[],now=[0,0,0];let long=0;
+ for(let i=0;i<pen.length;i+=3)spots.push([0,1,2].map(k=>(now[k]+=pen[i+k])/100*SIZE));
+ const mid=[0,1].map(k=>{const v=spots.map(p=>p[k]);return (Math.min(...v)+Math.max(...v))/2}),miles=spots.map((p,i)=>i?long+=Math.hypot(...p.map((v,k)=>v-spots[i-1][k])):0);
+ for(const p of spots){p[0]-=mid[0];p[1]-=mid[1]}
+ // The same line in small equal steps, smooth between the points.
+ const fine=[],n=spots.length,spot=i=>spots[i<0?0:i>=n?n-1:i];
+ for(let i=0;i<n-1;i++)for(let s=0;s<6;s++){const t=s/6,[a,b,c,d]=[-1,0,1,2].map(k=>spot(i+k));fine.push([0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
+ fine.push(spots[n-1]);
+ const far=[0];for(let i=1;i<fine.length;i++)far[i]=far[i-1]+Math.hypot(...fine[i].map((v,k)=>v-fine[i-1][k]));
+ long=far.at(-1);const line=Array.from({length:1025},(_,i)=>{const s=long*i/1024;let lo=0,hi=far.length-1;while(hi-lo>1){const m=lo+hi>>1;far[m]<=s?lo=m:hi=m}const f=(s-far[lo])/(far[hi]-far[lo]||1);return fine[lo].map((v,k)=>lerp(v,fine[hi][k],f))});
+ const on=a=>{const s=Math.max(0,Math.min(1023.999,a/long*1024)),i=s|0,f=s-i;return line[i].map((v,k)=>lerp(v,line[i+1][k],f))};
+ const [p,q]=[on(0),on(.12)],aim=Math.atan2(q[1]-p[1],q[0]-p[0])-Math.PI/2,COIL=1.15; // the coil lies where its thread runs straight into the first stroke
+ const table=new Float32Array(1032),word={table,rev:0,aim,coil:[p[0]-COIL*Math.cos(aim),p[1]-COIL*Math.sin(aim),COIL/2.86],ends:[.004,1,0],at(t){const s=clamp(t/6.28318531)*255,i=Math.min(254,s|0),f=s-i;return [0,1,2,3].map(c=>lerp(table[i*4+4+c],table[i*4+8+c],f))}};
+ let was='';
+ // From the ring to the word. The ring lies where the word begins, and its thread runs out along the line, tip first. The thread never
+ // leaves its path, so nothing bends that a hand would not bend. On the way into the wormhole the empty ring grows and moves to the middle.
+ word.write=(v,grown)=>{
+  const key=v+'/'+grown;if(key===was)return;was=key;
+  const [x,y,small]=word.coil,R=COIL,thick=lerp(.54*small,THICK,ease(v*1.4)),under=2.1*thick*ease(v*14); // the end of the thread lies behind its beginning
+  const m=v*(n-1),i=Math.min(n-2,m|0),head=lerp(miles[i],miles[i+1],m-i)/miles[n-1]*long,tail=-6.28318531*R*(1-ease(v/.5));
+  for(let j=0;j<258;j++){
+   const a=tail+(head-tail)*(j-1)/255;let q;
+   if(a<=0||!v){const w=aim+a/R;q=[x+R*Math.cos(w),y+R*Math.sin(w),p[2]-under*(a/R/6.28318531)**2]}
+   else if(a>=long){const e=on(long),f=on(long-.1);q=e.map((c,k)=>c+(c-f[k])*(a-long)*10)}
+   else q=on(a);
+   if(!j&&v>=.5){const e=on(0),f=on(.1);q=e.map((c,k)=>c+(c-f[k])*-a*10)}
+   table[j*4]=q[0];table[j*4+1]=q[1];table[j*4+2]=q[2];table[j*4+3]=thick;
+  }
+  if(grown){
+   const k=lerp(1,1/small,grown),c=k*Math.cos(aim*grown),s=-k*Math.sin(aim*grown),X=lerp(x,0,grown),Y=lerp(y,0,grown);
+   for(let j=0;j<1032;j+=4){const a=table[j]-x,b=table[j+1]-y;table[j]=X+a*c-b*s;table[j+1]=Y+a*s+b*c;table[j+2]=(table[j+2]-p[2])*k;table[j+3]*=k}
+  }
+  word.ends=[thick/Math.max(.1,head-tail),ease(v*25),ease((1-v)*30)];word.rev++;
  };
- let line=[];
- for(let i=0;i<P.length-1;i++)for(let s=0;s<24;s++){const t=s/24,[a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)];line.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
- line=even([...line,P.at(-1)],512);
- // Rounded off by a few passes, so light runs along the bends without a kink.
- for(let n=0;n<16;n++)line=line.map((p,i)=>i&&i<511?[0,1].map(k=>(line[i-1][k]+2*p[k]+line[i+1][k])/4):p);
- line=even(line,256);
- const deep=new Float32Array(256),raise=(at,by)=>{for(let i=0;i<256;i++)deep[i]+=by*Math.exp(-(((i-at)/7)**2))};
- for(let i=0;i<255;i++)for(let j=i+4;j<255;j++){
-  const [a,b,c,d]=[line[i],line[i+1],line[j],line[j+1]],side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
-  if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0){raise(i+.5,-THICK*1.08);raise(j+.5,THICK*1.08)}
- }
- const xs=line.map(p=>p[0]),ys=line.map(p=>p[1]),mid=v=>(Math.min(...v)+Math.max(...v))/2,X=mid(xs),Y=mid(ys);
- const table=new Float32Array(1024);line.forEach((p,i)=>table.set([p[0]-X,p[1]-Y,Math.max(-.5,Math.min(.5,deep[i])),THICK],i*4));
- return {table,cap:THICK/line.long,at(t){const s=clamp(t/6.2831853)*255,i=Math.min(254,s|0),f=s-i;return [0,1,2,3].map(c=>lerp(table[i*4+c],table[i*4+4+c],f))}};
-}
-const word=motion.word=script();
+ word.write(1,0);
+ return word;
+})();
+let inked=-1;
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 // Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
 // Under the pointer it stays liquid, too. It is poured when the page opens.
@@ -1512,9 +1547,9 @@ function build(){
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,256,1,0,gl.RGBA,gl.FLOAT,word.table);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,258,1,0,gl.RGBA,gl.FLOAT,word.table);
  uniforms=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(program,name)]));
- gl.uniform1i(uniforms.word,0);gl.uniform1f(uniforms.cap,word.cap);
+ gl.uniform1i(uniforms.word,0);inked=word.rev;
  // Orthographic camera: half extent 3.92, near .1, far 50, 12 units back.
  const s=1/3.92;
  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
@@ -1554,6 +1589,7 @@ function frame(t){
  const melt=smelt(t);
  if(since<1500&&opened!==1){hot=1;cold=0;heat=t-760+Math.max(0,1500-since);melt.splice(1,2,1,0)}
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
+ if(m.b===6)word.write(m.mix,m.grown||0);
  const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,m.thin,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit,...melt,...dip].join();
  if(state===drawn)return;
  drawn=state;last=t;
@@ -1567,6 +1603,10 @@ function frame(t){
   spread=whole;
  }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
+ if(m.b===6){
+  if(inked!==word.rev){inked=word.rev;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,258,1,gl.RGBA,gl.FLOAT,word.table)}
+  gl.uniform3fv(uniforms.ends,word.ends);
+ }
  gl.uniform4fv(uniforms.melt,melt);gl.uniform3fv(uniforms.dip,dip);
  gl.uniform3f(uniforms.chart,chart,days?.pick||0,days?.lit||0);if(chart)gl.uniform4fv(uniforms.days,days.levels);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
@@ -2349,7 +2389,7 @@ window.leap=()=>{
  const near=progress>8.4?7:index+1,orange=[.99,.33,.05];
  // From here back through every project to the first page.
  const past=demos.slice(0,near).reverse().map(d=>rgb(d[7]));
- dive={word:motion.b===6&&motion.mix>.5,wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
+ dive={word:motion.b===6&&motion.mix,wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
  leaving();
  stage.classList.add('leaping');stage.inert=true;
  for(const type of signals)addEventListener(type,impatient,{passive:false});
@@ -2368,12 +2408,19 @@ window.warp=(dt,x,y,mobile)=>{
   const k=swift(now/1.05),left=1-cam;
   const wrap=v=>v-6.28319*Math.round(v/6.28319);
   size=lerp(size,hold,k)/Math.max(.05,left);x=lerp(x,.5,k);y=lerp(y,.5,k);
-  rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5;rz+=2.6*k*k+now*now*.9;
+  rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5*(dive.word?0:1);
+  let whole=1;
+  if(dive.word){
+   // The thread runs back into its ring first. The ring, not the word, is what flies to the middle and turns.
+   const back=dive.word*(1-ease(now/.6)),grown=ease((now-.36)/.46),[X,Y,small]=motion.word.coil,at=(g,size,turn)=>{const a=X*(1-g)*size/7.84,b=Y*(1-g)*size/7.84;return [(a*Math.cos(turn)-b*Math.sin(turn))/width,-(a*Math.sin(turn)+b*Math.cos(turn))/height]};
+   const from=at(0,motion.size,rz),turn=rz+(2.6*k*k+now*now*.9)*(1-back),to=at(grown,size,turn);whole=lerp(small,1,grown);
+   x=lerp(motion.at[0]/width+from[0],.5,k)-to[0];y=lerp(motion.at[1]/height+from[1],.5,k)-to[1];rz=turn;
+   Object.assign(motion,{a:6,b:6,mix:back,grown,thin:1});
+  }else rz+=2.6*k*k+now*now*.9;
   // From a photograph the ring comes back in from beyond the edges of the window.
   shown=left>.05&&(k<.8||size*.29<Math.hypot(width,height)/2);
-  dive.deep=!shown;mouth=shown?.3648*Math.min(size,hold/left)*swift((now-(dive.word?.46:.3))/.6):9999;
-  // The word winds itself up a little faster, so the ring is closed before the hole opens in it.
-  Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:dive.word?swift(now/.74):k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),thin:(motion.thin||0)*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
+  dive.deep=!shown;mouth=shown?.3648*whole*Math.min(size,hold/left)*swift((now-(dive.word?.46:.3))/.6):9999;
+  if(!dive.word)Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),thin:(motion.thin||0)*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
  }else{
   // It waits beyond the exit and grows with the approach, already on the way to its place.
   const away=END+2-cam,u=Math.max(0,now-ARRIVE),k=1-Math.exp(-4.6*u)*(Math.cos(4.4*u)+1.045*Math.sin(4.4*u));
@@ -2411,10 +2458,9 @@ const d=new Float32Array(N*3),v=new Float32Array(N*3),f=new Float32Array(N*3),re
 const points=new Float32Array(N*4);
 let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=false,over=false,px=0,py=0,pt=0,thick=.8;
 motion.soft={points,wide:false,rev:0,find:(x,y,reach)=>find(x,y,reach)};
-const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0;
+const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0||motion.b===6&&motion.mix<1;
 // The forms, as the vertex shader draws them.
 function curve(t,k){
- if(k===6)return motion.word.at(t);
  const c=Math.cos(t),s=Math.sin(t);
  if(k===0){const r=1.88+.86*Math.cos(3*t);return [r*Math.cos(2*t)-.22,r*Math.sin(2*t),.98*Math.sin(3*t),.77]}
  if(k===1)return [2.84*c,1.66*Math.sin(2*t),1.27*s,.81];
@@ -2426,10 +2472,7 @@ function curve(t,k){
 // The word on About has two ends; every other form is closed.
 let open=false;const nth=i=>open?i<0?0:i>=N?N-1:i:(i%N+N)%N;
 function place(t){
- if(motion.b===6){
-  const {a,mix}=motion,k=ease((mix*1.2-t/TAU)/.2),w=curve(t,6);if(k===1)return w;
-  const u=curve(t+Math.PI,a>4?4:a).map(v=>v*motion.fit);return [0,1,2,3].map(c=>lerp(u[c],w[c],c<3?k:ease(mix)));
- }
+ if(motion.b===6)return motion.word.at(t);
  const {a,b,mix}=motion,late=.25*(.5-.5*Math.cos(t-.8)),m=ease(mix*1.25-late),u=curve(t,a>4?b:a),w=curve(t,b);
  return [lerp(u[0],w[0],m),lerp(u[1],w[1],m),lerp(u[2],w[2],m),u[3]*(w[3]/u[3])**ease(mix)];
 }
@@ -3091,7 +3134,7 @@ void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;
 uniform vec2 size,centre; // in pixels of the window, from the top left
-uniform float scale,front,span,rib,hole,swirl,shown,scrim,moving;
+uniform float scale,front,span,rib,hole,drunk,swirl,shown,scrim,moving;
 uniform vec4 fitA,fitB; // from the window to each picture
 uniform vec4 lens; // the wall as it is seen through the frame while that is on its way
 uniform vec4 frame,late,drop; // the photo that is coming forward: its middle and half its size; the wall a moment ago; a wave: where from, how far, how strong
@@ -3146,9 +3189,12 @@ void main(){
   if(swirl>0.){
    // On the way into the wormhole the ribs come loose again and are wound up around the hole.
    if(r>hole){float k=swirl*exp(-max(mid-hole,0.)/(span*.55));o=vec4(cut(A,fitA,centre,d,r,-k*k*2.6*odd-.25*swirl*swirl,1.+.25*k,min(1.,swirl*1.6)),1.);}
-  }else if(r<front){
+  }else if(r<front&&r>drunk*front){
+   // What is left of the photos stretches towards the tube.
+   if(drunk>0.){float in_=drunk*front,q=(r-in_)/(1.-drunk);d*=q/max(r,1.);r=q;i=floor(r/rib);mid=(i+.5)*rib;odd=.72+.5*sin(i*1.9)+.28*sin(i*.7+1.);}
    float t=clamp((front-mid)/span,0.,1.),k=1.-back(t);
    o=vec4(cut(B,fitB,centre,d,r,k*2.3*odd,1.-.3*(1.-t)*(1.-t),pow(1.-t,1.5)*1.15),1.);
+   if(drunk>0.)o*=clamp((length(at-centre)-drunk*front)*scale,0.,1.);
   }
  }
  float y=at.y/size.y;
@@ -3156,7 +3202,7 @@ void main(){
  o*=shown;
  fragColor=o;
 }`;
-const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','lens','A','B'];
+const names=['size','centre','scale','front','span','rib','hole','drunk','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','lens','A','B'];
 let gl=null,uniforms,plain=false,limit=9999;
 function build(){
  const program=gl.createProgram();
@@ -3426,9 +3472,9 @@ const mix=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),w:lerp(a.w,b.w,k),h:ler
 let held=0,lastStep=0; // how far the page has opened as drawn: who scrolls on while a photo is moving sees that end quickly
 // Keeps an edge inside the window. It leans against the limit gently instead of running into it.
 const within=(v,i,pad)=>{const far=i<2?width:height,d=(i%2?far-v:v)-pad,x=pad+(d+Math.sqrt(d*d+pad*pad*.5))/2;return i%2?far-x:x};
-let gate={x:0,y:0,front:0,k:0},divedAt=0,frame=null;
+let gate={x:0,y:0,front:0,k:0,drunk:0},divedAt=0,frame=null;
 // Where the tube stands, for work.js to draw: k is how far the page has opened, and x, y and size are the place the ring comes from.
-function ring(k,x,y,size){
+function ring(k,x,y,size,leaving){
  if(sight.busy&&k<1&&!dive)k=held=1;
  else{held=dive||Math.abs(held-k)<.004||held<k?k:lerp(held,k,1-Math.exp(-lastStep*14));k=held}
  frame=null;
@@ -3445,8 +3491,9 @@ function ring(k,x,y,size){
   return {x:frame.cx,y:frame.cy,size:S,turn:0,wound:1-unwound,box:[(r.w/2+gap)*unit,(r.h/2+gap)*unit,(round+gap)*unit,Math.max(.001,tube*unit)],gone:g<.02,roll};
  }
  const e=ease(k),X=lerp(x,width/2,ease(k*1.5)),Y=lerp(y,height/2,ease(k*1.5)),base=MID*size,end=reach(X,Y)+span(),front=k===1?end:base*(end/base)**e;
- gate={x:X,y:Y,front,k};
- return {x:X,y:Y,size:Math.max(8,front/MID),turn:k*1.3,gone:(k===1||front/MID*INNER>reach(X,Y)+4)&&!dive};
+ // The photos run out of the tube towards the middle, and on the way out the ring drinks them up again.
+ gate={x:X,y:Y,front,k,drunk:k<1?ease((.62-k)/.5):0};
+ return {x:X,y:Y,size:Math.max(8,front/MID),turn:leaving?-e*2.6:k*1.3,gone:(k===1||front/MID*INNER>reach(X,Y)+4)&&!dive};
 }
 // Called with every frame while this page is in reach.
 let wide='',steady=0;
@@ -3487,7 +3534,7 @@ function draw(p,t){
  motion.covered=shown&&!dive&&k===1;
  if(plain){
   if(!sight.ready)return;
-  wall.style.clipPath=k===1?'':`circle(${gate.front}px at ${gate.x}px ${gate.y}px)`;
+  wall.style.clipPath=k===1?'':`circle(${gate.front*(1-gate.drunk)}px at ${gate.x}px ${gate.y}px)`;
   let el=wall.querySelector('.full');
   if(open<0||carried()<.004){el?.remove();return}
   if(!el||el.dataset.i!=open){el?.remove();el=document.createElement('div');el.className='full';el.dataset.i=open;el.style.backgroundImage=`url("${file(photos[open],copyFor(photos[open],Math.max(width,height*photos[open].w/photos[open].h)*density())||'')}")`;sheet.el.after(el)}
@@ -3527,13 +3574,13 @@ function draw(p,t){
  trail=frame?mix(trail||A,A,1-Math.exp(-lastStep*8.5)):null;const L=trail||A;
  // Through the frame the wall looks nearer, as through a lens that slides across it. At rest that is the photo itself.
  const glass=frame?((f,n)=>{const X=f.w/n.w,Y=f.h/n.h;return {x:f.x-n.x*X,y:f.y-n.y*Y,w:width*X,h:height*Y}})(frame,frame.from):flat;
- const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,flying?t:0].join();if(key===drawn)return;drawn=key;
+ const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,gate.drunk,flying?t:0].join();if(key===drawn)return;drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  gl.viewport(0,0,w,h);
  const hole=dive?motion.mouth||0:0,centre=dive?motion.at:[gate.x,gate.y];
  gl.uniform2f(uniforms.size,width,h/q);gl.uniform1f(uniforms.scale,q);gl.uniform2f(uniforms.centre,...centre);
  gl.uniform1f(uniforms.front,gate.front);gl.uniform1f(uniforms.span,span());gl.uniform1f(uniforms.rib,Math.hypot(width,height)/62);
- gl.uniform1f(uniforms.hole,hole);gl.uniform1f(uniforms.swirl,dive?.001+ease((t-divedAt)/1050):0);
+ gl.uniform1f(uniforms.hole,hole);gl.uniform1f(uniforms.drunk,gate.drunk);gl.uniform1f(uniforms.swirl,dive?.001+ease((t-divedAt)/1050):0);
  gl.uniform1f(uniforms.shown,dive?1:ease(k/.09));gl.uniform1f(uniforms.scrim,scrim*ease(k*2-1));gl.uniform1f(uniforms.moving,moving?1:0);
  gl.uniform4f(uniforms.fitA,...map(dive?B:A));gl.uniform4f(uniforms.fitB,...map(B));
  const f=frame||{cx:-9e3,cy:-9e3,w:0,h:0,round:0,go:0},go=clamp(f.go),shade=back?0:clamp(clamp(grip.x)*.2+go*1.1);

@@ -57,9 +57,13 @@ const LINK=3; // raise this here, in warp.js and in soft.js when they change tog
 const NOW=$('.now'),AERIAL=$('.aerial'),LAST=9+!!NOW+!!AERIAL,AIR=AERIAL?LAST-1:99; // About is the last page; a page cached before Now or Aerial existed goes on without them
 let height=stage.offsetHeight,width=innerWidth,progress=scrollY/height;
 // Pages move on a critically damped spring that starts at the speed the page already has, so a change of mind mid-way is smooth.
+const fold=(p,[a,n])=>p<=a?p:Math.max(a,p-n),unfold=(p,[a,n])=>p<=a?p:p+n;
 function spring(from,to,w){
- const d=from-to,limit=w*Math.abs(d)*.9;
- heading=null;travel={start:performance.now(),from,to,w,d,v:Math.max(-limit,Math.min(limit,speed))};
+ // On a jump between the projects and the last pages the pages in between only hold the ring still, so it flies over them.
+ // Whole pages, so every rib is where it was.
+ const [low,high]=from<to?[from,to]:[to,from],a=Math.max(2,Math.round(low))+.5,cut=[a,high>8.5&&NOW?Math.max(0,7.5-a):0];
+ const d=fold(from,cut)-fold(to,cut),limit=w*Math.abs(d)*.9;
+ heading=null;travel={start:performance.now(),from,to,cut,w,d,v:Math.max(-limit,Math.min(limit,speed))};
 }
 function goTo(p){
  origin=null;
@@ -202,7 +206,7 @@ $('#more').onclick=()=>$('dialog').showModal();$('#close').onclick=()=>$('dialog
 all('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();goTo({'#home':0,'#work':2,'#now':9,'#aerial':AIR,'#about':LAST}[a.hash])});
 const art=$('.art'),home=$('.home'),portal=$('.portal'),work=$('.work'),about=$('.about'),sat=all('.satellites button');
 const reading=$('.reading'),rows=NOW?[...NOW.children].flatMap(el=>el.matches('.feeds')?[...el.children]:el):[];
-let passing=false,views=AERIAL?[...$('.words').children]:[];
+let passing=false,lowest=0,parting=LAST-.9,views=AERIAL?[...$('.words').children]:[];
 const nodes=all('.name small,h1 span,.role'),labels=all('.info>*');
 const sequence=[3,2,1,0,3,1,2];
 // Where the frame should be. The drawn frame follows it closely, which rounds off every change of plan.
@@ -379,7 +383,7 @@ function layout(p,mobile){
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
  // On Aerial the tube takes a colour out of the photo it opens on. On the way past the page stays closed.
- if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR)passing=true;else if(Math.abs(p-Math.round(p))<.05)passing=false;
+ if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR){passing=true;lowest=Math.min(travel.from,travel.to)}else if(Math.abs(p-Math.round(p))<.05)passing=false;
  const photo=window.sight?.ready&&!passing&&p>9.05;
  motion.pair=photo?sight.pair:null;
  if(photo)motion.brand=ease((Math.abs(p-AIR)-.4)/.42);
@@ -397,8 +401,9 @@ function layout(p,mobile){
  // Each gap between projects has its own form; the turn runs on through the swap without a jump.
  const from=hop?Math.round(travel.from)-2:Math.floor(p-2);
  aim.next=NOW&&(p>7.9||hop&&!inner&&Math.max(travel.from,travel.to)>8.5)?4:p<2||p>8||hop&&!inner?kind(form):sequence[Math.max(0,Math.min(6,from))];
- const part=hop?clamp((p-travel.from)/(travel.to-travel.from)):p-Math.floor(p);
- aim.turn=ease((part-.12)/.76)*Math.PI*2;
+ const part=hop?clamp((fold(p,travel.cut)-fold(travel.from,travel.cut))/(fold(travel.to,travel.cut)-fold(travel.from,travel.cut))):p-Math.floor(p);
+ // On a jump to or from the last pages the ring only leans on its way: turned right round it would show its thin side.
+ aim.turn=hop&&aim.next===4?Math.sin(part*Math.PI)*.6:ease((part-.12)/.76)*Math.PI*2;
  // A title leaves upward and the next one follows from below, or the other way round when going back.
  letters.forEach((el,j)=>{
   const wait=Math.min(.012,.12/letters.length)*j,k=ease((Math.abs(local)-.13-wait)/.17);
@@ -412,7 +417,8 @@ function layout(p,mobile){
  show(about,ease((p-LAST+.5)/.42));
  if(AERIAL){
   const off=p-AIR;
-  show(AERIAL,(photo||!passing&&window.sight&&!sight.ready)&&off>-.82&&off<.66?1:0);
+  const photo_=window.sight?.ready&&!passing; // on a fast jump the ring is still closing round the photos here
+  show(AERIAL,(photo||!passing&&window.sight&&!sight.ready)&&off>-.82&&off<.66||photo_&&motion.sight>.02?1:0);
   AERIAL.style.color=photo?'':'var(--ink)'; // until the photos are there the title stands on the page itself
   views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.18)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
  }
@@ -643,6 +649,7 @@ function sunlight(t){
  window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
 }
 // On a phone the sculpture stands under the text. On a short one it gets smaller instead of covering a line or a button.
+let wound_=0,fresh=true; // fresh: the page has not been past the ring since it was last at the top
 let seats=[],line={y:.4,size:1},written=0; // where hello stands on About, and how much of it is there
 function seat(above,below){
  const at=el=>{let y=0;for(;el&&el!==stage;el=el.offsetParent)y+=el.offsetTop;return y},a=$(above),b=below&&$(below);
@@ -669,17 +676,17 @@ function measure(){
 function tick(t){
  requestAnimationFrame(tick);
  const dt=Math.min(.05,(t-before)/1000||.016),was=progress;before=t;
- let at=null;
+ let at=null;const over=travel?.cut||[0,0];
  if(travel){
   const u=Math.max(0,t-travel.start)/1000,{to,w,d,v}=travel;
-  at=to+(d+(v+w*d)*u)*Math.exp(-w*u);
+  at=unfold(fold(to,travel.cut)+(d+(v+w*d)*u)*Math.exp(-w*u),travel.cut);
   if(u>.25&&Math.abs(at-to)*height<.4){at=to;travel=null}
   scrollTo(0,at*height);
  }
  const still=reduced.matches,mobile=width/height<=.9;
  const target=Math.min(LAST,scrollY/height); // there is a little more to scroll while a phone shows its toolbar
  progress=at!==null&&!still?at:still||Math.abs(target-progress)<.001?target:lerp(progress,target,1-Math.exp(-dt*(hand?.on?36:16)));
- speed=lerp(speed,(progress-was)/dt,.5);
+ speed=lerp(speed,(fold(progress,over)-fold(was,over))/dt,.5);
  if(ours!==(!still&&progress>.5)&&!hand)takeOver(!ours);
  const p=still?Math.round(progress):progress;
  if(touch&&!finger){
@@ -718,7 +725,8 @@ function tick(t){
  if(p>.02){a=kind(form);b=4;mix=o}
  const between=v=>v>.03&&v<.97;let moving=between(o)||between(fly);
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
- let tilt=1-o,lie=0,about_=0;
+ let tilt=1-o,lie=0,about_=0,free=0;
+ if(p<=1.55)fresh=true;
  if(p>1.55){
   // The sculpture becomes the frame around each recording, then folds back into a form on the About page.
   const k=still?1:1-Math.exp(-dt*13),by=(v,to)=>Math.abs(to-v)<.0008?to:lerp(v,to,k);
@@ -731,31 +739,36 @@ function tick(t){
   // The picture waits until the frame is back around it.
   const picture=Math.max(aim.picture,ease(motion.shut/.17));
   screenBox.style.opacity=1-picture;screenBox.style.transform='scale('+(1-.1*picture)+')';
-  if(motion.shut<.06||p<1.62)motion.next=aim.next;
+  if(motion.shut<.06||p<1.62||fresh)motion.next=aim.next;
+  fresh=false;
   a=5;b=motion.next;mix=motion.shut;
-  // On Now the tube is a ring that faces the visitor. From there it winds up into its form for About.
-  const wound=NOW?AERIAL&&!passing?ease((p-LAST+.42)/.4):ease((p-LAST+.9)/.8):1,open=1-wound;
+  // On Now the tube is a ring that faces the visitor. On About it is a small one where the word begins. Around the photos it changes from
+  // one to the other unseen, out beyond the edges of the window, so it closes in on that place in one move.
+  // On a jump it sets off for that place as soon as the last project lets go of it.
+  parting=lerp(parting,passing?Math.max(8.25,lowest+.08):LAST-.9,wound_>.001&&wound_<.999?1-Math.exp(-dt*5):1);
+  const wound=wound_=NOW?aim.sight||motion.sight?ease((p-AIR)/.12):ease((p-parting)/(LAST-.36-parting)):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
   b=motion.next;// Then the ring runs out into a line that writes hello, at the pace of a hand. Going back, it follows the page.
-  const room=NOW&&p>9&&motion.shut>.995&&!dive||p>LAST-.3&&!!dive?clamp((p-LAST+.34)/.3):0;
-  if(!dive)written=still?+(room>0):Math.min(room,written+dt/2.1);
-  const inked=NOW?lerp(written,ease(written),.6):0;
-  if(NOW&&p>9&&motion.shut>.995){a=4;b=6;mix=inked}
+  const room=NOW&&p>9&&motion.shut>.995&&!motion.sight&&!dive||p>LAST-.3&&!!dive?clamp((p-LAST+.34)/.3):0;
+  if(!dive)written=still?+(room>0):Math.min(room,written+dt/3);
+  if(NOW&&p>9&&motion.shut>.995){a=b=written?6:4;mix=written}
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
-  motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
+  motion.sight=still||Math.abs(aim.sight-motion.sight)<(aim.sight?.0008:.02)?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
   moving=motion.shut>.05&&end<.03||between(end)||end>.5&&(between(wound)||between(written))&&!motion.sight||between(motion.sight)||motion.sight&&window.sight.moving;
-  tilt=0;about_=end*wound;rot=about_*(mobile?.13:.035);lie=end*open;
-  let rest=lerp(Math.min(.52*width,.93*height),line.size,wound),level=lerp(.53,line.y,wound);
+  tilt=0;about_=end*wound;free=ease(written*1.5);rot=free*(mobile?.13:.035);lie=end*open;
+  const [cx,cy,small]=motion.word?.coil||[0,0,1],unit=line.size/7.84,mid=written?.5:.5+cx*unit/width,high=written?line.y:line.y-cy*unit/height,coil=written?line.size:line.size*small;
+  if(!written)rot=wound*(motion.word?.aim||0)-(motion.sight?0:Math.sin(wound*Math.PI/2+Math.PI/2)*wound*3); // it rolls there like a wheel
+  let rest=lerp(Math.min(.52*width,.93*height),coil,wound),level=lerp(.53,high,wound);
   if(mobile){
    const ring=seated(Math.min(1.02*width,.5*height),.735,seats[1]);
-   rest=lerp(ring[0],line.size,wound);level=lerp(ring[1],line.y,wound);
+   rest=lerp(ring[0],coil,wound);level=lerp(ring[1],high,wound);
   }
-  x=lerp(place.x/width,lerp(mobile?.5:.722,.5,wound),end);y=lerp(place.y/height,level,end);
+  x=lerp(place.x/width,lerp(mobile?.5:.722,mid,wound),end);y=lerp(place.y/height,level,end);
   size=lerp(place.canvas,rest,end);
-  motion.fit=lerp(lerp(place.form/place.canvas,1,end),.6,about_);motion.fine=Math.max(1-ease(motion.shut*1.6),about_);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
-  motion.wide=about_>0;motion.thin=ease(written*4);
+  motion.fit=lerp(place.form/place.canvas,1,end);motion.grown=0;motion.fine=Math.max(1-ease(motion.shut*1.6),about_);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
+  motion.wide=about_>0;motion.thin=+(written>0);
   if(motion.sight){
-   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size);
+   const k=motion.sight,pass=window.sight.ring(k,x*width,y*height,size,p>AIR);
    x=pass.x/width;y=pass.y/height;size=pass.size;rot+=pass.turn;lie*=1-ease(k*4);motion.fit=1;motion.wide=!dive;gone=pass.gone;
    // Round a photo the tube takes the form of the frames in the projects.
    if(pass.box){motion.box=pass.box;motion.fine=1;a=5;b=4;mix=roll=pass.wound;rot=roll*2.6;rolled=pass.roll}
@@ -769,7 +782,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195+rolled;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035)+about_*(.05*Math.sin(s*1.3)-motion.light[1]*.13),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04)+about_*(.1*Math.sin(s*.9)+motion.light[0]*.17),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt+about_<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035)+free*(.05*Math.sin(s*1.3)-motion.light[1]*.13),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04)+free*(.1*Math.sin(s*.9)+motion.light[0]*.17),rz:rot,level:motion.sight&&p>AIR?1:lie+about_,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt+about_<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
  window.sight?.draw(p,t);

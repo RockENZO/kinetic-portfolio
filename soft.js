@@ -8,10 +8,9 @@ const d=new Float32Array(N*3),v=new Float32Array(N*3),f=new Float32Array(N*3),re
 const points=new Float32Array(N*4);
 let awakeFor=0,hold=null,turnX=0,turnY=0,before=0,spare=0,wide=false,over=false,px=0,py=0,pt=0,thick=.8;
 motion.soft={points,wide:false,rev:0,find:(x,y,reach)=>find(x,y,reach)};
-const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0;
+const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0||motion.b===6&&motion.mix<1;
 // The forms, as the vertex shader draws them.
 function curve(t,k){
- if(k===6)return motion.word.at(t);
  const c=Math.cos(t),s=Math.sin(t);
  if(k===0){const r=1.88+.86*Math.cos(3*t);return [r*Math.cos(2*t)-.22,r*Math.sin(2*t),.98*Math.sin(3*t),.77]}
  if(k===1)return [2.84*c,1.66*Math.sin(2*t),1.27*s,.81];
@@ -23,10 +22,7 @@ function curve(t,k){
 // The word on About has two ends; every other form is closed.
 let open=false;const nth=i=>open?i<0?0:i>=N?N-1:i:(i%N+N)%N;
 function place(t){
- if(motion.b===6){
-  const {a,mix}=motion,k=ease((mix*1.2-t/TAU)/.2),w=curve(t,6);if(k===1)return w;
-  const u=curve(t+Math.PI,a>4?4:a).map(v=>v*motion.fit);return [0,1,2,3].map(c=>lerp(u[c],w[c],c<3?k:ease(mix)));
- }
+ if(motion.b===6)return motion.word.at(t);
  const {a,b,mix}=motion,late=.25*(.5-.5*Math.cos(t-.8)),m=ease(mix*1.25-late),u=curve(t,a>4?b:a),w=curve(t,b);
  return [lerp(u[0],w[0],m),lerp(u[1],w[1],m),lerp(u[2],w[2],m),u[3]*(w[3]/u[3])**ease(mix)];
 }

@@ -620,7 +620,7 @@ window.leap=()=>{
  const near=progress>8.4?7:index+1,orange=[.99,.33,.05];
  // From here back through every project to the first page.
  const past=demos.slice(0,near).reverse().map(d=>rgb(d[7]));
- dive={word:motion.b===6&&motion.mix>.5,wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
+ dive={word:motion.b===6&&motion.mix,wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
  leaving();
  stage.classList.add('leaping');stage.inert=true;
  for(const type of signals)addEventListener(type,impatient,{passive:false});
@@ -639,12 +639,19 @@ window.warp=(dt,x,y,mobile)=>{
   const k=swift(now/1.05),left=1-cam;
   const wrap=v=>v-6.28319*Math.round(v/6.28319);
   size=lerp(size,hold,k)/Math.max(.05,left);x=lerp(x,.5,k);y=lerp(y,.5,k);
-  rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5;rz+=2.6*k*k+now*now*.9;
+  rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5*(dive.word?0:1);
+  let whole=1;
+  if(dive.word){
+   // The thread runs back into its ring first. The ring, not the word, is what flies to the middle and turns.
+   const back=dive.word*(1-ease(now/.6)),grown=ease((now-.36)/.46),[X,Y,small]=motion.word.coil,at=(g,size,turn)=>{const a=X*(1-g)*size/7.84,b=Y*(1-g)*size/7.84;return [(a*Math.cos(turn)-b*Math.sin(turn))/width,-(a*Math.sin(turn)+b*Math.cos(turn))/height]};
+   const from=at(0,motion.size,rz),turn=rz+(2.6*k*k+now*now*.9)*(1-back),to=at(grown,size,turn);whole=lerp(small,1,grown);
+   x=lerp(motion.at[0]/width+from[0],.5,k)-to[0];y=lerp(motion.at[1]/height+from[1],.5,k)-to[1];rz=turn;
+   Object.assign(motion,{a:6,b:6,mix:back,grown,thin:1});
+  }else rz+=2.6*k*k+now*now*.9;
   // From a photograph the ring comes back in from beyond the edges of the window.
   shown=left>.05&&(k<.8||size*.29<Math.hypot(width,height)/2);
-  dive.deep=!shown;mouth=shown?.3648*Math.min(size,hold/left)*swift((now-(dive.word?.46:.3))/.6):9999;
-  // The word winds itself up a little faster, so the ring is closed before the hole opens in it.
-  Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:dive.word?swift(now/.74):k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),thin:(motion.thin||0)*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
+  dive.deep=!shown;mouth=shown?.3648*whole*Math.min(size,hold/left)*swift((now-(dive.word?.46:.3))/.6):9999;
+  if(!dive.word)Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),thin:(motion.thin||0)*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
  }else{
   // It waits beyond the exit and grows with the approach, already on the way to its place.
   const away=END+2-cam,u=Math.max(0,now-ARRIVE),k=1-Math.exp(-4.6*u)*(Math.cos(4.4*u)+1.045*Math.sin(4.4*u));

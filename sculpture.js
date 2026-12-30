@@ -31,11 +31,11 @@ uniform vec4 days[40]; // one value for each of the 160 ribs, see now.js
 uniform vec4 melt; // liquid metal: where it starts, how far it has spread, how far it has set again, and its drift
 uniform vec3 dip; // where the pointer keeps the tube liquid, and how much
 uniform highp sampler2D word; // the line that writes hello on About, see script() below
-uniform float thin; // the word is a long line, so its ribs stand closer and lower
-uniform float cap; // how much of the tube one of its rounded ends takes up
+uniform float thin; // the word is a long slim line: its ribs are as fine as a thread and drawn by the light alone
+uniform vec3 ends; // how much of the tube a rounded end takes up, how far the two ends are open, and whether it is writing
 uniform vec3 chart; // how much the ribs show them, which rib is picked and how brightly
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; flat out vec2 heat; // worked out once per vertex, not per pixel
-out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along; out float wet;
+out vec3 n; out vec3 slant; out vec3 run_; out vec3 pos; out float rib; out float along; out float wet;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
  float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
@@ -49,8 +49,8 @@ vec2 frame(float s){
  return p*side;
 }
 vec4 script(float t){
- float s=clamp(t/6.2831853,0.,1.)*255.,q=fract(s),r=1.-q;int i=int(s);
- return (texelFetch(word,ivec2(max(i-1,0),0),0)*r*r*r+texelFetch(word,ivec2(i,0),0)*(3.*q*q*q-6.*q*q+4.)+texelFetch(word,ivec2(min(i+1,255),0),0)*(3.*r*r*r-6.*r*r+4.)+texelFetch(word,ivec2(min(i+2,255),0),0)*q*q*q)/6.;
+ float s=clamp(t/6.2831853,0.,1.)*255.,q,r;int i=min(int(s),254);q=s-float(i);r=1.-q; // one more point lies beyond either end
+ return (texelFetch(word,ivec2(i,0),0)*r*r*r+texelFetch(word,ivec2(i+1,0),0)*(3.*q*q*q-6.*q*q+4.)+texelFetch(word,ivec2(i+2,0),0)*(3.*r*r*r-6.*r*r+4.)+texelFetch(word,ivec2(i+3,0),0)*q*q*q)/6.;
 }
 vec4 curve(float t,float k){
  if(k>5.5) return script(t);
@@ -68,7 +68,6 @@ vec4 curve(float t,float k){
 }
 vec4 form(float t,float k){return curve(t,k)*(k>4.5?1.:fit);}
 bool written(){return max(a,b)>5.5;}
-float inked(float t){return smoothstep(0.,1.,(blend*1.2-clamp(t/6.2831853,0.,1.))/.2);}
 vec3 pulled(float t){
  float u=fract(t/6.2831853)*48.,q=fract(u),r=1.-q;int i=int(u);
  // The word has two ends, and they do not hold on to each other.
@@ -83,11 +82,12 @@ vec4 path(float t){
  // The thickness changes over the whole tube together, so no part is ever fatter than its neighbour.
  float late=.25*(.5-.5*cos(t-.8)),m=smoothstep(0.,1.,blend*1.25-late);
  if(written()){
-  // Writing: the ring opens at its left, and the tube runs out of it like a thread into the letters, from the first to the last.
-  float s=clamp(t/6.2831853,0.,1.),k=inked(t),e=clamp(min(s,1.-s)/(cap*mix(5.,1.,b>5.5?k:1.-k)),0.,1.),even=smoothstep(0.,1.,blend);
-  vec4 u=form(a>5.5?t:t+3.1415927,a),v=form(b>5.5?t:t+3.1415927,b);
-  vec3 p=mix(u.xyz,v.xyz,k);if(bent>0.)p+=pulled(t);
-  return vec4(p,mix(u.w,v.w,even)*mix(1.,sqrt(1.-(1.-e)*(1.-e))+.0005,smoothstep(0.,.02,a>5.5?1.-blend:blend)));
+  float s=clamp(t/6.2831853,0.,1.),e=clamp(min(s,1.-s)/ends.x,0.,1.);
+  vec4 u=script(t);if(bent>0.)u.xyz+=pulled(t);
+  // While it writes, a little more metal gathers at the tip.
+  float tip=(1.-s)/ends.x;
+  u.w*=mix(1.,sqrt(1.-(1.-e)*(1.-e))+.0005,ends.y)*(1.+.3*ends.z*ends.y*exp(-tip*tip*.16));
+  return u;
  }
  vec4 u=form(t,a),v=form(t,b);
  vec3 p=mix(u.xyz,v.xyz,m);if(bent>0.)p+=pulled(t);
@@ -105,7 +105,7 @@ float back(float x){x=clamp(x,0.,1.)-1.;return 1.+2.2*x*x*x+1.2*x*x;}
 void main(){
  float t=uv.x*6.2831853,angle=uv.y*6.2831853;
  vec4 m=path(t);
- vec3 ahead=path(t+.002).xyz,behind=path(t-.002).xyz,run=ahead-behind,tangent=normalize(run);
+ vec4 on_=path(t+.002),off_=path(t-.002);vec3 ahead=on_.xyz,behind=off_.xyz,run=ahead-behind,tangent=normalize(run);
  vec3 side=normalize(cross(tangent,vec3(.0001,.0001,1.)));
  vec3 normalDir=cos(angle)*side+sin(angle)*cross(tangent,side);
  // Ribs slide along the tube: with the page, and in a wave after a tug. The thickness stays the same.
@@ -127,22 +127,24 @@ void main(){
   float d=abs(mod(t-melt.x+3.1415927,6.2831853)-3.1415927)/3.1415927;
   wet=smoothstep(0.,.3,melt.y*1.3-d)*(1.-smoothstep(0.,.3,melt.z*1.3-d));
  }
- // Whatever is not part of the word yet is still liquid.
- if(written()){float k=inked(t);wet=max(wet,b>5.5?(1.-k)*smoothstep(0.,.02,blend):k*smoothstep(0.,.02,1.-blend));}
+ // What writes is liquid.
+ if(written())wet=max(wet,ends.z);
  if(dip.z>0.){
   vec3 at=(modelViewMatrix*vec4(m.xyz,1.)).xyz;vec2 off=at.xy-dip.xy;
   float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.6,-12.3,at.z);
   wet=1.-(1.-wet)*(1.-near);
  }
- float deep=.095*(1.-wet)*(1.-.32*thin);
- float width=grown*m.w*(1.+deep*mix(mix(cos(rib),cos(rib*2.),fine),cos(rib*3.),thin)+pulse*.15*sin(9.*t));
+ float deep=.095*(1.-wet)*(1.-thin);
+ float width=grown*m.w*(1.+deep*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
  // The slope of each rib's flank, worked out exactly, so light runs over it without steps.
  float pace=length(run)/.004,bend=dot(normalDir,ahead-2.*m.xyz+behind)/(.000004*pace*pace);
- float rise=-grown*m.w*deep*mix(mix(sin(rib),2.*sin(rib*2.),fine),3.*sin(rib*3.),thin)*(ribs(t+.001)-ribs(t-.001))/.002;
+ float rise=-grown*m.w*deep*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
+ if(written()&&ends.y>0.){float round_=grown*(on_.w-off_.w)/.004;rise+=round_;n=normalMatrix*normalize(normalDir-tangent*round_/pace);} // light runs over the rounded ends too
  slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
+ run_=normalMatrix*tangent;
  gl_Position=projectionMatrix*vec4(pos,1.);
  heat=vec2(1.,0.);
  if(chart.x>0.){
@@ -173,7 +175,7 @@ uniform vec4 sun; // where the daylight comes from, how far night has fallen, an
 uniform vec3 warm; // the colour of that light
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest; flat in vec2 heat;
-in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along; in float wet;
+in vec3 n; in vec3 slant; in vec3 run_; in vec3 pos; in float rib; in float along; in float wet;
 uniform vec4 melt;
 ${studio}vec3 liquid(vec3 N){
  vec2 q=pos.xy*.34,r=2.*N.z*N.xy;float T=melt.w;
@@ -182,12 +184,14 @@ ${studio}vec3 liquid(vec3 N){
  return vec3(studio(e+apart,w),studio(e,w),studio(e-apart,w));
 }
 void main(){
- vec3 face=normalize(slant);
+ // Where the threads get too fine for the screen they melt into one sheen.
+ float thread=thin>0.?thin*(1.-wet)*(1.-smoothstep(1.4,3.,fwidth(rib*4.))):0.;
+ vec3 face=normalize(normalize(slant)+run_*thread*.62*sin(rib*4.));
  vec3 N=normalize(n);
  float low=sun.w*(1.-sun.z);
  vec3 l=normalize(vec3(mix(vec2(-.55,.88),sun.xy,low)+vec2(.75,.4)*lamp*(1.-.5*low),.52));
  float f=dot(N,l)*.5+.5;
- float groove=mix(.5+.5*mix(mix(cos(rib),cos(rib*2.),fine),cos(rib*3.),thin),.85,wet);
+ float groove=mix(.5+.5*mix(cos(rib),cos(rib*2.),fine),.85,max(wet,thin));groove=mix(groove,.36+.5*cos(rib*4.)*.55+.2,thread);
  float band=dot(face,l)*.5+.5;
  float glow=smoothstep(-13.6,-10.6,pos.z);
  float t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
@@ -232,7 +236,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip','word','cap','thin'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip','word','ends','thin'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const golden=[.11,.05,.004,.98,.6,.07,.1,.2,.12,1,.93,.6,1,.84,.42];let gold=0;
@@ -244,32 +248,50 @@ function mixed(pair){
 }
 motion.mixed=mixed;
 let base=orange,shown=-1,waves=[];
-// The word is one line without lifting the pen, laid down as points and rounded off. Where it crosses itself the later stroke
-// passes in front, so it is a real tube that could be picked up. x-height is 1; soft.js reads the same table.
-const pen=[-60,12,-24,12,22,52,68,135,90,205,78,244,48,234,32,175,22,95,16,28,20,3,33,-3,45,12,54,44,76,84,103,102,124,80,126,34,144,2,176,12,214,44,247,80,232,108,200,92,190,46,210,8,248,2,290,36,330,110,352,195,338,242,308,234,292,172,287,80,298,18,328,1,366,36,406,110,428,195,414,242,384,234,368,172,363,80,374,18,404,0,440,16,472,58,502,92,524,106,480,84,472,46,490,8,528,0,566,20,576,58,560,96,530,106,520,84,548,66,590,70,634,98];
-const SIZE=1.9,THICK=.31;
-function script(){
- const P=[];for(let i=0;i<pen.length;i+=2)P.push([pen[i]/100*SIZE,pen[i+1]/100*SIZE]);
- const at=i=>P[i<0?0:i>=P.length?P.length-1:i],even=(list,n)=>{
-  const L=[0];for(let i=1;i<list.length;i++)L[i]=L[i-1]+Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1]);
-  let j=1;return Object.assign(Array.from({length:n},(_,i)=>{const s=L.at(-1)*i/(n-1);while(j<L.length-1&&L[j]<s)j++;const f=(s-L[j-1])/(L[j]-L[j-1]||1);return [0,1].map(c=>lerp(list[j-1][c],list[j][c],f))}),{long:L.at(-1)});
+// The word is one line without lifting the pen, worked out by tools/pen.py: the smoothest path a hand can take through the letters.
+// Its points are equal moments, not equal distances, so the pen slows down in the bends and speeds up on the way out of them.
+// Later strokes pass in front of earlier ones. Hundredths of the x-height, each point as the step from the one before.
+const pen=[-101,22,-11,19,-10,-1,19,-4,0,19,2,-1,18,8,-1,18,11,0,17,16,-1,16,18,0,16,20,1,14,21,1,14,22,1,13,22,2,11,22,2,9,21,2,4,20,1,0,18,1,-6,13,1,-10,5,1,-12,-4,1,-13,-12,1,-11,-18,2,-11,-23,1,-8,-23,2,-8,-25,1,-7,-24,2,-8,-24,1,-7,-24,1,-6,-22,0,-3,-21,0,1,-17,0,5,-10,-1,9,0,0,10,9,-1,12,17,-1,12,21,-2,12,23,-3,13,18,-3,12,11,-2,11,1,-2,7,-8,-2,2,-15,-3,-1,-19,-3,-2,-20,-3,-1,-18,-3,4,-12,-1,8,-5,-2,13,2,-1,16,9,0,18,13,0,18,17,3,15,17,3,11,16,3,3,14,3,-5,9,2,-11,2,2,-15,-7,3,-13,-15,2,-10,-21,3,-2,-22,0,5,-19,0,10,-13,-2,16,-4,-2,18,5,-4,18,13,-4,19,18,-4,17,21,-2,16,23,-1,15,23,1,14,23,1,13,23,2,12,23,3,8,22,2,3,20,2,-2,17,2,-7,11,2,-11,3,1,-12,-6,2,-13,-14,2,-12,-20,3,-10,-22,3,-8,-24,2,-6,-25,2,-5,-27,1,-4,-29,0,-2,-27,-2,2,-24,-3,5,-17,-4,10,-7,-3,14,3,-3,16,11,-5,18,17,-4,17,21,-3,16,22,-1,15,22,1,14,23,2,13,22,2,11,22,3,7,21,3,3,19,2,-3,16,3,-8,10,1,-11,0,2,-12,-8,2,-13,-16,2,-11,-20,3,-9,-22,2,-8,-24,2,-5,-26,1,-5,-27,0,-2,-28,-1,0,-25,-3,3,-20,-3,8,-11,-3,12,-2,-3,15,7,-4,18,11,-5,18,13,-3,18,14,-1,17,14,0,15,13,3,11,14,2,4,11,3,-3,8,1,-10,1,2,-13,-5,3,-13,-11,4,-10,-17,3,-6,-19,2,-1,-21,1,5,-18,0,11,-14,-2,16,-6,-2,19,4,-3,19,12,-3,17,18,-2,11,22,0,4,20,2,-4,17,3,-9,10,3,-11,1,3,-6,-6,2,0,-11,3,8,-11,3,15,-9,4,20,-5,4,23,0,2,24,3,2,25,8,1,23,12,0,23,16,0];
+const SIZE=1.78,THICK=.118*SIZE;
+const word=motion.word=(()=>{
+ const spots=[],now=[0,0,0];let long=0;
+ for(let i=0;i<pen.length;i+=3)spots.push([0,1,2].map(k=>(now[k]+=pen[i+k])/100*SIZE));
+ const mid=[0,1].map(k=>{const v=spots.map(p=>p[k]);return (Math.min(...v)+Math.max(...v))/2}),miles=spots.map((p,i)=>i?long+=Math.hypot(...p.map((v,k)=>v-spots[i-1][k])):0);
+ for(const p of spots){p[0]-=mid[0];p[1]-=mid[1]}
+ // The same line in small equal steps, smooth between the points.
+ const fine=[],n=spots.length,spot=i=>spots[i<0?0:i>=n?n-1:i];
+ for(let i=0;i<n-1;i++)for(let s=0;s<6;s++){const t=s/6,[a,b,c,d]=[-1,0,1,2].map(k=>spot(i+k));fine.push([0,1,2].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
+ fine.push(spots[n-1]);
+ const far=[0];for(let i=1;i<fine.length;i++)far[i]=far[i-1]+Math.hypot(...fine[i].map((v,k)=>v-fine[i-1][k]));
+ long=far.at(-1);const line=Array.from({length:1025},(_,i)=>{const s=long*i/1024;let lo=0,hi=far.length-1;while(hi-lo>1){const m=lo+hi>>1;far[m]<=s?lo=m:hi=m}const f=(s-far[lo])/(far[hi]-far[lo]||1);return fine[lo].map((v,k)=>lerp(v,fine[hi][k],f))});
+ const on=a=>{const s=Math.max(0,Math.min(1023.999,a/long*1024)),i=s|0,f=s-i;return line[i].map((v,k)=>lerp(v,line[i+1][k],f))};
+ const [p,q]=[on(0),on(.12)],aim=Math.atan2(q[1]-p[1],q[0]-p[0])-Math.PI/2,COIL=1.15; // the coil lies where its thread runs straight into the first stroke
+ const table=new Float32Array(1032),word={table,rev:0,aim,coil:[p[0]-COIL*Math.cos(aim),p[1]-COIL*Math.sin(aim),COIL/2.86],ends:[.004,1,0],at(t){const s=clamp(t/6.28318531)*255,i=Math.min(254,s|0),f=s-i;return [0,1,2,3].map(c=>lerp(table[i*4+4+c],table[i*4+8+c],f))}};
+ let was='';
+ // From the ring to the word. The ring lies where the word begins, and its thread runs out along the line, tip first. The thread never
+ // leaves its path, so nothing bends that a hand would not bend. On the way into the wormhole the empty ring grows and moves to the middle.
+ word.write=(v,grown)=>{
+  const key=v+'/'+grown;if(key===was)return;was=key;
+  const [x,y,small]=word.coil,R=COIL,thick=lerp(.54*small,THICK,ease(v*1.4)),under=2.1*thick*ease(v*14); // the end of the thread lies behind its beginning
+  const m=v*(n-1),i=Math.min(n-2,m|0),head=lerp(miles[i],miles[i+1],m-i)/miles[n-1]*long,tail=-6.28318531*R*(1-ease(v/.5));
+  for(let j=0;j<258;j++){
+   const a=tail+(head-tail)*(j-1)/255;let q;
+   if(a<=0||!v){const w=aim+a/R;q=[x+R*Math.cos(w),y+R*Math.sin(w),p[2]-under*(a/R/6.28318531)**2]}
+   else if(a>=long){const e=on(long),f=on(long-.1);q=e.map((c,k)=>c+(c-f[k])*(a-long)*10)}
+   else q=on(a);
+   if(!j&&v>=.5){const e=on(0),f=on(.1);q=e.map((c,k)=>c+(c-f[k])*-a*10)}
+   table[j*4]=q[0];table[j*4+1]=q[1];table[j*4+2]=q[2];table[j*4+3]=thick;
+  }
+  if(grown){
+   const k=lerp(1,1/small,grown),c=k*Math.cos(aim*grown),s=-k*Math.sin(aim*grown),X=lerp(x,0,grown),Y=lerp(y,0,grown);
+   for(let j=0;j<1032;j+=4){const a=table[j]-x,b=table[j+1]-y;table[j]=X+a*c-b*s;table[j+1]=Y+a*s+b*c;table[j+2]=(table[j+2]-p[2])*k;table[j+3]*=k}
+  }
+  word.ends=[thick/Math.max(.1,head-tail),ease(v*25),ease((1-v)*30)];word.rev++;
  };
- let line=[];
- for(let i=0;i<P.length-1;i++)for(let s=0;s<24;s++){const t=s/24,[a,b,c,d]=[at(i-1),at(i),at(i+1),at(i+2)];line.push([0,1].map(k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t)))}
- line=even([...line,P.at(-1)],512);
- // Rounded off by a few passes, so light runs along the bends without a kink.
- for(let n=0;n<16;n++)line=line.map((p,i)=>i&&i<511?[0,1].map(k=>(line[i-1][k]+2*p[k]+line[i+1][k])/4):p);
- line=even(line,256);
- const deep=new Float32Array(256),raise=(at,by)=>{for(let i=0;i<256;i++)deep[i]+=by*Math.exp(-(((i-at)/7)**2))};
- for(let i=0;i<255;i++)for(let j=i+4;j<255;j++){
-  const [a,b,c,d]=[line[i],line[i+1],line[j],line[j+1]],side=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
-  if(side(a,b,c)*side(a,b,d)<0&&side(c,d,a)*side(c,d,b)<0){raise(i+.5,-THICK*1.08);raise(j+.5,THICK*1.08)}
- }
- const xs=line.map(p=>p[0]),ys=line.map(p=>p[1]),mid=v=>(Math.min(...v)+Math.max(...v))/2,X=mid(xs),Y=mid(ys);
- const table=new Float32Array(1024);line.forEach((p,i)=>table.set([p[0]-X,p[1]-Y,Math.max(-.5,Math.min(.5,deep[i])),THICK],i*4));
- return {table,cap:THICK/line.long,at(t){const s=clamp(t/6.2831853)*255,i=Math.min(254,s|0),f=s-i;return [0,1,2,3].map(c=>lerp(table[i*4+c],table[i*4+4+c],f))}};
-}
-const word=motion.word=script();
+ word.write(1,0);
+ return word;
+})();
+let inked=-1;
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 // Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
 // Under the pointer it stays liquid, too. It is poured when the page opens.
@@ -328,9 +350,9 @@ function build(){
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(0,0,0,0);
  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
  for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
- gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,256,1,0,gl.RGBA,gl.FLOAT,word.table);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,258,1,0,gl.RGBA,gl.FLOAT,word.table);
  uniforms=Object.fromEntries(names.map(name=>[name,gl.getUniformLocation(program,name)]));
- gl.uniform1i(uniforms.word,0);gl.uniform1f(uniforms.cap,word.cap);
+ gl.uniform1i(uniforms.word,0);inked=word.rev;
  // Orthographic camera: half extent 3.92, near .1, far 50, 12 units back.
  const s=1/3.92;
  gl.uniformMatrix4fv(uniforms.projectionMatrix,false,[s,0,0,0,0,s,0,0,0,0,-2/49.9,0,0,0,-50.1/49.9,1]);
@@ -370,6 +392,7 @@ function frame(t){
  const melt=smelt(t);
  if(since<1500&&opened!==1){hot=1;cold=0;heat=t-760+Math.max(0,1500-since);melt.splice(1,2,1,0)}
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
+ if(m.b===6)word.write(m.mix,m.grown||0);
  const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,m.thin,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit,...melt,...dip].join();
  if(state===drawn)return;
  drawn=state;last=t;
@@ -383,6 +406,10 @@ function frame(t){
   spread=whole;
  }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
+ if(m.b===6){
+  if(inked!==word.rev){inked=word.rev;gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,258,1,gl.RGBA,gl.FLOAT,word.table)}
+  gl.uniform3fv(uniforms.ends,word.ends);
+ }
  gl.uniform4fv(uniforms.melt,melt);gl.uniform3fv(uniforms.dip,dip);
  gl.uniform3f(uniforms.chart,chart,days?.pick||0,days?.lit||0);if(chart)gl.uniform4fv(uniforms.days,days.levels);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
