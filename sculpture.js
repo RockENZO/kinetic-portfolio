@@ -1,6 +1,18 @@
 (()=>{
 // One mesh, one shader, plain WebGL2. Vertices are only a uv grid; the vertex shader bends it into the current form.
 const canvas=$('.art canvas');
+// The light of the liquid metal. The wormhole and the finds use it as well, so the metal is the same everywhere.
+const studio=motion.studio=`// Liquid metal: the light strips of a dark studio, bent by the surface and drifting, with red and blue a little apart.
+// After the liquid metal shader of Paper Shaders (Apache-2.0, see PAPER-LICENSE.txt), on the tube's own curvature instead of a flat mask.
+float studio(float e,float w){
+ // From the floor up: a warm bounce, the dark horizon with one bright line in it, a wide soft light, and a dimmer ceiling.
+ float v=mix(.3,.6,smoothstep(-1.1,-.45,e))-.36*smoothstep(-.5,-.16,e);
+ v*=1.-smoothstep(-.2-w,-.1+w,e);
+ v+=.8*smoothstep(-.045-w,-.02+w,e)*(1.-smoothstep(.0-w,.03+w,e));
+ v+=smoothstep(.1-w,.2+w,e)*(1.-.5*smoothstep(.42,.95,e));
+ return v+.35*smoothstep(1.02,1.3,e);
+}
+`;
 const vertex=`#version 300 es
 precision highp float;
 in vec2 uv;
@@ -38,6 +50,7 @@ vec4 curve(float t,float k){
  // It also rises and dips in depth, which gives it the sculpture's light and shade.
  if(k>4.5) return vec4(frame(.25-t/6.2831853),.55+1.*sin(t+.25),box.w);
  float c=cos(t),s=sin(t);
+ if(k<-.5) return vec4((1.93+.8*cos(5.*t))*vec2(cos(2.*t),sin(2.*t)),1.02*sin(5.*t),.56); // the fifth form, for those who found everything
  if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
  if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
  if(k<2.5) return vec4((2.04+.75*cos(5.*t))*vec2(c,s),1.05*sin(5.*t),.68);
@@ -138,17 +151,7 @@ uniform vec3 spot; // where the pointer's own light hangs in front of the tube, 
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest; flat in vec2 heat;
 in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along; in float wet;
 uniform vec4 melt;
-// Liquid metal: the light strips of a dark studio, bent by the surface and drifting, with red and blue a little apart.
-// After the liquid metal shader of Paper Shaders (Apache-2.0, see PAPER-LICENSE.txt), on the tube's own curvature instead of a flat mask.
-float studio(float e,float w){
- // From the floor up: a warm bounce, the dark horizon with one bright line in it, a wide soft light, and a dimmer ceiling.
- float v=mix(.3,.6,smoothstep(-1.1,-.45,e))-.36*smoothstep(-.5,-.16,e);
- v*=1.-smoothstep(-.2-w,-.1+w,e);
- v+=.8*smoothstep(-.045-w,-.02+w,e)*(1.-smoothstep(.0-w,.03+w,e));
- v+=smoothstep(.1-w,.2+w,e)*(1.-.5*smoothstep(.42,.95,e));
- return v+.35*smoothstep(1.02,1.3,e);
-}
-vec3 liquid(vec3 N){
+${studio}vec3 liquid(vec3 N){
  vec2 q=pos.xy*.34,r=2.*N.z*N.xy;float T=melt.w;
  q+=.34*vec2(sin(q.y*2.1+T*.9),cos(q.x*1.8-T*.7));
  float edge=pow(1.-abs(N.z),2.),e=.95*r.y-.34*r.x+.42*sin(q.x*2.6+q.y*1.9+T*.8)+.1+.35*edge*sin(q.y*3.+T*.5),w=fwidth(e)*.8,apart=.008+.03*edge;
@@ -208,12 +211,14 @@ const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light
 const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
+const golden=[.11,.05,.004,.98,.6,.07,.1,.2,.12,1,.93,.6,1,.84,.42];let gold=0;
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function mixed(pair){
  if(!pair?.[1])return orange;
  const c=rgb(pair[1]),glow=rgb(pair[0]);
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
+motion.mixed=mixed;
 let base=orange,shown=-1,waves=[];
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 // Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
@@ -286,6 +291,8 @@ function resolution(whole){
 }
 function frame(t){
  requestAnimationFrame(frame);
+ const rich=forms[form]==='Gold'?1:0;gold=reduced.matches||Math.abs(rich-gold)<.004?rich:lerp(gold,rich,.07);
+ const own=gold?orange.map((v,i)=>lerp(v,golden[i],gold)):orange;
  const pair=motion.pair||demos[index]?.slice(6),key=motion.pair?pair.join():index;
  if(key!==shown){
   // The first project arrives through the ring's own change of colour, later ones as a wave.
@@ -294,7 +301,7 @@ function frame(t){
   shown=key;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
- if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
+ if(!ready||document.hidden||!motion.show||motion.shelved||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
  const m=motion,soft=m.soft,whole=!!((soft?.wide||m.wide)&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
@@ -309,7 +316,7 @@ function frame(t){
  const melt=smelt(t);
  if(since<1500&&opened!==1){hot=1;cold=0;heat=t-760+Math.max(0,1500-since);melt.splice(1,2,1,0)}
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit,...melt,...dip].join();
+ const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit,...melt,...dip].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
@@ -328,7 +335,7 @@ function frame(t){
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.level,m.level||0);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
- gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
+ gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),own].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
  gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);gl.uniform4fv(uniforms.sun,by?[...sky.light,sky.night,by]:[0,0,0,0]);gl.uniform3fv(uniforms.warm,sky?.warm||[1,1,1]);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);

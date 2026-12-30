@@ -16,6 +16,7 @@ function curve(t,k){
  if(k===1)return [2.84*c,1.66*Math.sin(2*t),1.27*s,.81];
  if(k===2){const r=2.04+.75*Math.cos(5*t);return [r*c,r*s,1.05*Math.sin(5*t),.68]}
  if(k===3)return [2.22*c,2.22*s,1.57*Math.sin(3*t),.86];
+ if(k<0){const r=1.93+.8*Math.cos(5*t);return [r*Math.cos(2*t),r*Math.sin(2*t),1.02*Math.sin(5*t),.56]}
  return [2.86*c,2.86*s,.08*Math.cos(8*t),.54];
 }
 function place(t){
@@ -132,7 +133,7 @@ function run(now){
    // Like rubber, it gives less the further it is pulled.
    const q=hold.home=place(hold.u/N*TAU),o=toView(q[0],q[1],q[2]),[X,Y]=view(hold.x,hold.y);
    let x=X+hold.dx-o[0],y=Y+hold.dy-o[1];const far=Math.hypot(x,y)||.001,most=motion.reach||4.6,k=most*Math.tanh(far/most)/far;
-   x*=k;y*=k;hold.pull=far*k;target=[o[0]+x,o[1]+y];
+   x*=k;y*=k;hold.pull=far*k;if(hold.pull>3.3)window.award?.('warranty',hold.x,hold.y);target=[o[0]+x,o[1]+y];
    // The pull also turns the whole body, as it would turn anything hung in the air.
    if(progress<.12){const z=Math.max(-2,Math.min(2.4,o[2]));turnX+=x*z*2.1*dt;turnY-=y*z*1.3*dt}
   }

@@ -12,14 +12,7 @@ uniform float zoom,cam,end,mouth,dawn,speed,scale; // depths are counted in tunn
 uniform vec3 tint[9];
 uniform float count;
 out vec4 fragColor;
-// The liquid metal of the sculpture, see sculpture.js, seen from the inside of the tube.
-float studio(float e){
- float v=mix(.3,.6,smoothstep(-1.1,-.45,e))-.36*smoothstep(-.5,-.16,e);
- v*=1.-smoothstep(-.22,-.1,e);
- v+=.8*smoothstep(-.065,-.02,e)*(1.-smoothstep(-.02,.05,e));
- return v+smoothstep(.08,.2,e)*(1.-.5*smoothstep(.42,.95,e));
-}
-float hash(float x){return fract(sin(x*91.7)*43758.5453);}
+${motion.studio}float hash(float x){return fract(sin(x*91.7)*43758.5453);}
 vec2 centre(float z){float d=z-cam;return bend*d*d/(d+9.);}
 void main(){
  vec2 at=(gl_FragCoord.xy-.5*size)/scale;
@@ -52,7 +45,7 @@ void main(){
  col+=shine*pow(max(dot(N,normalize(vec3(-.3,.55,.75))),0.),12.)*.8*clear;
  if(wet>0.){
   float e=.85*sin(angle*2.+z*.55+.6*sin(z*.8+angle))+.3*sin(z*1.3-angle)+.1,blur=exp(-speed*speed*2.);
-  float s=mix(.55,studio(e),blur);
+  float s=mix(.55,studio(e,.02),blur);
   vec3 metal=mix(mix(shadow,body,smoothstep(0.,.62,s)),mix(shine,vec3(1.),.42),smoothstep(.55,1.05,s));
   col=mix(col,metal*(.7+.4*lit),wet);
  }
@@ -259,11 +252,11 @@ function paint(el,home,ink){
   const [vx,vy,vw]=el.getAttribute('viewBox').split(' ').map(Number),k=b.width/vw;
   pen.translate(x-vx*k,y-vy*k);pen.scale(k,k);
   for(const shape of el.children){
-   const look=getComputedStyle(shape);if(+look.opacity<.5)continue;
-   pen.save();
+   const look=getComputedStyle(shape);if(+look.opacity<.2)continue;
+   pen.save();pen.globalAlpha*=+look.opacity;
    if(shape.matches('rect')){
     const a=n=>+shape.getAttribute(n),turn=parseFloat((shape.getAttribute('transform')||'').slice(7))||0;
-    pen.rotate(turn/57.29578);pen.fillStyle=ink||s.color;pen.fillRect(a('x'),a('y'),a('width'),a('height'));
+    pen.rotate(turn/57.29578);pen.fillStyle=shape.matches('.lit')?look.fill:ink||s.color;pen.fillRect(a('x'),a('y'),a('width'),a('height'));
    }else{
     const line=new Path2D(shape.getAttribute('d'));
     if(look.fill==='none'){pen.strokeStyle=ink||s.color;pen.lineWidth=parseFloat(look.strokeWidth)||2;pen.stroke(line)}else{pen.fillStyle=ink||s.color;pen.fill(line)}
@@ -360,7 +353,7 @@ function clear(){
  restore=[];
 }
 function discard(group){if(group?.cells){sheet.deleteBuffer(group.cells);if(group.texture)sheet.deleteTexture(group.texture)}}
-const top=()=>all('.brand,.clock,nav>*');
+const top=()=>all('.brand,.tally,.clock,nav>*');
 function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
   ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]

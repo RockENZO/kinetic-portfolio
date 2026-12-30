@@ -20,7 +20,8 @@ function weather(){
  const h=hours.hourly,c=hours.current,to=(speed,from)=>-Math.sin(from*RAD)*speed; // how fast the air moves towards the east
  if(Math.abs(sky.shift)<.02)return [c.cloud_cover/100,c.precipitation*4,to(c.wind_speed_10m,c.wind_direction_10m)];
  const at=(sky.now/1000-h.time[0])/3600,i=Math.floor(at),k=at-i;
- if(i<0||i+1>=h.time.length)return null;
+ if(i<0)return null;
+ if(i+1>=h.time.length)return [.92,1.7,9]; // beyond the forecast nobody knows, so it rains
  const mix=list=>lerp(list[i],list[i+1],k);
  return [mix(h.cloud_cover)/100,mix(h.precipitation),lerp(to(h.wind_speed_10m[i],h.wind_direction_10m[i]),to(h.wind_speed_10m[i+1],h.wind_direction_10m[i+1]),k)];
 }
@@ -79,7 +80,7 @@ function overhead(t,south){
  // Drawn one question behind, so it glides between two known places.
  const k=clamp((t-to.t)/4000),turn=((to.way-from.way+540)%360)-180,way=from.way+turn*k,high=lerp(from.high,to.high,k),side=((way-(south?180:0)+540)%360)-180;
  if(Math.abs(side)>88||high<4)return false;
- const [x,y]=sky.place(high,way);dot(x*width,y*height,Math.max(2,Math.min(width,height)*.0032),true);
+ const [x,y]=sky.place(high,way);window.award?.('iss',x*width,y*height);dot(x*width,y*height,Math.max(2,Math.min(width,height)*.0032),true);
  return true;
 }
 function flight(t){
@@ -89,7 +90,7 @@ function flight(t){
  pen.lineWidth=1;pen.strokeStyle=sky.night>.5?'#fff':'#fc500b';
  for(let i=0;i<24;i++){pen.globalAlpha=.55*(1-i/24)**2;pen.beginPath();pen.moveTo(...spot(v-i*.009));pen.lineTo(...spot(v-(i+1)*.009));pen.stroke()}
  pen.globalAlpha=1;
- const [x,y]=spot(v);dot(x,y,Math.max(2.6,Math.min(width,height)*.0042),true);
+ const [x,y]=spot(v);if(u>.3)window.award?.('iss',x,y);dot(x,y,Math.max(2.6,Math.min(width,height)*.0042),true);
  const wide=label.offsetWidth,left=x+18+wide>width-14;
  label.style.transform=`translate(${(left?x-18-wide:x+18).toFixed(1)}px,${(y+10).toFixed(1)}px)`;label.style.opacity=ease(u*9)*(1-ease((u-.88)*9));
  return true;
@@ -122,6 +123,7 @@ window.air=(t,p)=>{
  if(empty){empty=false;canvas.style.visibility='visible'}
  if(sky.night>.5)overhead(t,south);
  if(cover>.02)clouds(still?0:t,south);
+ if(rain>.3&&rest===null&&!sky.moving)window.award?.('rain');
  if(rain>.02)drops(still?400:t,south);
  flight(t);
 };

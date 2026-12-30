@@ -251,7 +251,7 @@ let veiled=false,quiet=false; // whether the title lies on the photo in the fram
 let open=-1,want=-1,big=false,u=0,fullAt=0,born=0,forward=false,launched=false,resting=0,drop={x:0,y:0,start:-9999,force:0};
 const sides=c=>[c.x,c.x+c.w,c.y,c.y+c.h],far=()=>[-1,1,-1,1].map((s,i)=>(s<0?0:i<2?width:height)+s*Math.max(66,Math.min(180,Math.min(width,height)*.17)));
 const carried=()=>out.reduce((a,s)=>a+s.x,0)/4;
-function choose(i,full=false){hand=performance.now();auto=false;want=i;big=full&&i>=0;movedOnce=false}
+function choose(i,full=false){if(full&&i>=0)window.photographed?.(i);hand=performance.now();auto=false;want=i;big=full&&i>=0;movedOnce=false}
 function knock(force){const c=cells[open];drop={x:c.x+c.w/2,y:c.y+c.h/2,start:performance.now(),force}}
 function take(i){open=i;fetchPhoto(i);note.textContent=photos[i].text||'';dirty=true;born=0;
  const c=cells[i],r=[...words.children].map(el=>el.getBoundingClientRect());veiled=r.some(h=>c.x<h.right&&c.x+c.w>h.left&&c.y+c.h>h.top);

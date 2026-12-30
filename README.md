@@ -26,6 +26,8 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 - The lit part of a frame shows how far the recording has played. Drag along the frame to seek.
 - Switch projects with the arrow keys. Space toggles playback when the page has focus.
 - Back to top, and the logo from any project, turn the sculpture into a wormhole. Every letter, button and picture bends like a soft sheet as it is pulled in, circles in the tunnel, and is thrown out at the other end, where it finds its place on the first page. Scrolling or pressing a key speeds it up.
+- Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, on every page: poured at the opening, melted between pages and projects, gliding from photo to photo, and inside the wormhole. It sets rib by rib where it arrives. Under the pointer it melts, too. On Now a drop of metal runs round the ring when the source changes and leaves the new numbers behind it.
+- Sixteen finds are hidden in things the page already does. Each one lights a ray of the logo and is a small ribbed sculpture on the shelf, which opens from the count beside the logo once there is something on it. The names are the only clues. Whoever finds all sixteen gets a fifth form of the sculpture, in gold.
 - The browser’s reduced motion setting disables autoplay, smooth scrolling, the moving light and continuous rotation. The tube then only spins.
 
 ## Editing
@@ -39,6 +41,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 - `now.js`: the Now page, its rows and the numbers in the ring. Each source is an entry in `feeds`. Everything is asked for by the visitor's browser, without keys, when Now comes near, and again every five minutes. A source that does not answer says so and the ring stays plain.
 - `aerial.js`: the Aerial page. It shows what `media/aerial/list.json` lists and is fetched after the first screen; the photos are only fetched when the page comes near.
 - `air.js`: clouds, rain, wind and the space station. Both files arrive after the first screen.
+- `finds.js`: the finds, their sculptures, the shelf and the visitor's record, which stays in their own browser (`localStorage`). Name, line, colour and shape of each are one row in `FINDS`; what sets it off is `window.award(id)`, called at the end of that file or where it happens. `finds.all()` and `finds.none()` in the console light and clear everything. Past the end of Adelaide's forecast it always rains, so one of them never depends on the season.
 - `light.js`: the light behind each demo.
 - `paintEdges` in work.js: the colours that carry the page on behind the browser's own bars. iPhone Safari reads them from the two `.edge` strips.
 - `warp.js`: the wormhole, and the streaks of light on the way into the first project. It is fetched after the first screen, lowers its resolution where frames take too long, and gives way to plain scrolling if that is not enough. If you change what `work.js` and `warp.js` expect from each other, raise `LINK` in both.
