@@ -183,6 +183,14 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')go(index-1);
   if(e.code==='Space'&&!e.target.matches('a,button')){e.preventDefault();toggle()}
 });
+// The keys that scroll turn whole pages, like one click of a wheel.
+addEventListener('keydown',e=>{
+ if(e.defaultPrevented||dive||e.ctrlKey||e.metaKey||e.altKey||document.fullscreenElement||e.target.closest?.('dialog,input'))return;
+ const space=e.key===' '&&!e.target.closest?.('a,button'),dir=e.key==='ArrowDown'||e.key==='PageDown'||space&&!e.shiftKey?1:e.key==='ArrowUp'||e.key==='PageUp'||space?-1:0;
+ const to=e.key==='Home'?0:e.key==='End'?LAST:dir?onward(progress,resting(),dir):-1;
+ if(to<0)return;
+ e.preventDefault();goTo(to);
+});
 const names={'flappy_bird_dqn-main':'Flappy Bird DQN','gsap-react-crash-course':'GSAP React crash course','rockenzo':'GitHub profile','apple-website-replica':'Apple website replica','Feed-the-world-web-app':'Feed the world web app'};
 $('#archive').innerHTML=['Automatic-web-scraper-with-LLM-parsing','Secure-chat-app','MyWeather','NLP-Cyber-Harm-Detection','Road_Semantic_Segmentation_CV','MyExpenses','MagicTrick','flappy_bird_dqn-main','Feed-the-world-web-app','apple-website-replica','gsap-react-crash-course','automatically-refresh-profile','data','rockenzo'].map(r=>`<a href="https://github.com/RockENZO/${r}">${names[r]||r.replace(/[-_]/g,' ')} ${$('.github svg')?.outerHTML||''}</a>`).join('');
 $('#prev').onclick=()=>go(index-1);$('#next').onclick=()=>go(index+1);
@@ -338,12 +346,12 @@ function layout(p,mobile){
  const zoom=1+ease((p-1.1)/.55)*3.5;
  $('.invitation').style.transform='scale('+(.68+.32*open+enter*1.8)+')';
  sat.forEach((b,i)=>{
-   const angle=(i<4?i-1.5:i-5)*(mobile?.32:.43)+(p-1)*.68;
+   const angle=(i<4?i-1.5:i-5)*(mobile?.32:.43)+(p-1)*.68,lean=Math.min(1,width/1440);
    const side=i<4?1:-1;
-   const x=(mobile?Math.sin(angle)*.78:Math.cos(angle)*.39)*width*side;
+   const x=(mobile?Math.sin(angle)*.78:Math.cos(angle)*Math.min(.39,.402-(34*lean+8)/width))*width*side;
    const y=height*.031+(mobile?Math.cos(angle)*.34:Math.sin(angle)*.48)*height*side;
    // Nearer cards drift further with the pointer.
-   const near=mobile?0:10+(i*5%7)*4;
+   const near=mobile?0:(10+(i*5%7)*4)*lean;
    b.style.transform='translate('+(x*zoom-motion.light[0]*near)+'px,'+(y*zoom+motion.light[1]*near)+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
  });
  const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
@@ -400,8 +408,8 @@ function layout(p,mobile){
  show(about,ease((p-LAST+.52)/.45));
  if(AERIAL){
   const off=p-AIR;
-  show(AERIAL,(photo||!passing&&window.sight?.failed)&&off>-.82&&off<.66?1:0);
-  AERIAL.style.color=photo?'':'var(--ink)'; // without photos the title stands on the page itself
+  show(AERIAL,(photo||!passing&&window.sight&&!sight.ready)&&off>-.82&&off<.66?1:0);
+  AERIAL.style.color=photo?'':'var(--ink)'; // until the photos are there the title stands on the page itself
   views.forEach((el,i)=>{const k=1-ease((off+.24-i*.03)/.18)*(1-ease((off-.03-i*.02)/.16));el.style.transform='translateY('+k*60+'px)';el.style.opacity=1-k;el.inert=k>.6});
  }
  about.style.transform='translateX('+((1-ease((p-LAST+.85)/.72))*-32)+'vw)';
@@ -622,6 +630,16 @@ function sunlight(t){
  if(minute!==lastMinute){lastMinute=minute;clock();dial?.classList.toggle('away',Math.abs(sky.shift)>.02&&!sky.moving)}
  window.stars?.(progress>5?180:0,(motion.day??1)>.02&&!dive?.deep);
 }
+// On a phone the sculpture stands under the text. On a short one it gets smaller instead of covering a line or a button.
+let seats=[];
+function seat(above,below){
+ const at=el=>{let y=0;for(;el&&el!==stage;el=el.offsetParent)y+=el.offsetTop;return y},a=$(above),b=below&&$(below);
+ return a?[at(a)+a.offsetHeight+height*.014,b?at(b)+b.offsetHeight*.2:height*.985]:[0,height];
+}
+function seated(size,y,[top,bottom]){
+ size=Math.min(size,(bottom-top)/.91);
+ return [size,Math.max(top+size*.455,Math.min(bottom-size*.455,y*height))/height];
+}
 function measure(){
  // Largest box with this recording's proportions, leaving room for the tube around it.
  const mobile=width/height<=.9,ratio=demos[Math.max(0,index)][5],tube=mobile?Math.max(11,width*.031):Math.max(13,Math.min(30,width*.0145));
@@ -629,6 +647,7 @@ function measure(){
  let x=0,y=0;for(let el=viewer;el&&el!==stage;el=el.offsetParent){x+=el.offsetLeft;y+=el.offsetTop}
  const cx=viewer.offsetWidth/2,cy=viewer.offsetHeight/2;
  stage.style.setProperty('--x',x+cx+'px');stage.style.setProperty('--y',y+cy+'px');
+ seats=[seat('.role','.dial'),seat('.origin'),seat('.return')];
  place={w,h,tube,cx,cy,x:x+cx,y:y+cy,round:tube*1.25,canvas:Math.max(W,H)*1.06+tube*5,form:Math.min(W,(mobile?viewer.offsetHeight:height*.68))};
  Object.assign(screenBox.style,{width:w+'px',height:h+'px',marginLeft:-w/2+'px',marginTop:-h/2+'px'});
 }
@@ -678,8 +697,8 @@ function tick(t){
  const o=ease(p/.93),fly=ease((p-1.1)/.55),land=ease((p-1.56)/.4),end=ease((p-8.15)/.78);
  const m=still?1:swift((t-changed)/1300),s=still?0:t*.00014;
  if(!drag){dx+=vx;if(vx)turnDay(vx);vx*=.937;if(Math.abs(vx)<.0004)vx=0;if(p>.12){dx*=.88;dy*=.88}}
- let x=lerp(mobile?.53:.719,.5,o),y=lerp(mobile?.65:.465,.535,o);
- let size=lerp(mobile?Math.min(.94*width,.435*height):Math.min(.51*width,.727*height),Math.min(.875*height,.98*width),o);
+ const [first,high]=mobile?seated(Math.min(.94*width,.435*height),.65,seats[0]):[Math.min(.51*width,.727*height),.465];
+ let x=lerp(mobile?.53:.719,.5,o),y=lerp(high,.535,o),size=lerp(first,Math.min(.875*height,.98*width),o);
  let a=from,b=form,mix=m;
  if(p>.02){a=form;b=4;mix=o}
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
@@ -705,8 +724,13 @@ function tick(t){
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
   motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
-  x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,mobile?lerp(.735,.747,wound):lerp(.53,.505,wound),end);
-  size=lerp(place.canvas,mobile?Math.min(lerp(1.02,.88,wound)*width,lerp(.5,.43,wound)*height):Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),end);
+  let rest=Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),level=lerp(.53,.505,wound);
+  if(mobile){
+   const ring=seated(Math.min(1.02*width,.5*height),.735,seats[1]),knot=seated(Math.min(.88*width,.43*height),.747,seats[2]);
+   rest=lerp(ring[0],knot[0],wound);level=lerp(ring[1],knot[1],wound);
+  }
+  x=lerp(place.x/width,mobile?lerp(.5,.55,wound):lerp(.722,.735,wound),end);y=lerp(place.y/height,level,end);
+  size=lerp(place.canvas,rest,end);
   motion.fit=lerp(place.form/place.canvas,1,end);motion.fine=1-ease(motion.shut*1.6);motion.framed=(1-ease(motion.shut*2.5))*(still?1:swift((t-lit)/900));
   motion.wide=false;
   if(motion.sight){
@@ -718,6 +742,7 @@ function tick(t){
  }else{size*=1+fly*3.5;motion.sight=0;motion.wide=false;Object.assign(motion,{framed:0,fine:0,fit:1})}
  const loose=p>1.55?ease(motion.shut):0,spin=p>1.55&&!motion.sight&&(p<9||!motion.pair)?motion.turn:0;
  art.classList.toggle('framing',p>1.55&&end<.5||motion.sight>.02);
+ art.classList.toggle('ringed',p>.5&&p<=1.55);
  art.style.opacity=gone?0:p<=1.55?1-ease((p-1.34)/.2):land;
  art.style.left=x*width+'px';art.style.top=y*height+'px';
  art.style.width=Math.min(width,height)+'px';
@@ -732,7 +757,10 @@ function resize(){
  const at=Math.round(progress*1000)/1000,tall=height;
  width=innerWidth;height=stage.offsetHeight;if(tall!==height)scrollTo(0,at*height);
  measure();dirty=true;movedOnce=false}
-addEventListener('resize',resize);reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
+addEventListener('resize',resize);
+// Fonts and the live numbers arrive later and move the text.
+if(window.ResizeObserver){const watch=new ResizeObserver(()=>{measure();dirty=true;movedOnce=false});[$('.name'),NOW,about].forEach(el=>el&&watch.observe(el))}
+reduced.onchange=()=>{dirty=true;paused=reduced.matches;if(paused)player.pause()};
 // The visit begins with the last three hours going by, so the light is already moving when the page appears.
 if(sky&&!reduced.matches)progress<.1?sky.glide(-3,0,2900,swift):sky.turn(0);
 select(0);measure();tick(performance.now());

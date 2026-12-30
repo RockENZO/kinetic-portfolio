@@ -3,7 +3,7 @@
 // page shows. The International Space Station is up there too: as a bright point whenever it really passes over the city at night,
 // and for anyone who finds the crosses round the sculpture. Drawn only where the sky is in view and there is something in it.
 if(typeof LINK==='undefined'||LINK!==2||!sky)return;
-const canvas=document.createElement('canvas'),pen=canvas.getContext('2d'),RAD=Math.PI/180;
+const canvas=document.createElement('canvas'),pen=canvas.getContext('2d'),RAD=Math.PI/180;canvas.ariaHidden='true';
 canvas.className='air';$('.sky').append(canvas);
 const look=document.createElement('style');look.textContent=`.station{position:absolute;left:0;top:0;z-index:3;opacity:0;pointer-events:none;white-space:nowrap;font:600 clamp(11px,.94vw,19px) 'Courier New',monospace;letter-spacing:.035em}
 .cross.near{rotate:90deg;scale:1.35}.cross.calling{rotate:450deg;color:var(--hot)}`;document.head.append(look);
