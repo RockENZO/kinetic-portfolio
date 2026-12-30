@@ -1,6 +1,6 @@
 # Rock Wang — Kinetic portfolio
 
-[![The ribbed sculpture, a day over Adelaide turning into night, the flight through light into the projects, the ring of live numbers, the wall of aerial photos, and the wormhole back to the top](docs/preview.webp)](https://rockenzo.github.io/kinetic-portfolio/)
+[![The ribbed sculpture melting into liquid metal and setting in a new form, a day over Adelaide turning into night, the flight through light into the projects, the ring of live numbers, the wall of aerial photos, the tube writing hello, and the wormhole back to the top](docs/preview.webp)](https://rockenzo.github.io/kinetic-portfolio/)
 
 **[Open the live site](https://rockenzo.github.io/kinetic-portfolio/)**
 
