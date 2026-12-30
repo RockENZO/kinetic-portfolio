@@ -2,7 +2,7 @@
 // Now: live numbers in the sculpture's own hand. The tube lies open as a ring of 160 ribs, and each rib is one day of tokens, one
 // day on GitHub or one hour of Adelaide's weather. Everything is fetched in the visitor's browser from public addresses without
 // a key, and only when the visitor comes near this page.
-if(typeof LINK==='undefined'||LINK!==2||!NOW)return;
+if(typeof LINK==='undefined'||LINK!==3||!NOW)return;
 // The page itself carries only the title. The rest, looks included, arrives here, after the first screen.
 const ARROW='<svg class="arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 12.5l9-9M5 3.5h7.5V11"/></svg>',look=document.createElement('style');
 look.textContent=`

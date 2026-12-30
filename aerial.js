@@ -4,7 +4,7 @@
 // other. Under the pointer the tube closes round a photo and lifts it off the wall a little. A press carries it out until it
 // fills the window, and another one puts it back.
 // The list and the pictures are brought over from a Pinterest board by tools/aerial.py.
-if(typeof LINK==='undefined'||LINK!==2||!AERIAL)return;
+if(typeof LINK==='undefined'||LINK!==3||!AERIAL)return;
 const look=document.createElement('style');
 look.textContent=`
 .wall canvas{position:absolute;inset:0;width:100%;height:100%;opacity:1}

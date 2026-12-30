@@ -1,7 +1,7 @@
 (()=>{
 // Back to top is a wormhole. The sculpture opens into its ring, everything on the page is drawn through it, the camera
 // follows along a ribbed tunnel past the colours of all projects, and the first page assembles itself on the other side.
-if(LINK!==2)return;
+if(LINK!==3)return;
 const canvas=document.createElement('canvas');canvas.className='warp';canvas.ariaHidden='true';
 const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
@@ -360,7 +360,7 @@ function leaving(){
   :AERIAL&&Math.abs(progress-AIR)<.5
   ?[...all('.aerial small'),...split($('.aerial h2')),...all('.board')]
   :progress>8.4
-  ?[...all('.about small'),...split($('.about h2')),...all('.about h2>span:last-child'),...split($('.about p'),true),...all('.about .links>*,.return')]
+  ?[...all('.about small'),...split($('.about p'),true),...all('.about .links>*,.return')]
   :[$('#category'),...letters,...split($('#detail'),true),...all('.links>:not([hidden])').filter(el=>el.closest('.info')),screenBox,...all('.caption>div>*,.strip button')];
  collect([...top(),...list]);
 }
@@ -620,7 +620,7 @@ window.leap=()=>{
  const near=progress>8.4?7:index+1,orange=[.99,.33,.05];
  // From here back through every project to the first page.
  const past=demos.slice(0,near).reverse().map(d=>rgb(d[7]));
- dive={wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
+ dive={word:motion.b===6&&motion.mix>.5,wide:width,tall:height,from:progress,zoom:0,tint:(near===7&&progress>8.4?[orange,...past,orange]:[...past,orange,orange]).flat()};
  leaving();
  stage.classList.add('leaping');stage.inert=true;
  for(const type of signals)addEventListener(type,impatient,{passive:false});
@@ -642,8 +642,9 @@ window.warp=(dt,x,y,mobile)=>{
   rx=wrap(rx)*(1-k);ry=wrap(ry)*(1-k)+Math.sin(k*Math.PI)*.5;rz+=2.6*k*k+now*now*.9;
   // From a photograph the ring comes back in from beyond the edges of the window.
   shown=left>.05&&(k<.8||size*.29<Math.hypot(width,height)/2);
-  dive.deep=!shown;mouth=shown?.3648*Math.min(size,hold/left)*swift((now-.3)/.62):9999;
-  Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
+  dive.deep=!shown;mouth=shown?.3648*Math.min(size,hold/left)*swift((now-(dive.word?.46:.3))/.6):9999;
+  // The word winds itself up a little faster, so the ring is closed before the hole opens in it.
+  Object.assign(motion,{a:motion.mix>.5?motion.b:motion.a,b:4,mix:dive.word?swift(now/.74):k,fit:lerp(motion.fit,1,k),fine:motion.fine*(1-k),thin:(motion.thin||0)*(1-k),framed:motion.framed*(1-ease(k*2)),pulse:0});
  }else{
   // It waits beyond the exit and grows with the approach, already on the way to its place.
   const away=END+2-cam,u=Math.max(0,now-ARRIVE),k=1-Math.exp(-4.6*u)*(Math.cos(4.4*u)+1.045*Math.sin(4.4*u));

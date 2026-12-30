@@ -1,5 +1,5 @@
 (()=>{
-if(typeof LINK==='undefined'||LINK!==2||reduced.matches)return;
+if(typeof LINK==='undefined'||LINK!==3||reduced.matches)return;
 // The sculpture can be held. Points along the tube are tied to their neighbours and to the form they belong to, so a pull in
 // one place draws the rest along, strands push each other aside, and letting go sends the tube ringing back into shape.
 // The same tube shoves the big letters it runs into. All of it sleeps, at no cost, until a pointer touches the tube.
@@ -11,6 +11,7 @@ motion.soft={points,wide:false,rev:0,find:(x,y,reach)=>find(x,y,reach)};
 const calm=()=>!motion.ready||reduced.matches||dive||progress>1.25&&progress<8.92||motion.sight>0;
 // The forms, as the vertex shader draws them.
 function curve(t,k){
+ if(k===6)return motion.word.at(t);
  const c=Math.cos(t),s=Math.sin(t);
  if(k===0){const r=1.88+.86*Math.cos(3*t);return [r*Math.cos(2*t)-.22,r*Math.sin(2*t),.98*Math.sin(3*t),.77]}
  if(k===1)return [2.84*c,1.66*Math.sin(2*t),1.27*s,.81];
@@ -19,14 +20,20 @@ function curve(t,k){
  if(k<0){const r=1.93+.8*Math.cos(5*t);return [r*Math.cos(2*t),r*Math.sin(2*t),1.02*Math.sin(5*t),.56]}
  return [2.86*c,2.86*s,.08*Math.cos(8*t),.54];
 }
+// The word on About has two ends; every other form is closed.
+let open=false;const nth=i=>open?i<0?0:i>=N?N-1:i:(i%N+N)%N;
 function place(t){
+ if(motion.b===6){
+  const {a,mix}=motion,k=ease((mix*1.2-t/TAU)/.2),w=curve(t,6);if(k===1)return w;
+  const u=curve(t+Math.PI,a>4?4:a).map(v=>v*motion.fit);return [0,1,2,3].map(c=>lerp(u[c],w[c],c<3?k:ease(mix)));
+ }
  const {a,b,mix}=motion,late=.25*(.5-.5*Math.cos(t-.8)),m=ease(mix*1.25-late),u=curve(t,a>4?b:a),w=curve(t,b);
  return [lerp(u[0],w[0],m),lerp(u[1],w[1],m),lerp(u[2],w[2],m),u[3]*(w[3]/u[3])**ease(mix)];
 }
 let R=[1,0,0,0,1,0,0,0,1];
 function pose(){
  const {rx,ry,rz}=motion,a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),s=Math.sin(ry),e=Math.cos(rz),g=Math.sin(rz);
- R=[c*e,a*g+b*e*s,b*g-a*e*s,-c*g,a*e-b*g*s,b*e+a*g*s,s,-b*c,a*c];
+ R=[c*e,a*g+b*e*s,b*g-a*e*s,-c*g,a*e-b*g*s,b*e+a*g*s,s,-b*c,a*c];open=motion.b===6;
  for(let i=0;i<N;i++){const q=place(i/N*TAU);rest[i*3]=q[0];rest[i*3+1]=q[1];rest[i*3+2]=q[2];thick=q[3]}
 }
 const toView=(x,y,z)=>[R[0]*x+R[3]*y+R[6]*z,R[1]*x+R[4]*y+R[7]*z,R[2]*x+R[5]*y+R[8]*z];
@@ -34,7 +41,7 @@ const toForm=(x,y,z)=>[R[0]*x+R[1]*y+R[2]*z,R[3]*x+R[4]*y+R[5]*z,R[6]*x+R[7]*y+R
 // The displacement between the points is a smooth curve, the same one the shader draws.
 function weights(u){
  const i=Math.floor(u),q=u-i,r=1-q;
- return [[(i-1+N)%N,r*r*r/6],[i%N,(3*q*q*q-6*q*q+4)/6],[(i+1)%N,(3*r*r*r-6*r*r+4)/6],[(i+2)%N,q*q*q/6]];
+ return [[nth(i-1),r*r*r/6],[nth(i),(3*q*q*q-6*q*q+4)/6],[nth(i+1),(3*r*r*r-6*r*r+4)/6],[nth(i+2),q*q*q/6]];
 }
 function blend(list,u){let x=0,y=0,z=0;for(const [i,w] of weights(u)){x+=list[i*3]*w;y+=list[i*3+1]*w;z+=list[i*3+2]*w}return [x,y,z]}
 const unit=()=>7.84/motion.size,view=(x,y)=>[(x-motion.at[0])*unit(),(motion.at[1]-y)*unit()];
@@ -42,7 +49,7 @@ const unit=()=>7.84/motion.size,view=(x,y)=>[(x-motion.at[0])*unit(),(motion.at[
 function find(x,y,reach){
  if(calm()||!motion.at)return null;
  const [X,Y]=view(x,y);
- if(Math.hypot(X,Y)>7)return null;
+ if(Math.hypot(X,Y)>(motion.b===6?9:7))return null;
  pose();
  let best=null;
  for(let j=0;j<N*4;j++){
@@ -73,7 +80,7 @@ addEventListener('pointermove',e=>{
  const k=unit()*.18/gap,speed=Math.hypot(mx,my)*k,cap=speed>4.6?4.6/speed:1;
  if(speed<.25)return;
  const push=toForm(mx*k*cap,-my*k*cap,0);
- for(let j=-3;j<=3;j++){const i=(Math.round(at.u)+j+N)%N,w=Math.exp(-j*j/4);for(let c=0;c<3;c++)v[i*3+c]+=push[c]*w}
+ for(let j=-3;j<=3;j++){const i=nth(Math.round(at.u)+j),w=Math.exp(-j*j/4);for(let c=0;c<3;c++)v[i*3+c]+=push[c]*w}
  wakeUp();
 },{passive:true});
 function release(e){
@@ -90,12 +97,12 @@ const TENSION=4300,BEND=3600,HOME=112,DRAG=2.9,INNER=34;
 function step(target){
  const h=STEP;
  for(let i=0;i<N;i++)for(let c=0;c<3;c++){
-  const o=k=>d[((i+k+N)%N)*3+c],at=i*3+c,near=o(1)+o(-1)-2*o(0);
-  f[at]=TENSION*near-BEND*(o(2)+o(-2)-4*(o(1)+o(-1))+6*o(0))-HOME*o(0)-DRAG*v[at]+INNER*(v[((i+1)%N)*3+c]+v[((i-1+N)%N)*3+c]-2*v[at]);
+  const o=k=>d[nth(i+k)*3+c],at=i*3+c,near=o(1)+o(-1)-2*o(0);
+  f[at]=TENSION*near-BEND*(o(2)+o(-2)-4*(o(1)+o(-1))+6*o(0))-HOME*o(0)-DRAG*v[at]+INNER*(v[nth(i+1)*3+c]+v[nth(i-1)*3+c]-2*v[at]);
  }
  // Strands cannot pass through each other. Where the form itself brings them closer, that distance is the limit.
  for(let i=0;i<N;i++)for(let j=i+5;j<N;j++){
-  if(i+N-j<5)continue;
+  if(!open&&i+N-j<5)continue;
   const a=i*3,b=j*3,rx=rest[a]-rest[b],ry=rest[a+1]-rest[b+1],rz=rest[a+2]-rest[b+2];
   const x=rx+d[a]-d[b],y=ry+d[a+1]-d[b+1],z=rz+d[a+2]-d[b+2],l=x*x+y*y+z*z,full=thick*2.1;
   if(l>=full*full)continue;
@@ -157,7 +164,7 @@ function run(now){
 // Everything around the tube stands in the same space. Titles are cut into letters and texts into words when the tube first
 // reaches them, buttons and cards move whole, and all of it is put back once it has settled.
 let scene=null,shoved=false;
-const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:progress<LAST-.5?[['.now h2'],'.now small,.feeds>*,.origin>*,.reading>small,.reading>strong,.reading>em']:[['.about h2','.about p'],'.about small,.about .links>*,.return'];
+const cast=()=>progress<.4?[['.home h1 b','.role'],'.name small,.cross,.dial>*']:progress<1.4?[['.invitation strong'],'.invitation small,.invitation a,.satellites button']:progress<LAST-.5?[['.now h2'],'.now small,.feeds>*,.origin>*,.reading>small,.reading>strong,.reading>em']:[['.about .big','.about p'],'.about small,.about .links>*,.return'];
 function cut([texts,whole]){
  const bits=[],undo=[];
  const add=(el,r,scale,row,tall,own,big)=>bits.push({el,scale,row,own,big,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width*.46,h:r.height*tall,dx:0,dy:0,vx:0,vy:0,a:0,va:0});
