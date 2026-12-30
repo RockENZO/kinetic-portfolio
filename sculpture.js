@@ -36,6 +36,7 @@ vec4 curve(float t,float k){
  // It also rises and dips in depth, which gives it the sculpture's light and shade.
  if(k>4.5) return vec4(frame(.25-t/6.2831853),.55+1.*sin(t+.25),box.w);
  float c=cos(t),s=sin(t);
+ if(k<-.5) return vec4((1.93+.8*cos(5.*t))*vec2(cos(2.*t),sin(2.*t)),1.02*sin(5.*t),.56); // the fifth form, for those who found everything
  if(k<.5) return vec4((1.88+.86*cos(3.*t))*vec2(cos(2.*t),sin(2.*t))-.22*vec2(1.,0.),.98*sin(3.*t),.77);
  if(k<1.5) return vec4(2.84*c,1.66*sin(2.*t),1.27*s,.81);
  if(k<2.5) return vec4((2.04+.75*cos(5.*t))*vec2(c,s),1.05*sin(5.*t),.68);
@@ -171,12 +172,14 @@ const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light
 const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
+const golden=[.11,.05,.004,.98,.6,.07,.1,.2,.12,1,.93,.6,1,.84,.42];let gold=0;
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 function mixed(pair){
  if(!pair?.[1])return orange;
  const c=rgb(pair[1]),glow=rgb(pair[0]);
  return [...c.map(v=>.012+.1*v*v),...c.map(v=>v*(.74+.26*v)),...c.map(v=>.06+.1*v),...c.map(v=>.45+.55*v),...glow.map((v,k)=>.25*c[k]+1.1*v)];
 }
+motion.mixed=mixed;
 let base=orange,shown=-1,waves=[];
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
 function compile(){
@@ -222,6 +225,8 @@ function resolution(whole){
 }
 function frame(t){
  requestAnimationFrame(frame);
+ const rich=forms[form]==='Gold'?1:0;gold=reduced.matches||Math.abs(rich-gold)<.004?rich:lerp(gold,rich,.07);
+ const own=gold?orange.map((v,i)=>lerp(v,golden[i],gold)):orange;
  const pair=motion.pair||demos[index]?.slice(6),key=motion.pair?pair.join():index;
  if(key!==shown){
   // The first project arrives through the ring's own change of colour, later ones as a wave.
@@ -230,7 +235,7 @@ function frame(t){
   shown=key;
  }
  while(waves.length&&t-waves[0].start>1200)base=waves.shift().paint;
- if(!ready||document.hidden||!motion.show||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
+ if(!ready||document.hidden||!motion.show||motion.shelved||t-last<(motion.busy||waves.length||motion.plucks?.length||opened!==1?15:32))return;
  const m=motion,soft=m.soft,whole=!!((soft?.wide||m.wide)&&m.at),size=resolution(whole),flow=[0,1,2].map(i=>waves[i]?swift((t-waves[i].start)/1200):0),brand=motion.brand??1;
  const plucks=(motion.plucks||[]).filter(k=>t-k.start<1500);
  if(motion.plucks)motion.plucks=plucks;
@@ -243,7 +248,7 @@ function frame(t){
  const days=m.days,chart=days&&!dive?(m.chart||0)*days.on:0;
  const sky=window.sky,by=sky?m.day??1:0;
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit].join();
+ const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
@@ -261,7 +266,7 @@ function frame(t){
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
  gl.uniform1f(uniforms.a,m.a);gl.uniform1f(uniforms.b,m.b);gl.uniform1f(uniforms.blend,m.mix);gl.uniform1f(uniforms.pulse,m.pulse);
  gl.uniform1f(uniforms.fit,m.fit);gl.uniform1f(uniforms.fine,m.fine);gl.uniform1f(uniforms.level,m.level||0);gl.uniform1f(uniforms.played,m.played);gl.uniform1f(uniforms.framed,m.framed);gl.uniform4fv(uniforms.box,m.box);
- gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),orange].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
+ gl.uniform3fv(uniforms.paint,[base,...[0,1,2].map(i=>waves[i]?.paint||base),own].flat());gl.uniform1fv(uniforms.wave,flow);gl.uniform1f(uniforms.brand,brand);
  gl.uniform3fv(uniforms.pluck,tugs);gl.uniform1f(uniforms.flow,flowed);gl.uniform1f(uniforms.wire,wire);gl.uniform1f(uniforms.fill,fill);gl.uniform2fv(uniforms.lamp,lamp);gl.uniform3fv(uniforms.spot,spot);gl.uniform4fv(uniforms.sun,by?[...sky.light,sky.night,by]:[0,0,0,0]);gl.uniform3fv(uniforms.warm,sky?.warm||[1,1,1]);
  gl.uniformMatrix3fv(uniforms.normalMatrix,false,r);
  gl.uniformMatrix4fv(uniforms.modelViewMatrix,false,[r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,0,0,-12,1]);

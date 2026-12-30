@@ -244,11 +244,11 @@ function paint(el,home,ink){
   const [vx,vy,vw]=el.getAttribute('viewBox').split(' ').map(Number),k=b.width/vw;
   pen.translate(x-vx*k,y-vy*k);pen.scale(k,k);
   for(const shape of el.children){
-   const look=getComputedStyle(shape);if(+look.opacity<.5)continue;
-   pen.save();
+   const look=getComputedStyle(shape);if(+look.opacity<.2)continue;
+   pen.save();pen.globalAlpha*=+look.opacity;
    if(shape.matches('rect')){
     const a=n=>+shape.getAttribute(n),turn=parseFloat((shape.getAttribute('transform')||'').slice(7))||0;
-    pen.rotate(turn/57.29578);pen.fillStyle=ink||s.color;pen.fillRect(a('x'),a('y'),a('width'),a('height'));
+    pen.rotate(turn/57.29578);pen.fillStyle=shape.matches('.lit')?look.fill:ink||s.color;pen.fillRect(a('x'),a('y'),a('width'),a('height'));
    }else{
     const line=new Path2D(shape.getAttribute('d'));
     if(look.fill==='none'){pen.strokeStyle=ink||s.color;pen.lineWidth=parseFloat(look.strokeWidth)||2;pen.stroke(line)}else{pen.fillStyle=ink||s.color;pen.fill(line)}
@@ -345,7 +345,7 @@ function clear(){
  restore=[];
 }
 function discard(group){if(group?.cells){sheet.deleteBuffer(group.cells);if(group.texture)sheet.deleteTexture(group.texture)}}
-const top=()=>all('.brand,.clock,nav>*');
+const top=()=>all('.brand,.tally,.clock,nav>*');
 function leaving(){
  const list=NOW&&progress>8.4&&progress<9.5
   ?[...all('.now>small'),...split($('.now h2')),...all('.now h2>span:last-child'),...all('.feeds button>*,.origin>*,.reading>small,.reading>strong,.reading>em')]
