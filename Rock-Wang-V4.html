@@ -417,13 +417,15 @@ function pluck(at,force){
  if(reduced.matches)return;
  motion.plucks=[...motion.plucks.slice(-2),{at,force,start:performance.now()}];
 }
+// The tube turns to liquid metal from one point on and sets again, see sculpture.js. Quick is a drop that runs round it once.
+function melt(from=.8,quick=false){Object.assign(motion,{from,quick,melted:performance.now()})}
 const forms=['Trefoil','Infinity','Bloom','Wave']; // a fifth joins them once everything is found, see finds.js
 const kind=f=>f===4?-1:f; // its number in the shader, where 4 is the ring
 let form=0,from=0,changed=-1500,dx=0,dy=0,vx=0,drag=null;
 const shapeLabel=()=>$('#shape').textContent=num(form)+' / '+forms[form];
 shapeLabel();
 function morph(d){
- from=form;form=(form+d+forms.length)%forms.length;changed=performance.now();shapeLabel();motion.rev++;pluck(.8,34);
+ from=form;form=(form+d+forms.length)%forms.length;changed=performance.now();shapeLabel();motion.rev++;melt();pluck(.8,34);
 }
 $('#after').onclick=()=>morph(1);$('#before').onclick=()=>morph(-1);
 const grab=$('#grab');
@@ -848,9 +850,17 @@ function drawMouth(dt,still){
  const across=c.createRadialGradient(0,0,inner-.01,0,0,outer+.005);
  across.addColorStop(0,'#d03c03');across.addColorStop(.3,'#fc500b');across.addColorStop(.55,'#ff8433');across.addColorStop(.8,'#fc500b');across.addColorStop(1,'#dc4204');
  c.fillStyle=across;c.fill();
+ // Called on, the little ring melts like the big one.
+ const wet=clamp(open);
+ if(wet>.01&&c.createConicGradient){
+  const metal=c.createConicGradient(spin*1.4,0,0);
+  for(const [at,colour] of [[0,'#fc500b'],[.12,'#ffd9a0'],[.2,'#ff8433'],[.27,'#2a0702'],[.29,'#ffc27a'],[.31,'#2a0702'],[.4,'#d03c03'],[.55,'#ff6a1c'],[.64,'#ffe3b8'],[.72,'#fc500b'],[.79,'#2a0702'],[.88,'#b93203'],[1,'#fc500b']])metal.addColorStop(at,colour);
+  c.globalAlpha=wet;c.fillStyle=metal;c.beginPath();c.arc(0,0,outer-.004,0,Math.PI*2);c.closePath();c.moveTo(inner+.002,0);c.arc(0,0,inner+.002,0,Math.PI*2);c.fill('evenodd');c.globalAlpha=1;
+  c.beginPath();c.arc(0,0,outer-.004,0,Math.PI*2);c.closePath();c.moveTo(inner+.002,0);c.arc(0,0,inner+.002,0,Math.PI*2);
+ }
  const lx=-.2+.25*motion.light[0],ly=-.3-.2*motion.light[1],shade=c.createRadialGradient(lx,ly,0,lx,ly,.85);
  shade.addColorStop(0,'rgba(255,218,130,.75)');shade.addColorStop(.4,'rgba(255,160,70,.15)');shade.addColorStop(.68,'rgba(90,18,0,0)');shade.addColorStop(1,'rgba(70,12,0,.42)');
- c.fillStyle=shade;c.fill();
+ c.fillStyle=shade;c.fill('evenodd');
 }
 // Buttons, outlines and the progress line share the colour of the tube.
 let painted='';
@@ -1093,6 +1103,7 @@ function tick(t){
  let x=lerp(mobile?.53:.719,.5,o),y=lerp(high,.535,o),size=lerp(first,Math.min(.875*height,.98*width),o);
  let a=kind(from),b=kind(form),mix=m;
  if(p>.02){a=kind(form);b=4;mix=o}
+ const between=v=>v>.03&&v<.97;let moving=between(o)||between(fly);
  let gone=false,roll=0,rolled=0,rot=(1-o)*(-.42+Math.sin(s)*.4)+o*2.1+fly*1.5;
  let tilt=1-o,lie=0;
  if(p>1.55){
@@ -1115,6 +1126,7 @@ function tick(t){
   b=motion.next;if(NOW&&p>9&&motion.shut>.995){a=4;b=kind(form);mix=wound}
   // On Aerial the ring opens on a photo and grows past the edges of the window. On the way to About it comes back in.
   motion.sight=still||Math.abs(aim.sight-motion.sight)<.0008?aim.sight:lerp(motion.sight,aim.sight,1-Math.exp(-dt*18));
+  moving=motion.shut>.05&&end<.03||between(end)||end>.5&&between(wound)&&!motion.sight||between(motion.sight)||motion.sight&&window.sight.moving;
   tilt=end*wound;rot=tilt*(((.4+p*1.45+s*.75)%6.2832+9.4248)%6.2832-3.1416);lie=end*open;
   let rest=Math.min(lerp(.52,.5,wound)*width,lerp(.93,.8,wound)*height),level=lerp(.53,.505,wound);
   if(mobile){
@@ -1140,7 +1152,7 @@ function tick(t){
  art.style.width=Math.min(width,height)+'px';
  art.style.transform='scale('+size/Math.min(width,height)+')';
  motion.flow=still?0:p*226.195+rolled;
- Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
+ Object.assign(motion,{size,a,b,mix,pulse:p>1.55?0:Math.sin(mix*Math.PI),rx:.9*roll+.42*loose*(1-end)+tilt*(.29+.33*Math.sin(s)+dy)+lie*(.012*Math.sin(s*1.7)-motion.light[1]*.035),ry:.7*roll+spin+tilt*(.26+.44*Math.sin(s*.86)+dx)+lie*(.012*Math.sin(s*1.3)+motion.light[0]*.04),rz:rot,level:lie,show:(p<1.54||p>1.56)&&!gone,demo:p>1.55&&end===0,spot:[((motion.light[0]+1)/2-x)*width*7.84/size,(y-(1-motion.light[1])/2)*height*7.84/size,shine],dip:touch&&!finger&&tilt<.5?0:shine*(lie>.5?.5:1),moving:!still&&!!(moving||dive),at:[x*width,y*height],busy:!!drag||motion.sight&&window.sight.busy||motion.soft?.on||!settled||moved&&!touch||Math.abs(target-progress)>.01});
  if(reading){reading.style.left=x*width+'px';reading.style.top=y*height+'px';reading.style.setProperty('--ring',size+'px');art.classList.toggle('charted',lie>.5)}
  if(dive)warp(dt,x,y,mobile);else if(!still)window.enter?.(p,mobile,dt);
  window.sight?.draw(p,t);
@@ -1164,6 +1176,18 @@ addEventListener('load',()=>{
 <script>(()=>{
 // One mesh, one shader, plain WebGL2. Vertices are only a uv grid; the vertex shader bends it into the current form.
 const canvas=$('.art canvas');
+// The light of the liquid metal. The wormhole and the finds use it as well, so the metal is the same everywhere.
+const studio=motion.studio=`// Liquid metal: the light strips of a dark studio, bent by the surface and drifting, with red and blue a little apart.
+// After the liquid metal shader of Paper Shaders (Apache-2.0, see PAPER-LICENSE.txt), on the tube's own curvature instead of a flat mask.
+float studio(float e,float w){
+ // From the floor up: a warm bounce, the dark horizon with one bright line in it, a wide soft light, and a dimmer ceiling.
+ float v=mix(.3,.6,smoothstep(-1.1,-.45,e))-.36*smoothstep(-.5,-.16,e);
+ v*=1.-smoothstep(-.2-w,-.1+w,e);
+ v+=.8*smoothstep(-.045-w,-.02+w,e)*(1.-smoothstep(.0-w,.03+w,e));
+ v+=smoothstep(.1-w,.2+w,e)*(1.-.5*smoothstep(.42,.95,e));
+ return v+.35*smoothstep(1.02,1.3,e);
+}
+`;
 const vertex=`#version 300 es
 precision highp float;
 in vec2 uv;
@@ -1179,9 +1203,11 @@ uniform float flow,wire,fill;
 uniform vec4 soft[48]; // how far each part of the tube has been pulled out of its form, see soft.js
 uniform float bent;
 uniform vec4 days[40]; // one value for each of the 160 ribs, see now.js
+uniform vec4 melt; // liquid metal: where it starts, how far it has spread, how far it has set again, and its drift
+uniform vec3 dip; // where the pointer keeps the tube liquid, and how much
 uniform vec3 chart; // how much the ribs show them, which rib is picked and how brightly
 flat out vec3 shadow,body,lift,shine,rim; flat out float crest; flat out vec2 heat; // worked out once per vertex, not per pixel
-out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along;
+out vec3 n; out vec3 slant; out vec3 pos; out float rib; out float along; out float wet;
 vec2 frame(float s){
  // Walk a rounded rectangle clockwise from the top centre at constant speed, so the ribs stay even.
  float r=box.z,A=box.x-r,B=box.y-r,Q=1.5707963*r,h=2.*(A+B+Q),d=fract(s)*2.*h,side=1.;
@@ -1248,13 +1274,25 @@ void main(){
   float way=abs(mod(t-1.2+3.1415927,6.2831853)-3.1415927)/3.1415927;
   grown=max(.045*smoothstep(0.,.03,wire*1.04-way),back((fill*1.45-way)/.45));
  }
- float width=grown*m.w*(1.+.095*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
+ // Liquid metal has no ribs: they sink in as it melts and rise again as it sets. The thickness stays the same.
+ wet=0.;
+ if(melt.y>0.){
+  float d=abs(mod(t-melt.x+3.1415927,6.2831853)-3.1415927)/3.1415927;
+  wet=smoothstep(0.,.3,melt.y*1.3-d)*(1.-smoothstep(0.,.3,melt.z*1.3-d));
+ }
+ if(dip.z>0.){
+  vec3 at=(modelViewMatrix*vec4(m.xyz,1.)).xyz;vec2 off=at.xy-dip.xy;
+  float near=min(1.,dip.z*1.25)*(1.-smoothstep(.55,1.6,length(off)))*smoothstep(-13.6,-12.3,at.z);
+  wet=1.-(1.-wet)*(1.-near);
+ }
+ float deep=.095*(1.-wet);
+ float width=grown*m.w*(1.+deep*mix(cos(rib),cos(rib*2.),fine)+pulse*.15*sin(9.*t));
  vec3 p=m.xyz+normalDir*width;
  pos=(modelViewMatrix*vec4(p,1.)).xyz;
  n=normalMatrix*normalDir;
  // The slope of each rib's flank, worked out exactly, so light runs over it without steps.
  float pace=length(run)/.004,bend=dot(normalDir,ahead-2.*m.xyz+behind)/(.000004*pace*pace);
- float rise=-grown*m.w*.095*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
+ float rise=-grown*m.w*deep*mix(sin(rib),2.*sin(rib*2.),fine)*(ribs(t+.001)-ribs(t-.001))/.002;
  slant=normalMatrix*(normalDir-tangent*rise/(pace*max(1.-bend*width,.12)));
  gl_Position=projectionMatrix*vec4(pos,1.);
  heat=vec2(1.,0.);
@@ -1286,14 +1324,21 @@ uniform vec4 sun; // where the daylight comes from, how far night has fallen, an
 uniform vec3 warm; // the colour of that light
 uniform vec3 spot; // where the pointer's own light hangs in front of the tube, and how bright it is
 flat in vec3 shadow,body,lift,shine,rim; flat in float crest; flat in vec2 heat;
-in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along;
+in vec3 n; in vec3 slant; in vec3 pos; in float rib; in float along; in float wet;
+uniform vec4 melt;
+${studio}vec3 liquid(vec3 N){
+ vec2 q=pos.xy*.34,r=2.*N.z*N.xy;float T=melt.w;
+ q+=.34*vec2(sin(q.y*2.1+T*.9),cos(q.x*1.8-T*.7));
+ float edge=pow(1.-abs(N.z),2.),e=.95*r.y-.34*r.x+.42*sin(q.x*2.6+q.y*1.9+T*.8)+.1+.35*edge*sin(q.y*3.+T*.5),w=fwidth(e)*.8,apart=.008+.03*edge;
+ return vec3(studio(e+apart,w),studio(e,w),studio(e-apart,w));
+}
 void main(){
  vec3 face=normalize(slant);
  vec3 N=normalize(n);
  float low=sun.w*(1.-sun.z);
  vec3 l=normalize(vec3(mix(vec2(-.55,.88),sun.xy,low)+vec2(.75,.4)*lamp*(1.-.5*low),.52));
  float f=dot(N,l)*.5+.5;
- float groove=.5+.5*mix(cos(rib),cos(rib*2.),fine);
+ float groove=mix(.5+.5*mix(cos(rib),cos(rib*2.),fine),.85,wet);
  float band=dot(face,l)*.5+.5;
  float glow=smoothstep(-13.6,-10.6,pos.z);
  float t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
@@ -1301,11 +1346,17 @@ void main(){
  col+=lift*smoothstep(.6,.95,t);
  col*=.52+.48*smoothstep(.0,.53,groove);
  col+=shine*(.68+.5*crest)*pow(max(dot(face,normalize(vec3(mix(vec2(-.35,.66),sun.xy*vec2(.7,.72),low)+vec2(.5,.4)*lamp,1.))),0.),14.)+rim*.22*pow(1.-abs(N.z),3.)+shine*crest*.16*groove;
+ if(wet>.002){
+  vec3 s=liquid(N),metal=mix(mix(shadow,body,smoothstep(0.,.62,s)),mix(shine,vec3(1.),.42),smoothstep(.55,1.05,s));
+  // The studio is dimmer below, so the tube keeps its weight.
+  metal=1.1*metal*mix(vec3(1.),.5*body+.5,.75-.75*f)*(.78+.34*f)+rim*.25*pow(1.-abs(N.z),3.);
+  col=mix(col,metal,wet);
+ }
  col*=.57+.5*glow;
  col*=mix(vec3(1.),warm,sun.w);
  // After dark the tube is a lantern: light from inside shows through the thin folds between the ribs.
  float inside=sun.z*sun.w,fold=1.-groove;
- col+=inside*(body*(.38+1.*fold*fold)+shine*.5*pow(fold,4.))*(.3+.7*abs(N.z))*(.5+.6*glow);
+ col+=(1.-.55*wet)*inside*(body*(.38+1.*fold*fold)+shine*.5*pow(fold,4.))*(.3+.7*abs(N.z))*(.5+.6*glow);
 
  // On Now each rib is as bright as its day. A day with nothing in it is left in the page's own ink.
  if(chart.x>0.){
@@ -1314,7 +1365,7 @@ void main(){
   vec3 ember=col*(.62+.5*v)+body*(.05+.27*v*v)*groove;
   vec3 told=mix(ash,ember,some*(.42+.58*sqrt(v)));
   told+=(body*.55+shine*.3)*heat.y*(.35+.65*groove);
-  col=mix(col,told,chart.x);
+  col=mix(col,told,chart.x*(1.-.75*wet)); // the numbers show as the metal sets
  }
 
  // Playback is light moving round the frame; the rest falls into the sculpture's own shadow colour.
@@ -1332,7 +1383,7 @@ void main(){
 }`;
 // A phone shows the tube at a third of the size, so it needs fewer points.
 const light=Math.min(innerWidth,innerHeight)<600,COLS=light?1920:2880,ROWS=light?28:40;
-const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart'];
+const names=['a','b','blend','pulse','played','framed','box','fit','fine','level','modelViewMatrix','projectionMatrix','normalMatrix','paint','wave','brand','pluck','flow','wire','fill','lamp','spot','sun','warm','soft','bent','days','chart','melt','dip'];
 // The orange is mixed by hand; the project colours follow the same recipe. Their edge catches the light behind them.
 const orange=[.105,.018,.008,1,.206,.012,.14,.19,.04,1,.78,.42,1,.78,.42];
 const golden=[.11,.05,.004,.98,.6,.07,.1,.2,.12,1,.93,.6,1,.84,.42];let gold=0;
@@ -1345,6 +1396,33 @@ function mixed(pair){
 motion.mixed=mixed;
 let base=orange,shown=-1,waves=[];
 let gl,uniforms,count,program,ready=false,last=-100,drawn='',side='',opened=0,spread=false;
+// Still, the tube is ribbed. Whenever it changes its form or its place it is liquid metal, and it sets again where it arrives.
+// Under the pointer it stays liquid, too. It is poured when the page opens.
+let hot=0,cold=0,heat=-1e4,source=1.2,quick=false,drift=0,seen=0,dip=[0,0,0];
+// How far the pointer is from the line of the frame or the ring. The other forms fill their place, so there it is always near.
+function near(x,y){
+ const m=motion,k=m.mix<.5?m.a:m.b,[w,h,r]=m.box;
+ if(k===4)return Math.abs(Math.hypot(x,y)-2.86*m.fit);
+ if(k!==5)return 0;
+ const X=Math.abs(x)-w+r,Y=Math.abs(y)-h+r;
+ return Math.abs(Math.hypot(Math.max(X,0),Math.max(Y,0))+Math.min(Math.max(X,Y),0)-r);
+}
+function smelt(t){
+ const dt=Math.min(.1,(t-seen)/1000),m=motion;seen=t;
+ if(reduced.matches){hot=0;dip[2]=0;return [0,0,0,0]}
+ if(m.melted>heat){heat=m.melted;if(!hot){cold=0;source=m.from??.8;quick=!!m.quick}else quick=quick&&!!m.quick} // still liquid: it goes on from where it is
+ if(m.moving){heat=Math.max(heat,t-(hot<.99?420:700));if(!hot){cold=0;source=.8}quick=false}
+ // A quick melt is only a drop of liquid that runs round the tube once.
+ if(quick&&hot){hot=Math.min(1,hot+dt/.9);if(t-heat>190)cold=Math.min(1,cold+dt/.95)}
+ else if(t-heat<760){hot=Math.min(1,hot+dt/.42);cold=Math.max(0,cold-dt/.4)}
+ else if(hot){hot=Math.min(1,hot+dt/.42);cold=Math.min(1,cold+dt/1.5)}
+ if(cold===1)hot=cold=0;
+ // The liquid follows the pointer a little late and sets behind it.
+ const [x,y]=m.spot,want=near(x,y)<1.9?m.dip||0:0,k=1-Math.exp(-dt*7);
+ dip=dip[2]<.01&&!want?[x,y,0]:dip[2]<.01?[x,y,.011]:[lerp(dip[0],x,k),lerp(dip[1],y,k),lerp(dip[2],want,1-Math.exp(-dt*(want>dip[2]?5:2.2)))];
+ if(hot||dip[2])drift+=dt;
+ return [source,ease(hot),ease(cold),drift];
+}
 function compile(){
  program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -1410,8 +1488,10 @@ function frame(t){
  const lamp=motion.light||[0,0],spot=motion.spot||[0,0,0],ry=m.ry-1.5*(1-swift(since/2800)),flowed=(motion.flow||0)%6.2831853;
  const days=m.days,chart=days&&!dive?(m.chart||0)*days.on:0;
  const sky=window.sky,by=sky?m.day??1:0;
+ const melt=smelt(t);
+ if(since<1500&&opened!==1){hot=1;cold=0;heat=t-760+Math.max(0,1500-since);melt.splice(1,2,1,0)}
  // Draw only when something moved. A frame at rest costs nothing beyond the next lit rib.
- const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit].join();
+ const state=[gold,...size,whole?m.size+m.at.join():'',m.a,m.b,m.mix,m.pulse,m.played,m.framed,m.fit,m.fine,m.level,...m.box,...flow,shown,brand,...tugs,...lamp,...spot,wire,fill,motion.flow,by,by&&sky.rev,m.rx,ry,m.rz,soft?.rev,chart,chart&&days.rev,chart&&days.pick,chart&&days.lit,...melt,...dip].join();
  if(state===drawn)return;
  drawn=state;last=t;
  if(side!==size.join()){side=size.join();[canvas.width,canvas.height]=size;gl.viewport(0,0,...size)}
@@ -1424,6 +1504,7 @@ function frame(t){
   spread=whole;
  }
  gl.uniform1f(uniforms.bent,soft?.on?1:0);if(soft?.on)gl.uniform4fv(uniforms.soft,soft.points);
+ gl.uniform4fv(uniforms.melt,melt);gl.uniform3fv(uniforms.dip,dip);
  gl.uniform3f(uniforms.chart,chart,days?.pick||0,days?.lit||0);if(chart)gl.uniform4fv(uniforms.days,days.levels);
  const a=Math.cos(m.rx),b=Math.sin(m.rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(m.rz),f=Math.sin(m.rz);
  const r=[c*e,a*f+b*e*d,b*f-a*e*d,-c*f,a*e-b*f*d,b*e+a*f*d,d,-b*c,a*c];
@@ -1597,7 +1678,7 @@ uniform float zoom,cam,end,mouth,dawn,speed,scale; // depths are counted in tunn
 uniform vec3 tint[9];
 uniform float count;
 out vec4 fragColor;
-float hash(float x){return fract(sin(x*91.7)*43758.5453);}
+${motion.studio}float hash(float x){return fract(sin(x*91.7)*43758.5453);}
 vec2 centre(float z){float d=z-cam;return bend*d*d/(d+9.);}
 void main(){
  vec2 at=(gl_FragCoord.xy-.5*size)/scale;
@@ -1614,7 +1695,9 @@ void main(){
  // Ribs wind along the wall like a thread. Where they get too fine or too fast to see they turn into streaks of light.
  float turns=z*15.+angle*2.,fine=15.*d*d/zoom/scale;
  float clear=exp(-fine*fine*.35)*exp(-speed*speed*9.);
- float top=.5+.5*cos(turns),slope=sin(turns)*clear;
+ // Long stretches of the wall are molten. There the ribs sink in.
+ float wet=smoothstep(-.1,.45,sin(z*.9+1.1*sin(angle+z*.23)))*.95;
+ float top=mix(.5+.5*cos(turns),.8,wet),slope=sin(turns)*clear*(1.-wet);
  vec3 N=normalize(vec3(-cos(angle),-sin(angle),slope*.95));
  vec3 L=normalize(vec3(-.45,.8,.55));
  // The colour changes rib by rib.
@@ -1626,6 +1709,12 @@ void main(){
  vec3 col=mix(shadow,body,smoothstep(.12,.85,lit*.75+.25*near));
  col*=mix(1.,.46+.54*smoothstep(0.,.55,top),clear);
  col+=shine*pow(max(dot(N,normalize(vec3(-.3,.55,.75))),0.),12.)*.8*clear;
+ if(wet>0.){
+  float e=.85*sin(angle*2.+z*.55+.6*sin(z*.8+angle))+.3*sin(z*1.3-angle)+.1,blur=exp(-speed*speed*2.);
+  float s=mix(.55,studio(e,.02),blur);
+  vec3 metal=mix(mix(shadow,body,smoothstep(0.,.62,s)),mix(shine,vec3(1.),.42),smoothstep(.55,1.05,s));
+  col=mix(col,metal*(.7+.4*lit),wet);
+ }
  float lane=angle*28.6479,seed=mod(floor(lane),180.);
  float streak=pow(hash(seed),7.)*(.5+.5*sin(z*(.6+hash(seed+7.))+seed))*pow(sin(fract(lane)*3.1415927),2.);
  col+=shine*streak*min(1.,speed*3.2)*.85;
@@ -2807,7 +2896,7 @@ function choose(name,keep=-1){
  const d=feeds[name].data;
  from.set(cur);if(d)goal.set(d.levels);else goal.fill(0);
  wave=performance.now();motion.days.stale=true;dim=!d;say(true);
- if(d)pluck(1.5708,22);
+ if(d){pluck(1.5708,22);melt(1.5708,true)}
 }
 function say(roll){
  const f=feeds[active],d=f.data;reading.classList.toggle('empty',!d);if(!d)return;
@@ -3200,6 +3289,8 @@ function advance(t,dt,rush){
  const hush=now||open>=0&&veiled&&want===open&&grip.x>.5;if(hush!==quiet){quiet=hush;AERIAL.classList.toggle('quiet',hush)}
  wall.style.cursor=big?'zoom-out':'zoom-in';
  sight.busy=u===.5;
+ // On its way the frame is liquid; where it stays it sets.
+ sight.moving=open>=0&&(pace>Math.min(width,height)*.12||launched&&!full||grip.x<.9);
 }
 // Left alone, the photos are shown one after the other: lifted first, so everybody sees what is about to come, then in full.
 const SHOWN=1700,LOOK=3600,REST=1200,IDLE=2500,HELD=9000,SEEN=14000;
@@ -3493,7 +3584,7 @@ function mesh(parts){
   const long=far[M];let k=0;
   const at=s=>{while(k<M-1&&far[k+1]<s)k++;while(k>0&&far[k]>s)k--;const f=clamp((s-far[k])/(far[k+1]-far[k]||1));return [raw[k].map((v,c)=>lerp(v,raw[k+1][c],f)),(k+f)/M]};
   let mean=0;for(let i=0;i<20;i++)mean+=radius((i+.5)/20)/20;
-  const ribs=Math.max(3,Math.round(long/(mean*.5))),cols=ribs*8,first=data.length/10;
+  const ribs=Math.max(3,Math.round(long/(mean*.5))),cols=ribs*8,first=data.length/14;
   // The path stops one radius short at open ends, and the last ribs close over it.
   const wide=s=>{const r=radius(closed?s/long:clamp(s/long));if(closed)return r;const d=Math.min(s,long-s),e=radius(s<long/2?0:1)*1.1;return d<e?r*Math.sqrt(Math.max(1e-4,1-(1-d/e)**2)):r};
   let normal=null;
@@ -3505,9 +3596,10 @@ function mesh(parts){
    const dot=normal[0]*T[0]+normal[1]*T[1]+normal[2]*T[2];normal=normal.map((v,c)=>v-T[c]*dot);const m=Math.hypot(...normal)||1;normal=normal.map(v=>v/m);
    const B=[T[1]*normal[2]-T[2]*normal[1],T[2]*normal[0]-T[0]*normal[2],T[0]*normal[1]-T[1]*normal[0]];
    const phase=x=>x/long*ribs*TAU,R=x=>wide(x)*(1+.1*cos(phase(x))),r=R(s),rise=closed?(R(s+h)-R(s-h))/(2*h):(R(Math.min(long,s+h))-R(Math.max(0,s-h)))/(Math.min(long,s+h)-Math.max(0,s-h));
+   const level=closed?0:Math.max(-3,Math.min(3,(wide(Math.min(long,s+h))-wide(Math.max(0,s-h)))/(Math.min(long,s+h)-Math.max(0,s-h)))),deep=r-wide(s);
    for(let j=0;j<=ROWS;j++){
-    const q=j/ROWS*TAU,n=normal.map((v,c)=>v*cos(q)+B[c]*sin(q)),slope=Math.max(-3,Math.min(3,rise)),f=n.map((v,c)=>v-T[c]*slope),w=Math.hypot(...f);
-    data.push(...p.map((v,c)=>v+n[c]*r),...n,...f.map(v=>v/w),phase(s));
+    const q=j/ROWS*TAU,n=normal.map((v,c)=>v*cos(q)+B[c]*sin(q)),slope=Math.max(-3,Math.min(3,rise)),f=n.map((v,c)=>v-T[c]*slope),w=Math.hypot(...f),flat=n.map((v,c)=>v-T[c]*level);
+    data.push(...p.map((v,c)=>v+n[c]*r),...n,...f.map(v=>v/w),phase(s),...flat,deep);
     if(i<cols&&j<ROWS){const o=first+i*(ROWS+1)+j,e=o+ROWS+1;index.push(o,e,o+1,e,e+1,o+1)}
    }
   }
@@ -3515,19 +3607,26 @@ function mesh(parts){
  return [new Float32Array(data),new Uint32Array(index)];
 }
 const vertex=`#version 300 es
-in vec3 p,a,b;in float c;uniform mat3 turn;uniform float zoom;
-out vec3 n,slant,pos;out float rib;
-void main(){pos=turn*p;n=turn*a;slant=turn*b;rib=c;gl_Position=vec4(pos.xy*zoom,-pos.z*.3,1.);}`;
+in vec3 p,a,b;in float c;in vec4 d;uniform mat3 turn;uniform float zoom,melt;
+out vec3 n,slant,pos;out float rib,wet;
+// Liquid, a find has no ribs either: d is its smooth slope and how far the rib stands out here. It sets from the bottom up.
+void main(){pos=turn*p;wet=smoothstep(0.,1.,clamp(melt*1.7-.35*(1.-pos.y),0.,1.));pos-=turn*a*d.w*wet;n=turn*mix(a,d.xyz,wet);slant=turn*b;rib=c;gl_Position=vec4(pos.xy*zoom,-pos.z*.3,1.);}`;
 // The light of the big sculpture, see sculpture.js. What is not found yet stands in the dark.
 const fragment=`#version 300 es
 precision highp float;
-in vec3 n,slant,pos;in float rib;uniform vec3 paint[5];uniform vec2 lamp;uniform float dark,flash,shown;out vec4 o;
-void main(){
+in vec3 n,slant,pos;in float rib,wet;uniform vec3 paint[5];uniform vec2 lamp;uniform float dark,flash,shown,flow;out vec4 o;
+${motion.studio}void main(){
  vec3 face=normalize(slant),N=normalize(n),l=normalize(vec3(vec2(-.55,.88)+vec2(.75,.4)*lamp,.52));
- float f=dot(N,l)*.5+.5,groove=.5+.5*cos(rib),band=dot(face,l)*.5+.5,glow=smoothstep(-1.,.7,pos.z),t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
+ float f=dot(N,l)*.5+.5,groove=mix(.5+.5*cos(rib),.85,wet),band=dot(face,l)*.5+.5,glow=smoothstep(-1.,.7,pos.z),t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
  vec3 col=mix(paint[0],paint[1],smoothstep(.2,.64,t))+paint[2]*smoothstep(.6,.95,t);
  col*=.52+.48*smoothstep(0.,.53,groove);
  col+=paint[3]*.68*pow(max(dot(face,normalize(vec3(vec2(-.35,.66)+vec2(.5,.4)*lamp,1.))),0.),14.)+paint[4]*.22*pow(1.-abs(N.z),3.);
+ if(wet>0.){
+  vec2 r=2.*N.z*N.xy,q=pos.xy*1.1;q+=.3*vec2(sin(q.y*2.1+flow*.9),cos(q.x*1.8-flow*.7));
+  float rim=pow(1.-abs(N.z),2.),e=.95*r.y-.34*r.x+.35*sin(q.x*2.6+q.y*1.9+flow*.8)+.1-.3*lamp.y,w=fwidth(e)*.8,apart=.008+.03*rim;
+  vec3 s=vec3(studio(e+apart,w),studio(e,w),studio(e-apart,w));
+  col=mix(col,1.1*mix(mix(paint[0],paint[1],smoothstep(0.,.62,s)),mix(paint[3],vec3(1.),.42),smoothstep(.55,1.05,s))*(.78+.34*f),wet);
+ }
  col*=.6+.47*glow;
  vec3 shade=vec3(.13,.128,.122)+vec3(.1)*band*groove*t+vec3(.09)*pow(1.-abs(N.z),3.);
  col=mix(col,shade,dark)+flash*(.35+.4*groove);
@@ -3538,9 +3637,9 @@ let gl=null,uniforms,failed=false;const made=new Map(),paints=new Map();
 function build(){
  const program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(program,s)}
- ['p','a','b','c'].forEach((n,i)=>gl.bindAttribLocation(program,i,n));gl.linkProgram(program);
+ ['p','a','b','c','d'].forEach((n,i)=>gl.bindAttribLocation(program,i,n));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){if(!gl.isContextLost())console.error('Finds shader failed:',gl.getProgramInfoLog(program));return false}
- gl.useProgram(program);uniforms=Object.fromEntries(['turn','zoom','paint','lamp','dark','flash','shown'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ gl.useProgram(program);uniforms=Object.fromEntries(['turn','zoom','paint','lamp','dark','flash','shown','melt','flow'].map(n=>[n,gl.getUniformLocation(program,n)]));
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);made.clear();return true;
 }
 function ready(){
@@ -3555,18 +3654,18 @@ function shape(f){
  const [data,index]=mesh(f.parts()),vao=gl.createVertexArray();gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
- [3,3,3,1].forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,[0,12,24,36][i])});
+ [3,3,3,1,4].forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,56,[0,12,24,36,40][i])});
  made.set(f.id,m={vao,count:index.length});return m;
 }
 const tone=f=>f.colour||'#fc500b';
 function paintOf(f){if(!paints.has(f.id))paints.set(f.id,new Float32Array(motion.mixed(f.colour?[f.colour,f.colour]:null)));return paints.get(f.id)}
 // Draws one sculpture into a square of the canvas, given in its own pixels from the top left.
-function draw(f,x,y,side,{rx=0,ry=0,rz=0,dark=0,flash=0,shown=1,lamp=[0,0]}={}){
+function draw(f,x,y,side,{rx=0,ry=0,rz=0,dark=0,flash=0,shown=1,melt=0,lamp=[0,0]}={}){
  const m=shape(f),a=cos(rx),b=sin(rx),c=cos(ry),d=sin(ry),e=cos(rz),g=sin(rz);side=Math.round(side);x=Math.round(x-side/2);y=Math.round(canvas.height-y-side/2);
  if(side<2)return;
  gl.viewport(x,y,side,side);gl.scissor(x,y,side,side);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(m.vao);
  gl.uniformMatrix3fv(uniforms.turn,false,[c*e,a*g+b*e*d,b*g-a*e*d,-c*g,a*e-b*g*d,b*e+a*g*d,d,-b*c,a*c]);
- gl.uniform1f(uniforms.zoom,.74);gl.uniform3fv(uniforms.paint,paintOf(f));gl.uniform2fv(uniforms.lamp,lamp);gl.uniform1f(uniforms.dark,dark);gl.uniform1f(uniforms.flash,flash);gl.uniform1f(uniforms.shown,shown);
+ gl.uniform1f(uniforms.zoom,.74);gl.uniform3fv(uniforms.paint,paintOf(f));gl.uniform2fv(uniforms.lamp,lamp);gl.uniform1f(uniforms.dark,dark);gl.uniform1f(uniforms.flash,flash);gl.uniform1f(uniforms.shown,shown);gl.uniform1f(uniforms.melt,melt);gl.uniform1f(uniforms.flow,performance.now()*.001%1000);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);
 }
 function clean(w,h){
@@ -3632,7 +3731,7 @@ function play_(t){
   if(age>LAND+40){canvas.remove();canvas.className=''}
   else if(ready()){
    const q=Math.min(2,devicePixelRatio||1),px=Math.round(show.side*q);clean(px,px);
-   draw(show.f,px/2,px/2,px,{rx:.25-.2*k,ry:-1.6+swift(k/1.1)*1.9+u*u*7,rz:.12*(1-out),flash:.9*Math.exp(-k*6)+u*u*.9,lamp:motion.light});
+   draw(show.f,px/2,px/2,px,{rx:.25-.2*k,ry:-1.6+swift(k/1.1)*1.9+u*u*7,rz:.12*(1-out),melt:Math.max(1-clamp((k-.3)/.6),clamp(u*2.5)),flash:.9*Math.exp(-k*6)+u*u*.9,lamp:motion.light});
    canvas.style.transform=`translate(${(x-show.side/2).toFixed(1)}px,${(y-show.side/2).toFixed(1)}px) scale(${Math.max(0,scale).toFixed(4)})`;
   }
  }
@@ -3656,7 +3755,7 @@ const shelf=document.createElement('dialog');shelf.className='shelf';shelf.tabIn
 shelf.innerHTML=`<div class="stand"><small></small><h2>SHELF<span>.</span></h2><div class="plinth"></div><div class="told" aria-live="polite"></div></div><div class="cells">${FINDS.map(f=>`<button data-id="${f.id}" style="--mine:${tone(f)}"><span>${f.name}</span></button>`).join('')}</div><button class="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const cells=[...shelf.querySelectorAll('.cells button')],plinth=shelf.querySelector('.plinth'),told=shelf.querySelector('.told');
 let picked=null,opened=0,spots=[],seat_=null,hover=-1,grip=null,over=[0,0],clock_=0;
-const body_=FINDS.map(()=>({up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,shake:0}));
+const body_=FINDS.map(()=>({up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,shake:0,wet:0}));
 function measureShelf(){
  const mid=el=>{const r=el.getBoundingClientRect();return r};
  spots=cells.map(el=>{const r=mid(el),s=mid(el.firstElementChild),h=s.top-r.top;return {x:r.left+r.width/2,y:r.top+h/2,side:Math.min(r.width*1.08,h*1.1)}});
@@ -3675,7 +3774,7 @@ tally.onclick=()=>{
  if(!shelf.isConnected)document.body.append(shelf);
  cells.forEach((el,i)=>{const on=has(FINDS[i].id);el.classList.toggle('found',on);el.setAttribute('aria-label',FINDS[i].name+(on?'':', not found yet'))});
  shelf.querySelector('small').textContent=got.length===N?'All sixteen found':`${got.length} of ${N} found`;
- picked=null;body_.forEach(b=>Object.assign(b,{up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1}));
+ picked=null;body_.forEach(b=>Object.assign(b,{up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,wet:0}));
  shelf.showModal();shelf.focus();shelf.classList.remove('leaving');shelf.offsetWidth;shelf.classList.add('shown');measureShelf();
  pick(byId[got.at(-1)],true);opened=clock_=performance.now();motion.shade=[[16,16,15],[16,16,15]];
  if(ready()){canvas.className='';canvas.style.cssText='';shelf.insertBefore(canvas,shelf.firstChild)}
@@ -3717,12 +3816,14 @@ function stand(t){
   if(calm)b.up=to;else{for(let n=0;n<4;n++){const d=dt/4;b.v+=((to-b.up)*90-b.v*15)*d;b.up+=b.v*d}}
   if(!(grip&&to)){b.ry+=b.vy*dt;b.rx+=b.vx*dt;const slow=Math.exp(-dt*2.4);b.vy*=slow;b.vx*=slow;if(!grip){b.rx*=Math.exp(-dt*.9);if(Math.abs(b.vy)<.6)b.ry-=TAU*Math.round(b.ry/TAU),b.ry*=Math.exp(-dt*(to?.5:3))}}
   b.grow=calm?1:lerp(b.grow,hover===i&&on&&!to?1.13:1,1-Math.exp(-dt*10));b.shake*=Math.exp(-dt*4);
+  // Coming off the shelf, under the pointer and in the hand it is liquid. Left alone it sets.
+  const run=!calm&&on&&(hover===i||grip&&to||Math.abs(b.v)>.5||Math.abs(b.vy)>2.5)?1:0;b.wet=calm?0:Math.abs(run-b.wet)<.004?run:lerp(b.wet,run,1-Math.exp(-dt*(run?7:2.4)));
   const late=calm?9:age-.16-(i%4+(i>>2))*.055,k=late<0?0:1-Math.exp(-8*late)*(cos(9*late)+.6*sin(9*late)),s=calm?0:t*.001;
   // Seen a little from the side, never quite still, so the shapes read as things.
   const pose={rx:.16+b.rx+.07*sin(s*.8+i),ry:-.32+b.ry+(to?.34:.24)*sin(s*.6+i*1.7)+b.shake*.5*sin(t*.03),lamp:glow};
   const up=b.up,big=Math.max(0,k);
   if(up>.02||!on)draw(f,spot.x*q,spot.y*q,spot.side*q*big,{...pose,ry:on?-.32:pose.ry,dark:1,shown:on?clamp(up*1.4):1});
-  if(on)draw(f,lerp(spot.x,seat_.x,up)*q,(lerp(spot.y,seat_.y,up)-sin(PI*clamp(up))*height*.04)*q,lerp(spot.side,seat_.side,up)*q*big*b.grow,pose);
+  if(on)draw(f,lerp(spot.x,seat_.x,up)*q,(lerp(spot.y,seat_.y,up)-sin(PI*clamp(up))*height*.04)*q,lerp(spot.side,seat_.side,up)*q*big*b.grow,{...pose,melt:b.wet});
  }
 }
 

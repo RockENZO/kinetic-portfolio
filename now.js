@@ -119,7 +119,7 @@ function choose(name,keep=-1){
  const d=feeds[name].data;
  from.set(cur);if(d)goal.set(d.levels);else goal.fill(0);
  wave=performance.now();motion.days.stale=true;dim=!d;say(true);
- if(d)pluck(1.5708,22);
+ if(d){pluck(1.5708,22);melt(1.5708,true)}
 }
 function say(roll){
  const f=feeds[active],d=f.data;reading.classList.toggle('empty',!d);if(!d)return;

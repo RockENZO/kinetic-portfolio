@@ -106,7 +106,7 @@ function mesh(parts){
   const long=far[M];let k=0;
   const at=s=>{while(k<M-1&&far[k+1]<s)k++;while(k>0&&far[k]>s)k--;const f=clamp((s-far[k])/(far[k+1]-far[k]||1));return [raw[k].map((v,c)=>lerp(v,raw[k+1][c],f)),(k+f)/M]};
   let mean=0;for(let i=0;i<20;i++)mean+=radius((i+.5)/20)/20;
-  const ribs=Math.max(3,Math.round(long/(mean*.5))),cols=ribs*8,first=data.length/10;
+  const ribs=Math.max(3,Math.round(long/(mean*.5))),cols=ribs*8,first=data.length/14;
   // The path stops one radius short at open ends, and the last ribs close over it.
   const wide=s=>{const r=radius(closed?s/long:clamp(s/long));if(closed)return r;const d=Math.min(s,long-s),e=radius(s<long/2?0:1)*1.1;return d<e?r*Math.sqrt(Math.max(1e-4,1-(1-d/e)**2)):r};
   let normal=null;
@@ -118,9 +118,10 @@ function mesh(parts){
    const dot=normal[0]*T[0]+normal[1]*T[1]+normal[2]*T[2];normal=normal.map((v,c)=>v-T[c]*dot);const m=Math.hypot(...normal)||1;normal=normal.map(v=>v/m);
    const B=[T[1]*normal[2]-T[2]*normal[1],T[2]*normal[0]-T[0]*normal[2],T[0]*normal[1]-T[1]*normal[0]];
    const phase=x=>x/long*ribs*TAU,R=x=>wide(x)*(1+.1*cos(phase(x))),r=R(s),rise=closed?(R(s+h)-R(s-h))/(2*h):(R(Math.min(long,s+h))-R(Math.max(0,s-h)))/(Math.min(long,s+h)-Math.max(0,s-h));
+   const level=closed?0:Math.max(-3,Math.min(3,(wide(Math.min(long,s+h))-wide(Math.max(0,s-h)))/(Math.min(long,s+h)-Math.max(0,s-h)))),deep=r-wide(s);
    for(let j=0;j<=ROWS;j++){
-    const q=j/ROWS*TAU,n=normal.map((v,c)=>v*cos(q)+B[c]*sin(q)),slope=Math.max(-3,Math.min(3,rise)),f=n.map((v,c)=>v-T[c]*slope),w=Math.hypot(...f);
-    data.push(...p.map((v,c)=>v+n[c]*r),...n,...f.map(v=>v/w),phase(s));
+    const q=j/ROWS*TAU,n=normal.map((v,c)=>v*cos(q)+B[c]*sin(q)),slope=Math.max(-3,Math.min(3,rise)),f=n.map((v,c)=>v-T[c]*slope),w=Math.hypot(...f),flat=n.map((v,c)=>v-T[c]*level);
+    data.push(...p.map((v,c)=>v+n[c]*r),...n,...f.map(v=>v/w),phase(s),...flat,deep);
     if(i<cols&&j<ROWS){const o=first+i*(ROWS+1)+j,e=o+ROWS+1;index.push(o,e,o+1,e,e+1,o+1)}
    }
   }
@@ -128,19 +129,26 @@ function mesh(parts){
  return [new Float32Array(data),new Uint32Array(index)];
 }
 const vertex=`#version 300 es
-in vec3 p,a,b;in float c;uniform mat3 turn;uniform float zoom;
-out vec3 n,slant,pos;out float rib;
-void main(){pos=turn*p;n=turn*a;slant=turn*b;rib=c;gl_Position=vec4(pos.xy*zoom,-pos.z*.3,1.);}`;
+in vec3 p,a,b;in float c;in vec4 d;uniform mat3 turn;uniform float zoom,melt;
+out vec3 n,slant,pos;out float rib,wet;
+// Liquid, a find has no ribs either: d is its smooth slope and how far the rib stands out here. It sets from the bottom up.
+void main(){pos=turn*p;wet=smoothstep(0.,1.,clamp(melt*1.7-.35*(1.-pos.y),0.,1.));pos-=turn*a*d.w*wet;n=turn*mix(a,d.xyz,wet);slant=turn*b;rib=c;gl_Position=vec4(pos.xy*zoom,-pos.z*.3,1.);}`;
 // The light of the big sculpture, see sculpture.js. What is not found yet stands in the dark.
 const fragment=`#version 300 es
 precision highp float;
-in vec3 n,slant,pos;in float rib;uniform vec3 paint[5];uniform vec2 lamp;uniform float dark,flash,shown;out vec4 o;
-void main(){
+in vec3 n,slant,pos;in float rib,wet;uniform vec3 paint[5];uniform vec2 lamp;uniform float dark,flash,shown,flow;out vec4 o;
+${motion.studio}void main(){
  vec3 face=normalize(slant),N=normalize(n),l=normalize(vec3(vec2(-.55,.88)+vec2(.75,.4)*lamp,.52));
- float f=dot(N,l)*.5+.5,groove=.5+.5*cos(rib),band=dot(face,l)*.5+.5,glow=smoothstep(-1.,.7,pos.z),t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
+ float f=dot(N,l)*.5+.5,groove=mix(.5+.5*cos(rib),.85,wet),band=dot(face,l)*.5+.5,glow=smoothstep(-1.,.7,pos.z),t=clamp(.08+.46*f+.24*band+.22*glow,0.,1.);
  vec3 col=mix(paint[0],paint[1],smoothstep(.2,.64,t))+paint[2]*smoothstep(.6,.95,t);
  col*=.52+.48*smoothstep(0.,.53,groove);
  col+=paint[3]*.68*pow(max(dot(face,normalize(vec3(vec2(-.35,.66)+vec2(.5,.4)*lamp,1.))),0.),14.)+paint[4]*.22*pow(1.-abs(N.z),3.);
+ if(wet>0.){
+  vec2 r=2.*N.z*N.xy,q=pos.xy*1.1;q+=.3*vec2(sin(q.y*2.1+flow*.9),cos(q.x*1.8-flow*.7));
+  float rim=pow(1.-abs(N.z),2.),e=.95*r.y-.34*r.x+.35*sin(q.x*2.6+q.y*1.9+flow*.8)+.1-.3*lamp.y,w=fwidth(e)*.8,apart=.008+.03*rim;
+  vec3 s=vec3(studio(e+apart,w),studio(e,w),studio(e-apart,w));
+  col=mix(col,1.1*mix(mix(paint[0],paint[1],smoothstep(0.,.62,s)),mix(paint[3],vec3(1.),.42),smoothstep(.55,1.05,s))*(.78+.34*f),wet);
+ }
  col*=.6+.47*glow;
  vec3 shade=vec3(.13,.128,.122)+vec3(.1)*band*groove*t+vec3(.09)*pow(1.-abs(N.z),3.);
  col=mix(col,shade,dark)+flash*(.35+.4*groove);
@@ -151,9 +159,9 @@ let gl=null,uniforms,failed=false;const made=new Map(),paints=new Map();
 function build(){
  const program=gl.createProgram();
  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);gl.attachShader(program,s)}
- ['p','a','b','c'].forEach((n,i)=>gl.bindAttribLocation(program,i,n));gl.linkProgram(program);
+ ['p','a','b','c','d'].forEach((n,i)=>gl.bindAttribLocation(program,i,n));gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){if(!gl.isContextLost())console.error('Finds shader failed:',gl.getProgramInfoLog(program));return false}
- gl.useProgram(program);uniforms=Object.fromEntries(['turn','zoom','paint','lamp','dark','flash','shown'].map(n=>[n,gl.getUniformLocation(program,n)]));
+ gl.useProgram(program);uniforms=Object.fromEntries(['turn','zoom','paint','lamp','dark','flash','shown','melt','flow'].map(n=>[n,gl.getUniformLocation(program,n)]));
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.SCISSOR_TEST);gl.clearColor(0,0,0,0);made.clear();return true;
 }
 function ready(){
@@ -168,18 +176,18 @@ function shape(f){
  const [data,index]=mesh(f.parts()),vao=gl.createVertexArray();gl.bindVertexArray(vao);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,index,gl.STATIC_DRAW);
- [3,3,3,1].forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,40,[0,12,24,36][i])});
+ [3,3,3,1,4].forEach((n,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,56,[0,12,24,36,40][i])});
  made.set(f.id,m={vao,count:index.length});return m;
 }
 const tone=f=>f.colour||'#fc500b';
 function paintOf(f){if(!paints.has(f.id))paints.set(f.id,new Float32Array(motion.mixed(f.colour?[f.colour,f.colour]:null)));return paints.get(f.id)}
 // Draws one sculpture into a square of the canvas, given in its own pixels from the top left.
-function draw(f,x,y,side,{rx=0,ry=0,rz=0,dark=0,flash=0,shown=1,lamp=[0,0]}={}){
+function draw(f,x,y,side,{rx=0,ry=0,rz=0,dark=0,flash=0,shown=1,melt=0,lamp=[0,0]}={}){
  const m=shape(f),a=cos(rx),b=sin(rx),c=cos(ry),d=sin(ry),e=cos(rz),g=sin(rz);side=Math.round(side);x=Math.round(x-side/2);y=Math.round(canvas.height-y-side/2);
  if(side<2)return;
  gl.viewport(x,y,side,side);gl.scissor(x,y,side,side);gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(m.vao);
  gl.uniformMatrix3fv(uniforms.turn,false,[c*e,a*g+b*e*d,b*g-a*e*d,-c*g,a*e-b*g*d,b*e+a*g*d,d,-b*c,a*c]);
- gl.uniform1f(uniforms.zoom,.74);gl.uniform3fv(uniforms.paint,paintOf(f));gl.uniform2fv(uniforms.lamp,lamp);gl.uniform1f(uniforms.dark,dark);gl.uniform1f(uniforms.flash,flash);gl.uniform1f(uniforms.shown,shown);
+ gl.uniform1f(uniforms.zoom,.74);gl.uniform3fv(uniforms.paint,paintOf(f));gl.uniform2fv(uniforms.lamp,lamp);gl.uniform1f(uniforms.dark,dark);gl.uniform1f(uniforms.flash,flash);gl.uniform1f(uniforms.shown,shown);gl.uniform1f(uniforms.melt,melt);gl.uniform1f(uniforms.flow,performance.now()*.001%1000);
  gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0);
 }
 function clean(w,h){
@@ -245,7 +253,7 @@ function play_(t){
   if(age>LAND+40){canvas.remove();canvas.className=''}
   else if(ready()){
    const q=Math.min(2,devicePixelRatio||1),px=Math.round(show.side*q);clean(px,px);
-   draw(show.f,px/2,px/2,px,{rx:.25-.2*k,ry:-1.6+swift(k/1.1)*1.9+u*u*7,rz:.12*(1-out),flash:.9*Math.exp(-k*6)+u*u*.9,lamp:motion.light});
+   draw(show.f,px/2,px/2,px,{rx:.25-.2*k,ry:-1.6+swift(k/1.1)*1.9+u*u*7,rz:.12*(1-out),melt:Math.max(1-clamp((k-.3)/.6),clamp(u*2.5)),flash:.9*Math.exp(-k*6)+u*u*.9,lamp:motion.light});
    canvas.style.transform=`translate(${(x-show.side/2).toFixed(1)}px,${(y-show.side/2).toFixed(1)}px) scale(${Math.max(0,scale).toFixed(4)})`;
   }
  }
@@ -269,7 +277,7 @@ const shelf=document.createElement('dialog');shelf.className='shelf';shelf.tabIn
 shelf.innerHTML=`<div class="stand"><small></small><h2>SHELF<span>.</span></h2><div class="plinth"></div><div class="told" aria-live="polite"></div></div><div class="cells">${FINDS.map(f=>`<button data-id="${f.id}" style="--mine:${tone(f)}"><span>${f.name}</span></button>`).join('')}</div><button class="shut" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const cells=[...shelf.querySelectorAll('.cells button')],plinth=shelf.querySelector('.plinth'),told=shelf.querySelector('.told');
 let picked=null,opened=0,spots=[],seat_=null,hover=-1,grip=null,over=[0,0],clock_=0;
-const body_=FINDS.map(()=>({up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,shake:0}));
+const body_=FINDS.map(()=>({up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,shake:0,wet:0}));
 function measureShelf(){
  const mid=el=>{const r=el.getBoundingClientRect();return r};
  spots=cells.map(el=>{const r=mid(el),s=mid(el.firstElementChild),h=s.top-r.top;return {x:r.left+r.width/2,y:r.top+h/2,side:Math.min(r.width*1.08,h*1.1)}});
@@ -288,7 +296,7 @@ tally.onclick=()=>{
  if(!shelf.isConnected)document.body.append(shelf);
  cells.forEach((el,i)=>{const on=has(FINDS[i].id);el.classList.toggle('found',on);el.setAttribute('aria-label',FINDS[i].name+(on?'':', not found yet'))});
  shelf.querySelector('small').textContent=got.length===N?'All sixteen found':`${got.length} of ${N} found`;
- picked=null;body_.forEach(b=>Object.assign(b,{up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1}));
+ picked=null;body_.forEach(b=>Object.assign(b,{up:0,v:0,ry:0,rx:0,vy:0,vx:0,grow:1,wet:0}));
  shelf.showModal();shelf.focus();shelf.classList.remove('leaving');shelf.offsetWidth;shelf.classList.add('shown');measureShelf();
  pick(byId[got.at(-1)],true);opened=clock_=performance.now();motion.shade=[[16,16,15],[16,16,15]];
  if(ready()){canvas.className='';canvas.style.cssText='';shelf.insertBefore(canvas,shelf.firstChild)}
@@ -330,12 +338,14 @@ function stand(t){
   if(calm)b.up=to;else{for(let n=0;n<4;n++){const d=dt/4;b.v+=((to-b.up)*90-b.v*15)*d;b.up+=b.v*d}}
   if(!(grip&&to)){b.ry+=b.vy*dt;b.rx+=b.vx*dt;const slow=Math.exp(-dt*2.4);b.vy*=slow;b.vx*=slow;if(!grip){b.rx*=Math.exp(-dt*.9);if(Math.abs(b.vy)<.6)b.ry-=TAU*Math.round(b.ry/TAU),b.ry*=Math.exp(-dt*(to?.5:3))}}
   b.grow=calm?1:lerp(b.grow,hover===i&&on&&!to?1.13:1,1-Math.exp(-dt*10));b.shake*=Math.exp(-dt*4);
+  // Coming off the shelf, under the pointer and in the hand it is liquid. Left alone it sets.
+  const run=!calm&&on&&(hover===i||grip&&to||Math.abs(b.v)>.5||Math.abs(b.vy)>2.5)?1:0;b.wet=calm?0:Math.abs(run-b.wet)<.004?run:lerp(b.wet,run,1-Math.exp(-dt*(run?7:2.4)));
   const late=calm?9:age-.16-(i%4+(i>>2))*.055,k=late<0?0:1-Math.exp(-8*late)*(cos(9*late)+.6*sin(9*late)),s=calm?0:t*.001;
   // Seen a little from the side, never quite still, so the shapes read as things.
   const pose={rx:.16+b.rx+.07*sin(s*.8+i),ry:-.32+b.ry+(to?.34:.24)*sin(s*.6+i*1.7)+b.shake*.5*sin(t*.03),lamp:glow};
   const up=b.up,big=Math.max(0,k);
   if(up>.02||!on)draw(f,spot.x*q,spot.y*q,spot.side*q*big,{...pose,ry:on?-.32:pose.ry,dark:1,shown:on?clamp(up*1.4):1});
-  if(on)draw(f,lerp(spot.x,seat_.x,up)*q,(lerp(spot.y,seat_.y,up)-sin(PI*clamp(up))*height*.04)*q,lerp(spot.side,seat_.side,up)*q*big*b.grow,pose);
+  if(on)draw(f,lerp(spot.x,seat_.x,up)*q,(lerp(spot.y,seat_.y,up)-sin(PI*clamp(up))*height*.04)*q,lerp(spot.side,seat_.side,up)*q*big*b.grow,{...pose,melt:b.wet});
  }
 }
 
