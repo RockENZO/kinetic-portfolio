@@ -2,7 +2,7 @@
 // Finds: sixteen small jokes hidden in things the page already does. Each one is a sculpture of its own, made of the same ribbed tube,
 // and each one lights a ray of the logo. Nothing asks for them: the names on the shelf are the only clues.
 // What a visitor has found stays in their own browser. Other files report a find with window.award(id, x, y).
-if(typeof LINK==='undefined'||LINK!==2)return;
+if(typeof LINK==='undefined'||LINK!==3)return;
 const TAU=Math.PI*2,{sin,cos,PI}=Math,still=()=>reduced.matches;
 // Paths for the sculptures. Everything stays within about one unit of the middle.
 const line=(...p)=>t=>{ // a smooth curve through points

@@ -172,10 +172,15 @@ body:has(.art.still) .screen::after{content:"";position:absolute;inset:0;border:
 .strip button{height:9svh;opacity:.42;filter:grayscale(1);outline:2px solid transparent;outline-offset:1px;transition:opacity .6s var(--glide),filter .6s var(--glide),outline-offset .6s var(--glide),scale .45s var(--glide)}
 .strip button[aria-current=true],.strip button:hover{opacity:1;filter:none}
 .strip button[aria-current=true]{outline-color:var(--hot);outline-offset:3px}
-.about{right:auto;bottom:auto;top:52%;width:47%;visibility:hidden}
-.about h2{font-size:min(15vw,28svh);margin:4svh 0}
-.about h2 span{color:var(--hot)}
-.about p{font-size:clamp(19px,min(2.2vw,3.9svh),54px);letter-spacing:-.04em;line-height:1.15}
+/* About: the tube writes hello across the whole window, see sculpture.js. The words stand along the bottom, like the foot of a letter. */
+.about{top:auto;bottom:5.4svh;right:var(--g);translate:none;visibility:hidden;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:1.8svh 2.4vw}
+.about small{grid-column:1/-1}
+.about h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.about p{font-size:clamp(18px,min(1.85vw,3.3svh),46px);letter-spacing:-.035em;line-height:1.2;max-width:25em;text-wrap:balance}
+.about .links,.about .return{margin:0;white-space:nowrap}
+/* Without WebGL2 there is no tube to write with. */
+body:has(.art.still) .about h2{position:static;width:auto;height:auto;clip-path:none;grid-column:1/-1;font-size:min(30vw,52svh);text-transform:uppercase}
+.art.still.writing{visibility:hidden}
 /* Now: live numbers. The ring in the middle is the sculpture itself; the lists are plain lines, like the rest of the page. */
 .now{right:auto;bottom:auto;top:52%;width:41%;visibility:hidden}
 .now h2{font-size:min(11.5vw,21svh);margin:2.6svh 0 3svh}
@@ -237,9 +242,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 nav :is(a[href="#now"],a[href="#aerial"]){display:none}
 .words{bottom:4svh}.words>small{grid-column:1}.words h2{grid-area:2/1/3/3}.board{grid-area:1/2;justify-self:end;align-self:center;margin:0;font-size:13px;padding:.7em 1.1em}
 .aerial h2{font-size:24.5vw;margin-top:.6svh}
-.about{width:90%;top:13%;translate:none}
-.about h2{font-size:19vw;margin:2.5svh 0}
-.return{margin-top:2.6svh}
+.about{grid-template-columns:auto 1fr;bottom:4svh;gap:2.2svh 4vw}
+.about p{grid-column:1/-1;font-size:clamp(17px,min(5.6vw,3.1svh),30px)}
+.about .links{gap:.9em;font-size:min(13px,3.2vw)}.about .return{justify-self:end;font-size:min(13px,3.2vw);padding-right:1em;gap:.55em}
 }
 @media(max-height:620px) and (min-aspect-ratio:9/10){
 header{height:12svh}
@@ -247,10 +252,8 @@ header{height:12svh}
 .role,.links,nav,#detail,.return{font-size:12px}
 .now h2{font-size:17svh;margin:1.2svh 0}
 .now{top:55%}
-.about h2{margin:2svh 0}
-.about p{font-size:16px}
-.return{margin-top:2.5svh}
-.about{top:54%}
+.about{gap:1.2svh 2.4vw;bottom:4svh}
+.about p{font-size:14px}
 h1{font-size:24svh}
 .info h2{font-size:7.4svh;margin:1svh 0}
 .caption button,.scroll b{scale:.72}
@@ -259,7 +262,6 @@ h1{font-size:24svh}
 }
 /* A narrow window on its side has no room for the town beside the menu. */
 @media(max-width:820px) and (min-aspect-ratio:9/10){.clock span{display:none}.clock{left:42%}}
-@media(min-height:621px) and (min-aspect-ratio:9/10){.about p{max-width:42vw}}
 /* Small links answer to a finger that lands beside them. */
 nav a,.links :is(a,button),.origin a,.invitation a,.brand{position:relative}
 :is(nav a,.links :is(a,button),.origin a,.invitation a,.brand)::after{content:"";position:absolute;inset:-14px -.6em}

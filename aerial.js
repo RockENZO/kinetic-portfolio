@@ -4,7 +4,7 @@
 // other. Under the pointer the tube closes round a photo and lifts it off the wall a little. A press carries it out until it
 // fills the window, and another one puts it back.
 // The list and the pictures are brought over from a Pinterest board by tools/aerial.py.
-if(typeof LINK==='undefined'||LINK!==2||!AERIAL)return;
+if(typeof LINK==='undefined'||LINK!==3||!AERIAL)return;
 const look=document.createElement('style');
 look.textContent=`
 .wall canvas{position:absolute;inset:0;width:100%;height:100%;opacity:1}
@@ -29,7 +29,7 @@ void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
 const fragment=`#version 300 es
 precision highp float;
 uniform vec2 size,centre; // in pixels of the window, from the top left
-uniform float scale,front,span,rib,hole,swirl,shown,scrim,moving;
+uniform float scale,front,span,rib,hole,drunk,swirl,shown,scrim,moving;
 uniform vec4 fitA,fitB; // from the window to each picture
 uniform vec4 lens; // the wall as it is seen through the frame while that is on its way
 uniform vec4 frame,late,drop; // the photo that is coming forward: its middle and half its size; the wall a moment ago; a wave: where from, how far, how strong
@@ -84,9 +84,12 @@ void main(){
   if(swirl>0.){
    // On the way into the wormhole the ribs come loose again and are wound up around the hole.
    if(r>hole){float k=swirl*exp(-max(mid-hole,0.)/(span*.55));o=vec4(cut(A,fitA,centre,d,r,-k*k*2.6*odd-.25*swirl*swirl,1.+.25*k,min(1.,swirl*1.6)),1.);}
-  }else if(r<front){
+  }else if(r<front&&r>drunk*front){
+   // What is left of the photos stretches towards the tube.
+   if(drunk>0.){float in_=drunk*front,q=(r-in_)/(1.-drunk);d*=q/max(r,1.);r=q;i=floor(r/rib);mid=(i+.5)*rib;odd=.72+.5*sin(i*1.9)+.28*sin(i*.7+1.);}
    float t=clamp((front-mid)/span,0.,1.),k=1.-back(t);
    o=vec4(cut(B,fitB,centre,d,r,k*2.3*odd,1.-.3*(1.-t)*(1.-t),pow(1.-t,1.5)*1.15),1.);
+   if(drunk>0.)o*=clamp((length(at-centre)-drunk*front)*scale,0.,1.);
   }
  }
  float y=at.y/size.y;
@@ -94,7 +97,7 @@ void main(){
  o*=shown;
  fragColor=o;
 }`;
-const names=['size','centre','scale','front','span','rib','hole','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','lens','A','B'];
+const names=['size','centre','scale','front','span','rib','hole','drunk','swirl','shown','scrim','moving','fitA','fitB','frame','corner','framed','late','drop','dim','wind','lay','lens','A','B'];
 let gl=null,uniforms,plain=false,limit=9999;
 function build(){
  const program=gl.createProgram();
@@ -364,9 +367,9 @@ const mix=(a,b,k)=>({x:lerp(a.x,b.x,k),y:lerp(a.y,b.y,k),w:lerp(a.w,b.w,k),h:ler
 let held=0,lastStep=0; // how far the page has opened as drawn: who scrolls on while a photo is moving sees that end quickly
 // Keeps an edge inside the window. It leans against the limit gently instead of running into it.
 const within=(v,i,pad)=>{const far=i<2?width:height,d=(i%2?far-v:v)-pad,x=pad+(d+Math.sqrt(d*d+pad*pad*.5))/2;return i%2?far-x:x};
-let gate={x:0,y:0,front:0,k:0},divedAt=0,frame=null;
+let gate={x:0,y:0,front:0,k:0,drunk:0},divedAt=0,frame=null;
 // Where the tube stands, for work.js to draw: k is how far the page has opened, and x, y and size are the place the ring comes from.
-function ring(k,x,y,size){
+function ring(k,x,y,size,leaving){
  if(sight.busy&&k<1&&!dive)k=held=1;
  else{held=dive||Math.abs(held-k)<.004||held<k?k:lerp(held,k,1-Math.exp(-lastStep*14));k=held}
  frame=null;
@@ -383,8 +386,9 @@ function ring(k,x,y,size){
   return {x:frame.cx,y:frame.cy,size:S,turn:0,wound:1-unwound,box:[(r.w/2+gap)*unit,(r.h/2+gap)*unit,(round+gap)*unit,Math.max(.001,tube*unit)],gone:g<.02,roll};
  }
  const e=ease(k),X=lerp(x,width/2,ease(k*1.5)),Y=lerp(y,height/2,ease(k*1.5)),base=MID*size,end=reach(X,Y)+span(),front=k===1?end:base*(end/base)**e;
- gate={x:X,y:Y,front,k};
- return {x:X,y:Y,size:Math.max(8,front/MID),turn:k*1.3,gone:(k===1||front/MID*INNER>reach(X,Y)+4)&&!dive};
+ // The photos run out of the tube towards the middle, and on the way out the ring drinks them up again.
+ gate={x:X,y:Y,front,k,drunk:k<1?ease((.62-k)/.5):0};
+ return {x:X,y:Y,size:Math.max(8,front/MID),turn:leaving?-e*2.6:k*1.3,gone:(k===1||front/MID*INNER>reach(X,Y)+4)&&!dive};
 }
 // Called with every frame while this page is in reach.
 let wide='',steady=0;
@@ -425,7 +429,7 @@ function draw(p,t){
  motion.covered=shown&&!dive&&k===1;
  if(plain){
   if(!sight.ready)return;
-  wall.style.clipPath=k===1?'':`circle(${gate.front}px at ${gate.x}px ${gate.y}px)`;
+  wall.style.clipPath=k===1?'':`circle(${gate.front*(1-gate.drunk)}px at ${gate.x}px ${gate.y}px)`;
   let el=wall.querySelector('.full');
   if(open<0||carried()<.004){el?.remove();return}
   if(!el||el.dataset.i!=open){el?.remove();el=document.createElement('div');el.className='full';el.dataset.i=open;el.style.backgroundImage=`url("${file(photos[open],copyFor(photos[open],Math.max(width,height*photos[open].w/photos[open].h)*density())||'')}")`;sheet.el.after(el)}
@@ -465,13 +469,13 @@ function draw(p,t){
  trail=frame?mix(trail||A,A,1-Math.exp(-lastStep*8.5)):null;const L=trail||A;
  // Through the frame the wall looks nearer, as through a lens that slides across it. At rest that is the photo itself.
  const glass=frame?((f,n)=>{const X=f.w/n.w,Y=f.h/n.h;return {x:f.x-n.x*X,y:f.y-n.y*Y,w:width*X,h:height*Y}})(frame,frame.from):flat;
- const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,flying?t:0].join();if(key===drawn)return;drawn=key;
+ const key=[w,h,...map(A),...map(B),k,open,u,!!s?.full,gate.front,gate.drunk,flying?t:0].join();if(key===drawn)return;drawn=key;
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  gl.viewport(0,0,w,h);
  const hole=dive?motion.mouth||0:0,centre=dive?motion.at:[gate.x,gate.y];
  gl.uniform2f(uniforms.size,width,h/q);gl.uniform1f(uniforms.scale,q);gl.uniform2f(uniforms.centre,...centre);
  gl.uniform1f(uniforms.front,gate.front);gl.uniform1f(uniforms.span,span());gl.uniform1f(uniforms.rib,Math.hypot(width,height)/62);
- gl.uniform1f(uniforms.hole,hole);gl.uniform1f(uniforms.swirl,dive?.001+ease((t-divedAt)/1050):0);
+ gl.uniform1f(uniforms.hole,hole);gl.uniform1f(uniforms.drunk,gate.drunk);gl.uniform1f(uniforms.swirl,dive?.001+ease((t-divedAt)/1050):0);
  gl.uniform1f(uniforms.shown,dive?1:ease(k/.09));gl.uniform1f(uniforms.scrim,scrim*ease(k*2-1));gl.uniform1f(uniforms.moving,moving?1:0);
  gl.uniform4f(uniforms.fitA,...map(dive?B:A));gl.uniform4f(uniforms.fitB,...map(B));
  const f=frame||{cx:-9e3,cy:-9e3,w:0,h:0,round:0,go:0},go=clamp(f.go),shade=back?0:clamp(clamp(grip.x)*.2+go*1.1);
