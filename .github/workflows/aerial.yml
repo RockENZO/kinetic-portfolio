@@ -1,7 +1,8 @@
 name: Aerial photos from Pinterest
 on:
   schedule:
-    - cron: '17 * * * *'
+    # GitHub skips many runs when it is busy, so it is asked more often than needed.
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
   pull_request:
     paths: ['tools/aerial*', '.github/workflows/aerial.yml']

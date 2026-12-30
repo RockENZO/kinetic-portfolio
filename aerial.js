@@ -15,6 +15,8 @@ look.textContent=`
 .words>*,.words h2,.note{text-shadow:0 0 28px #0006}
 .aerial[style*='--ink'] .words *{text-shadow:none}
 .note{position:absolute;left:var(--g);bottom:5.2svh;margin:0;font:600 clamp(12px,1vw,20px) 'Courier New',monospace;opacity:0;pointer-events:none;transition:opacity .5s var(--glide)}
+/* The title is dark until the photos arrive under it. */
+.aerial{transition:color .4s var(--glide)}
 /* The words step back for a photo, so it has the window to itself. */
 .words{transition:opacity .7s var(--glide)}.quiet .words{opacity:0;transition-duration:.45s}.quiet .board{pointer-events:none}.board{transition:color .35s var(--glide),background .35s var(--glide),border-color .35s var(--glide),scale .45s var(--glide)}.quiet .note{opacity:1}
 `;document.head.append(look);
@@ -161,9 +163,9 @@ function load(){
   // The wall opens with the photos that are there after a few seconds. The others take their places as they come.
   const all=list.map((p,i)=>{const img=new Image();img.src=file(p,'mini/');return img.decode().then(()=>{thumbs[i]=img;if(sight.ready)sheet.key=''})});
   return Promise.race([Promise.allSettled(all),new Promise(done=>setTimeout(done,4000))]).then(()=>thumbs.length?0:Promise.any(all)).then(()=>{
-   paint();sight.pair=pairOf(0);sight.edge=sheet.edge;sight.ready=true;sight.failed=false;dirty=true;
+   paint();sight.pair=pairOf(0);sight.edge=sheet.edge;sight.ready=true;since=performance.now()+1100;dirty=true;
   });
- }).catch(()=>{photos=[];sight.failed=true;dirty=true});
+ }).catch(()=>{photos=[]});
 }
 const pairOf=i=>[paler(photos[i].tube),photos[i].tube];
 const part=(hex,i)=>parseInt(hex.slice(i,i+2),16),hexed=v=>'#'+v.map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');
@@ -429,7 +431,7 @@ function draw(p,t){
   return;
  }
  if(!gl)return;
- canvas.style.visibility=shown?'visible':'hidden';
+ canvas.style.visibility=shown&&!gl.isContextLost()?'visible':'hidden';
  if(!shown||gl.isContextLost()){drawn='';return}
  const s=open>=0&&store.get(open),back=!frame&&u<1||!s?.tex,ripple=dive?1:(t-drop.start)/1000,waving=ripple>=0&&ripple<1.1&&k===1;if(!sheet.tex)return;
  const moving=dive||frame||waving||k<1;

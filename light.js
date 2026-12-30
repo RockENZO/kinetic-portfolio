@@ -3,7 +3,7 @@
 // Waves stack, so changing project again before one has finished simply sends the next one after it.
 const tint=document.querySelector('.tint');
 if(!tint)return;
-const canvas=document.createElement('canvas');
+const canvas=document.createElement('canvas');canvas.ariaHidden='true';
 const vertex=`#version 300 es
 void main(){gl_Position=vec4(vec2(gl_VertexID%2,gl_VertexID/2)*4.-1.,0.,1.);}`;
 const fragment=`#version 300 es
@@ -114,7 +114,7 @@ function frame(t){
 function start(){
  gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
  if(gl&&(ready=build())){
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;canvas.style.opacity=0});
   canvas.addEventListener('webglcontextrestored',()=>{drawn='';ready=build()});
   tint.append(canvas);requestAnimationFrame(frame);
  }

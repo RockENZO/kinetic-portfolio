@@ -43,6 +43,10 @@ look.textContent=`
 .feeds :is(button,.credit){padding:1svh 0;font-size:11px}
 .origin{margin-top:1.2svh}
 }
+@media(max-width:820px) and (min-aspect-ratio:9/10){
+.feeds :is(button,.credit){grid-template-columns:5.4em 1fr auto}
+.feeds svg{width:9vw}
+}
 `;document.head.append(look);
 NOW.insertAdjacentHTML('beforeend',`<div class="feeds">${[['tokens','AI tokens'],['github','GitHub'],['weather','Weather']].map(([key,name])=>`<button data-feed="${key}" data-name="${name}" aria-pressed="false" disabled><b>–</b><em>${name}</em><span></span><svg viewBox="0 0 120 20" aria-hidden="true"><path class="off" d=""/><path class="on" d=""/></svg></button>`).map((row,i)=>i<2?row:`<div>${row}<a class="credit" href="https://open-meteo.com/" target="_blank" rel="noopener"><b>–</b><em>-</em><span><s></s><u>Open-Meteo</u></span></a></div>`).join('')}</div><div class="origin"><a href="https://tokens.ci/u/RockENZO" target="_blank" rel="noopener">tokens.ci ${ARROW}</a><a href="https://github.com/RockENZO" target="_blank" rel="noopener">GitHub ${ARROW}</a></div>`);
 $('.reading').innerHTML='<canvas class="wheel" aria-hidden="true"></canvas><small></small><strong></strong><em></em><input type="range" id="rib" min="0" max="159" value="159" aria-label="Day on the ring">';
