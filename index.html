@@ -246,7 +246,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .now{width:auto;right:var(--g);top:12.5%;translate:none}
 .now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
-nav :is(a[href="#now"],a[href="#aerial"]){display:none}
+/* All four pages fit beside the name. GitHub waits on About, where it is the main button. */
+nav .github{display:none}
+nav{gap:3.4vw}
 .words{bottom:4svh}.words>small{grid-column:1}.words h2{grid-area:2/1/3/3}.board{grid-area:1/2;justify-self:end;align-self:center;margin:0;font-size:13px;padding:.7em 1.1em}
 .aerial h2{font-size:24.5vw;margin-top:.6svh}
 .about{grid-template-columns:auto 1fr;bottom:4svh;gap:2.2svh 4vw}
@@ -273,6 +275,18 @@ h1{font-size:24svh}
 nav a,.links :is(a,button),.origin a,.invitation a,.brand{position:relative}
 :is(nav a,.links :is(a,button),.origin a,.invitation a,.brand)::after{content:"";position:absolute;inset:-14px -.6em}
 nav a::after{inset:-14px -1.1vw}.origin a::after{inset:-9px -.75em -14px}.invitation a::after{inset:-16px -28px}
+/* So do the small round ones, the clock and the first page's previews. Nothing of this is seen. */
+.scroll{position:relative}
+:where(.dial button,.selector .caption button,.scroll,.film button)::before,.clock::after{content:"";position:absolute;inset:-5px}
+.dial button,.selector .caption button{position:relative}
+.selector .caption button::before{inset:-5px -4px -2px}
+.film button::before{inset:-14px -.21vw}
+.clock::after{inset:-8px 0}
+/* Holding a control is a gesture here: it must not select its label or call up the phone's menu. Links that lead away keep theirs. */
+button,nav a,.brand,.scroll,.return,.dial,.caption{user-select:none;-webkit-user-select:none}
+button,a[href^="#"],button img{-webkit-touch-callout:none}
+button,.return,.links a{-webkit-tap-highlight-color:transparent}
+@media(max-aspect-ratio:9/10){nav a::after{inset:-14px -1.7vw}.scroll::before{inset:-8px}.film button::before{inset:-14px -.35vw}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
 .invitation{top:53.5%}
 @media(max-aspect-ratio:9/10){
@@ -501,7 +515,7 @@ function wake(){
  if(sky&&!window.air)fetchLate('air.js?v=a6613002');
  if(NOW&&!window.today)fetchLate('now.js?v=ad6d58c5');
  if(AERIAL&&!window.sight)fetchLate('aerial.js?v=3388c34c');
- if(!window.finds)fetchLate('finds.js?v=d664ebcb');
+ if(!window.finds)fetchLate('finds.js?v=7cca9182');
 }
 function play(){player.play().catch(()=>{})}
 const large=new Set(['roadster-and-beyond','touch-grass']);

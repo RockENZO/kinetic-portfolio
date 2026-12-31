@@ -89,7 +89,7 @@ nav,.tally{transition:opacity .4s var(--glide),color .35s var(--glide),border-co
 .cells{left:calc(var(--g)*.6);right:calc(var(--g)*.6);top:47.5svh;bottom:2.5svh;gap:.4svh 4px}
 .cells button{font-size:clamp(10.5px,2.9vw,15px);line-height:1.12;letter-spacing:-.03em}.cells button span{height:2.24em}
 }
-@media(max-width:360px){.begun~.wordmark{display:none}}
+@media(max-width:380px){.begun~.wordmark{display:none}}
 @media(max-height:620px) and (min-aspect-ratio:9/10){
 .stand{padding:4svh 0 3svh;width:27vw}.shelf h2{font-size:13svh;margin-top:0}.told{font-size:13px;min-height:5.4em}.told strong{font-size:19px}
 .cells{left:33vw;top:13svh;bottom:3svh;grid-template:repeat(2,1fr)/repeat(8,1fr)}.cells button{font-size:10px;letter-spacing:-.045em}.cells button span{height:3.6em}

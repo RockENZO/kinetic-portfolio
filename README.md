@@ -34,6 +34,8 @@ To run it locally, open [Rock-Wang-V4.html](Rock-Wang-V4.html) directly for the 
 
 Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It writes `index.html`, the page visitors get, with the styles, scripts and title letters inside so the first screen arrives in one request, and it rebuilds the single file. Do not edit `index.html` by hand.
 
+The rules for how the site looks, moves and feels are in [DESIGN.md](DESIGN.md).
+
 - `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
 - `sky.js`: where the sun is over Adelaide and the colours that follow from it (`day`, by the sun's height). It sits in the head so the first paint already has the right light.
 - `stars.js`: 713 stars and the moon. It is fetched after the first screen and draws only when it is dark and the minute changes.
