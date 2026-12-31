@@ -246,7 +246,9 @@ h1{font-size:min(13svh,24vw);margin:1.7svh 0}
 .strip button{height:6svh}
 .now{width:auto;right:var(--g);top:12.5%;translate:none}
 .now h2{font-size:min(17vw,9.6svh);margin:1.4svh 0 1.6svh}
-nav :is(a[href="#now"],a[href="#aerial"]){display:none}
+/* All four pages fit beside the name. GitHub waits on About, where it is the main button. */
+nav .github{display:none}
+nav{gap:3.4vw}
 .words{bottom:4svh}.words>small{grid-column:1}.words h2{grid-area:2/1/3/3}.board{grid-area:1/2;justify-self:end;align-self:center;margin:0;font-size:13px;padding:.7em 1.1em}
 .aerial h2{font-size:24.5vw;margin-top:.6svh}
 .about{grid-template-columns:auto 1fr;bottom:4svh;gap:2.2svh 4vw}
@@ -273,6 +275,18 @@ h1{font-size:24svh}
 nav a,.links :is(a,button),.origin a,.invitation a,.brand{position:relative}
 :is(nav a,.links :is(a,button),.origin a,.invitation a,.brand)::after{content:"";position:absolute;inset:-14px -.6em}
 nav a::after{inset:-14px -1.1vw}.origin a::after{inset:-9px -.75em -14px}.invitation a::after{inset:-16px -28px}
+/* So do the small round ones, the clock and the first page's previews. Nothing of this is seen. */
+.scroll{position:relative}
+:where(.dial button,.selector .caption button,.scroll,.film button)::before,.clock::after{content:"";position:absolute;inset:-5px}
+.dial button,.selector .caption button{position:relative}
+.selector .caption button::before{inset:-5px -4px -2px}
+.film button::before{inset:-14px -.21vw}
+.clock::after{inset:-8px 0}
+/* Holding a control is a gesture here: it must not select its label or call up the phone's menu. Links that lead away keep theirs. */
+button,nav a,.brand,.scroll,.return,.dial,.caption{user-select:none;-webkit-user-select:none}
+button,a[href^="#"],button img{-webkit-touch-callout:none}
+button,.return,.links a{-webkit-tap-highlight-color:transparent}
+@media(max-aspect-ratio:9/10){nav a::after{inset:-14px -1.7vw}.scroll::before{inset:-8px}.film button::before{inset:-14px -.35vw}}
 @media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop{transition:none!important;animation:none!important}}
 .invitation{top:53.5%}
 @media(max-aspect-ratio:9/10){
@@ -3685,7 +3699,7 @@ nav,.tally{transition:opacity .4s var(--glide),color .35s var(--glide),border-co
 .cells{left:calc(var(--g)*.6);right:calc(var(--g)*.6);top:47.5svh;bottom:2.5svh;gap:.4svh 4px}
 .cells button{font-size:clamp(10.5px,2.9vw,15px);line-height:1.12;letter-spacing:-.03em}.cells button span{height:2.24em}
 }
-@media(max-width:360px){.begun~.wordmark{display:none}}
+@media(max-width:380px){.begun~.wordmark{display:none}}
 @media(max-height:620px) and (min-aspect-ratio:9/10){
 .stand{padding:4svh 0 3svh;width:27vw}.shelf h2{font-size:13svh;margin-top:0}.told{font-size:13px;min-height:5.4em}.told strong{font-size:19px}
 .cells{left:33vw;top:13svh;bottom:3svh;grid-template:repeat(2,1fr)/repeat(8,1fr)}.cells button{font-size:10px;letter-spacing:-.045em}.cells button span{height:3.6em}
