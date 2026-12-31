@@ -775,7 +775,7 @@ function layout(p,mobile){
  // The ring takes on the project's colour as it flies past, and the frame turns orange again on the way to About.
  motion.brand=p<1.55?1-ease((p-1.02)/.42):ease((p-8.12)/.6);
  // On Aerial the tube takes a colour out of the photo it opens on. On the way past the page stays closed.
- if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR){passing=true;lowest=Math.min(travel.from,travel.to)}else if(Math.abs(p-Math.round(p))<.05)passing=false;
+ if(travel&&Math.abs(travel.to-travel.from)>1.2&&travel.from!==AIR&&travel.to!==AIR){passing=true;lowest=Math.max(travel.from,travel.to)>9.5?Math.min(travel.from,travel.to):99}else if(Math.abs(p-Math.round(p))<.05)passing=false;
  const photo=window.sight?.ready&&!passing&&p>9.05;
  motion.pair=photo?sight.pair:null;
  if(photo)motion.brand=ease((Math.abs(p-AIR)-.4)/.42);
@@ -1136,8 +1136,8 @@ function tick(t){
   a=5;b=motion.next;mix=motion.shut;
   // On Now the tube is a ring that faces the visitor. On About it is a small one where the word begins. Around the photos it changes from
   // one to the other unseen, out beyond the edges of the window, so it closes in on that place in one move.
-  // On a jump it sets off for that place as soon as the last project lets go of it.
-  parting=lerp(parting,passing?Math.max(8.25,lowest+.08):LAST-.9,wound_>.001&&wound_<.999?1-Math.exp(-dt*5):1);
+  // On a jump it sets off for that place as soon as the last project lets go of it. A jump that ends on Now stays with Now's ring.
+  parting=lerp(parting,passing?Math.min(LAST-.9,Math.max(8.25,lowest+.08)):LAST-.9,wound_>.001&&wound_<.999?1-Math.exp(-dt*5):1);
   const wound=wound_=NOW?aim.sight||motion.sight?ease((p-AIR)/.12):ease((p-parting)/(LAST-.36-parting)):1,open=1-wound;
   if(NOW&&end===1)motion.next=4;
   b=motion.next;// Then the ring runs out into a line that writes hello, at the pace of a hand. Going back, it follows the page.
