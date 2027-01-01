@@ -103,11 +103,11 @@ const feeds={
  },on:date=>['GitHub contributions',date]},
  weather:{unit:'high in Adelaide',soFar:'high so far',show:degrees,async ask(){
   // The sky's own report knows the last week and this minute. The archive knows the days before, and the ring is shorter without it.
-  const now=Date.now(),[d,past]=await Promise.all([report(),within(6000,json('https://archive-api.open-meteo.com/v1/archive?latitude=-34.93&longitude=138.6&daily=temperature_2m_max&timezone=Australia%2FAdelaide&start_date='+daysFrom(dateAt(now),1-N)+'&end_date='+daysFrom(dateAt(now),-1))).catch(()=>null)]);
+  const now=Date.now(),[d,past]=await Promise.all([report(),within(6000,json('https://archive-api.open-meteo.com/v1/archive?latitude=-34.93&longitude=138.6&daily=temperature_2m_max&timezone=Australia%2FAdelaide&start_date='+daysFrom(dateAt(now),1-N)+'&end_date='+daysFrom(dateAt(now),-1))).then(a=>a.daily.time.map((date,i)=>[date,a.daily.temperature_2m_max[i]])).catch(()=>[])]);
   const high={};
   d.hourly.time.forEach((t,i)=>{const v=d.hourly.temperature_2m[i],date=dateAt(t*1000);if(t<=d.current.time&&v!==null)high[date]=Math.max(high[date]??-99,v)});
   const today=dateAt(d.current.time*1000);high[today]=Math.max(high[today]??-99,d.current.temperature_2m);
-  past?.daily.time.forEach((date,i)=>{const v=past.daily.temperature_2m_max[i];if(v!==null)high[date]=v});
+  for(const [date,v] of past)if(Number.isFinite(v))high[date]=v;
   return {days:Object.entries(high),now:d.current.temperature_2m,code:d.current.weather_code,wind:d.current.wind_speed_10m};
  },read({days:all,now,code,wind}){
   const list=days(new Map(all),'9','0'),known=all.map(x=>x[1]),low=Math.min(...known),high=Math.max(...known);
@@ -272,18 +272,21 @@ function begin(){
  measureOut();
  const t=performance.now();
  song={start:t+650,began:t,at:-1,next:0,base:null,bus:instrument()};pick=-1;touched=0;tween=null;
+ // With reduced motion a jump lands far from here at once, where this page gets no more frames.
+ song.watch=setInterval(()=>{if(away())hush()},200);
  from.set(cur);tune.setAttribute('aria-pressed','true');tune.setAttribute('aria-label','Stop the music');melt(1.5708,true);
 }
 function hush(){
  if(!song)return;
- const {bus}=song;song=null;
+ const {bus,watch}=song;song=null;clearInterval(watch);
  tune.setAttribute('aria-pressed','false');tune.setAttribute('aria-label','Play these days as music');
  if(bus){bus.gain.setTargetAtTime(0,audio.c.currentTime,.09);audio.sleep=setTimeout(()=>{bus.disconnect();if(!song)audio.c.suspend()},1500)}
  choose(active);
 }
 function seek(i){song.start=performance.now()-beats[i]*1000;song.at=i-1;song.next=i;song.base=null}
+const away=()=>Math.abs(progress-9)>.35||!!dive||document.hidden;
 function play_(t){
- if(Math.abs(progress-9)>.35||dive||document.hidden)return hush();
+ if(away())return hush();
  const s=song,past=(t-s.start)/1000,c=s.bus&&audio.c;
  if(c&&c.state==='running'){
   // The sound keeps its own time once it runs, so a late frame never makes a late note.
