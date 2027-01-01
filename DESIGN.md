@@ -45,7 +45,8 @@ What this site has settled on. Read it before changing how anything looks, moves
 - Motion can be interrupted. A hand that touches the page takes over at once, and letting go carries its speed on.
 - Every section joins the next smoothly, also when the menu jumps over the pages in between. Check jumps, not only scrolling.
 - One flick or one click of a wheel turns one page. A slow drag moves the page as far as the hand does.
-- With reduced motion set, autoplay, smooth scrolling and continuous rotation are off.
+- Leaving the first page has depth: near things rise faster than far ones, the sky hardly moves, and the sculpture keeps its own path. Every page at rest looks the same with or without it.
+- With reduced motion set, depth, autoplay, smooth scrolling and continuous rotation are off.
 
 ## Touch
 

@@ -28,8 +28,8 @@ main{height:1200svh;height:calc(1100svh + 100lvh)}
 .sky{--ground:11%}.sky.south{--ground:0%;--lamp:73.5% 50%}
 .sun,.moon{position:absolute;inset:0;clip-path:inset(0 0 var(--ground));opacity:var(--disc,0)}
 .moon{opacity:1}
-.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);background:var(--sun);animation:breathe 3.6s ease-in-out infinite alternate}
-.moon canvas{position:absolute;opacity:0;transition:opacity .6s var(--glide);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
+.sun::before{content:"";position:absolute;width:23vmin;aspect-ratio:1;border-radius:50%;left:calc(var(--sun-x,.5)*100%);top:calc(var(--sun-y,0)*100%);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px) + var(--deep,0px));scale:var(--swell,1);background:var(--sun);animation:breathe 3.6s ease-in-out infinite alternate}
+.moon canvas{position:absolute;opacity:0;transition:opacity .6s var(--glide);translate:calc(-50% + var(--lean-x,0px)) calc(-50% + var(--lean-y,0px) + var(--deep,0px));scale:var(--swell,1);animation:breathe 3.6s ease-in-out infinite alternate}
 @keyframes breathe{to{transform:scale(1.045)}}
 /* What a hand takes hold of when it reaches for the sun or the moon. Links and buttons stay above it. */
 .orb{position:absolute;display:none;border-radius:50%;cursor:grab;touch-action:none;translate:-50% -50%;z-index:1}
@@ -61,6 +61,9 @@ sup{font:10px monospace;color:var(--mark,var(--hot))}
 .clock time{transition:color .45s var(--glide)}
 .clock.away time{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
 i{display:inline-block;width:.72em;height:.72em;background:var(--hot);margin-right:.45em;border-radius:50%}
+/* What rises on the way down goes under the line of the header, as the sun does, see rise in work.js. */
+.home.under{clip-path:inset(10svh 0 0)}
+.name small{display:inline-block}
 .name,.now,.about{position:absolute;left:var(--g);top:49%;translate:0 -50%}
 h1,h2,.invitation strong{font:normal min(27svh,18.8vw)/.94 Title,Anton,Impact,sans-serif;letter-spacing:-.028em;margin-left:-.025em}
 h1{margin-block:3.4svh}
@@ -211,6 +214,7 @@ dialog[open],dialog[open]::backdrop{opacity:1;transform:none}
 #archive a{display:block;border-top:1px solid #9995;padding:1.2svh 0;text-transform:capitalize}
 @media(max-aspect-ratio: 9/10){
 header{height:8svh}
+.home.under{clip-path:inset(8svh 0 0)}
 .clock span,.note,nav sup{display:none}
 .sky{--ground:9%;--lamp:53% 65%}.sky.south{--ground:0%;--lamp:55% 75%}
 .clock{left:auto;right:0;translate:none;top:calc(12svh + .62em);translate:0 -50%;padding:.9em 0 .9em 2em;opacity:var(--home,1);pointer-events:var(--reach,auto)}
