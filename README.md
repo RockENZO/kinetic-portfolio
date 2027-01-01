@@ -37,6 +37,7 @@ Edit `page.html`, `style.css` and the scripts, then run `python3 pack.py`. It wr
 The rules for how the site looks, moves and feels are in [DESIGN.md](DESIGN.md).
 
 - `work.js`: the project list, page movement and playback. The last two values of each project are a pair: the light behind the frame, and the colour of the tube, buttons and outlines. Pick a tube colour that is brighter than the light and a different hue.
+- `rise` in work.js: the depth on the way down from the first page. How far each thing moves is one row in `DEPTH`, in parts of the window's height; 0 keeps it still.
 - `sky.js`: where the sun is over Adelaide and the colours that follow from it (`day`, by the sun's height). It sits in the head so the first paint already has the right light.
 - `stars.js`: 713 stars and the moon. It is fetched after the first screen and draws only when it is dark and the minute changes.
 - `sculpture.js`: the tube, its forms, the opening, the liquid metal (`liquid` for its look, `smelt` for when it melts and sets), the wave that runs through its ribs (`pluck`) and the light at the pointer (`spot`).

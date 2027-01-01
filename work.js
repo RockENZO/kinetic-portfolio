@@ -335,7 +335,33 @@ function show(el,a){
  el.style.visibility=a>.001?'visible':'hidden';el.style.opacity=a;
  el.inert=a<.35;
 }
+// Depth on the way down from the first page: what is near rises faster than what is far. The sculpture keeps its own path, and
+// the sky hardly moves. Depths are parts of the window's height. From top to bottom the lines of the name only part, never meet.
+const crossings=all('.cross'),DEPTH={text:[.5,.34,.24,.17],cross:[.3,.62,.44,.2],dial:.1,sun:.07,stars:.035};
+const daystar=$('.sun'),moony=$('.moon'),starry=$('.stars');
+let risen=0,last_=0;
+function rise(p){
+ const r=dive||reduced.matches||p>1.6?0:p*(.7+.9*Math.min(1,p));
+ motion.rise=r*height; // clouds read it, see air.js
+ if(r===risen&&last_===height)return;
+ risen=r;last_=height;const up=d=>r?'translateY('+(-r*d*height).toFixed(1)+'px)':'';
+ if(p<.6||!r){ // after that the first page has faded
+  crossings.forEach((el,i)=>el.style.transform=up(DEPTH.cross[i%4]));
+  const dial=$('.dial');if(dial)dial.style.transform=up(DEPTH.dial);
+  ground.style.translate=r?'0 '+(-r*DEPTH.dial*height).toFixed(1)+'px':'';
+  // What rises goes under the line of the header, as the sun does.
+  home.classList.toggle('under',r>0);
+ }
+ if(p<1||!r){
+  // A low sun stays on the horizon, and one that has set stays behind it.
+  const high=DEPTH.sun*clamp((sky?.high??0)/12);
+  daystar?.style.setProperty('--deep',(-r*high*height).toFixed(1)+'px');moony?.style.setProperty('--deep',(-r*DEPTH.sun*height).toFixed(1)+'px');
+  if(starry)starry.style.transform=up(DEPTH.stars);
+  if(orb)orb.style.transform=up((sky?.high??0)>-2.4?high:DEPTH.sun);
+ }
+}
 function layout(p,mobile){
+ rise(p);
  if(p>.04)wake();
  const open=ease((p-.08)/.74),enter=ease((p-1.13)/.72),out=ease((p-8.15)/.72);
  const night=open-out;
@@ -347,12 +373,14 @@ function layout(p,mobile){
  $('.brand svg').style.transform='rotate('+p*100+'deg)';
  $('.meter').style.transform='scaleX('+p/LAST+')';
  show(home,1-ease((p-.1)/.45));
- nodes.forEach((node,i)=>node.style.transform='translateX('+(-55*ease((p-.035*i)/.6))+'vw)');
+ nodes.forEach((node,i)=>node.style.transform='translate('+(-55*ease((p-.035*i)/.6))+'vw,'+(-risen*DEPTH.text[i]*height).toFixed(1)+'px)');
  $('.base').style.transform='translateY('+open*125+'%)';
  show(portal,ease((p-.52)/.38)*(1-ease((p-1.13)/.36)));
  // The cards fly out as fast as the ring grows, so they never slide across it.
  const zoom=1+ease((p-1.1)/.55)*3.5;
- $('.invitation').style.transform='scale('+(.68+.32*open+enter*1.8)+')';
+ // The page below comes up and settles without a jolt. The lower a card on its side, the further its way, so they never overlap.
+ const below=reduced.matches||dive?0:clamp(1-p)**2*height;
+ $('.invitation').style.transform='translateY('+(below*.12).toFixed(1)+'px) scale('+(.68+.32*open+enter*1.8)+')';
  sat.forEach((b,i)=>{
    const angle=(i<4?i-1.5:i-5)*(mobile?.32:.43)+(p-1)*.68,lean=Math.min(1,width/1440);
    const side=i<4?1:-1;
@@ -360,7 +388,7 @@ function layout(p,mobile){
    const y=height*.031+(mobile?Math.cos(angle)*.34:Math.sin(angle)*.48)*height*side;
    // Nearer cards drift further with the pointer.
    const near=mobile?0:(10+(i*5%7)*4)*lean;
-   b.style.transform='translate('+(x*zoom-motion.light[0]*near)+'px,'+(y*zoom+motion.light[1]*near)+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
+   b.style.transform='translate('+(x*zoom-motion.light[0]*near)+'px,'+(y*zoom+motion.light[1]*near+below*(.15+.2*(i<4?i:6-i)))+'px) rotate('+(angle*19)+'deg) scale('+(.55+.45*open+enter)+')';
  });
  const showing=ease((p-1.56)/.37)*(1-ease((p-8.12)/.42));
  show(work,showing);

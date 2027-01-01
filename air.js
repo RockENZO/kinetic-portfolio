@@ -35,7 +35,7 @@ function clouds(t,south){
  pen.beginPath();
  CLOUDS.forEach((c,i)=>{
   const grown=ease(cover*CLOUDS.length-i);if(!grown)return;
-  const x=((c.x*span+(south?-1:1)*drift*c.pace*c.size)%span+span)%span-wide*1.7,y=c.y*height,big=wide*c.size;
+  const x=((c.x*span+(south?-1:1)*drift*c.pace*c.size)%span+span)%span-wide*1.7,big=wide*c.size,y=c.y*height-(motion.rise||0)*.16*c.size; // big clouds are near and rise faster
   // The lines grow out of their middle, one after the other from the base, and never lie quite still.
   for(let k=0;k*pitch<big*.62;k++){
    const h=(k+.5)*pitch/big;let a=1,b=-1;
