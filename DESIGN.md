@@ -55,6 +55,11 @@ What this site has settled on. Read it before changing how anything looks, moves
 - `:hover` styles that move or cover something sit inside `@media(hover:hover)`.
 - Test phones at 30 frames a second as well, which is what iPhones do in Low Power Mode.
 
+## Numbers and sound
+
+- Every number is a real answer from its source. A saved one shows its age, and a day nobody knows shows a dash. Nothing is estimated or filled in.
+- Sound only follows a press on a control, comes from what the page shows, and stops when the visitor leaves that page or tab.
+
 ## Speed
 
 - The first screen arrives in one request. Everything else is fetched after it, or when the visitor starts to move.
